@@ -172,9 +172,9 @@ export function titleLayout(L: Layout) {
     };
   }
   const pw = 168;
-  const ph = 70;
-  const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: 22 + i * (pw + 8), y: 88, w: pw, h: ph }));
-  const gy = 166;
+  const ph = 90;
+  const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: 22 + i * (pw + 8), y: 86, w: pw, h: ph }));
+  const gy = 184;
   const gCols = 7;
   const gw = 168;
   const gh = 46;
@@ -1633,29 +1633,29 @@ export class Renderer {
       const compact = r.w < 280;
       shape(ctx, rectPts(r.x + 4, r.y + 5, r.w, r.h, 6), rng, { fill: 'rgba(42,38,34,0.25)', stroke: 'none' });
       shape(ctx, rectPts(r.x, r.y, r.w, r.h, 6), rng, { fill: '#fffdf7', lw: 4 });
-      const size = compact ? (L.portrait ? 52 : 62) : L.portrait ? 78 : 86;
-      this.drawSprite(c.name, r.x + (compact ? 28 : L.portrait ? 48 : 56), r.y + r.h - 6, size, frame);
-      const tx = r.x + (compact ? 54 : L.portrait ? 96 : 112);
-      inkText(ctx, c.title.toUpperCase(), tx, r.y + (compact ? 22 : L.portrait ? 36 : 32), {
-        size: compact ? (L.portrait ? 13 : 15) : L.portrait ? 22 : 24,
+      const size = compact ? (L.portrait ? 46 : 50) : L.portrait ? 78 : 86;
+      this.drawSprite(c.name, r.x + (compact ? 24 : L.portrait ? 48 : 56), r.y + (compact ? 52 : r.h - 6), size, frame);
+      const tx = r.x + (compact ? 46 : L.portrait ? 96 : 112);
+      inkText(ctx, c.title.toUpperCase(), tx, r.y + (compact ? 18 : L.portrait ? 36 : 32), {
+        size: compact ? (L.portrait ? 12 : 13) : L.portrait ? 22 : 24,
         fill: INK,
         align: 'left',
         outline: 'none',
         shadow: false,
-        maxWidth: r.w - (compact ? 62 : L.portrait ? 108 : 124),
+        maxWidth: r.w - (compact ? 54 : L.portrait ? 108 : 124),
       });
-      inkText(ctx, c.blurb, tx, r.y + (compact ? 42 : L.portrait ? 62 : 56), {
-        size: compact ? 14 : 20,
+      inkText(ctx, c.blurb, tx, r.y + (compact ? 36 : L.portrait ? 62 : 56), {
+        size: compact ? 13 : 20,
         font: 'hand',
         fill: '#5d574e',
         align: 'left',
         outline: 'none',
-        maxWidth: r.w - (compact ? 62 : L.portrait ? 108 : 130),
+        maxWidth: r.w - (compact ? 54 : L.portrait ? 108 : 130),
       });
-      const tagW = compact ? 68 : 80;
-      const tagH = compact ? 26 : 30;
+      const tagW = compact ? 64 : 80;
+      const tagH = compact ? 24 : 30;
       const tagX = r.x + r.w - tagW - 8;
-      const tagY = r.y + r.h - tagH - 8;
+      const tagY = r.y + r.h - tagH - 6;
       shape(ctx, rectPts(tagX, tagY, tagW, tagH, 10), rng, { fill: PAL.yellowHi, lw: 2.4 });
       const bi = compact ? 20 : 26;
       ctx.drawImage(sprite('brickIcon', this.px(bi), 0), tagX + 3, tagY + 3, bi, bi);
