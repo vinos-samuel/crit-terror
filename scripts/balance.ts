@@ -2,10 +2,17 @@
 import {
   CARRY_CAP,
   COLS,
+  CRASH_SHELL,
   ENEMIES,
   ENDLESS_START_BRICKS,
+  FROST_PUNCH_LAVA,
+  FROST_PUNCH_SHELL,
+  ICE_CHILL,
+  ICE_DAMAGE,
+  ICE_LAVA_DAMAGE,
   LEVELS,
   LOB_DAMAGE,
+  MEGA_SHELL,
   MISSILE_SHELL,
   MISSILE_SOFT,
   ROWS,
@@ -18,6 +25,8 @@ import {
   endlessWave,
   mergeInto,
   type LevelId,
+  type MergeKind,
+  type ToolKind,
   type TowerKind,
 } from '../src/config';
 import { mulberry32 } from '../src/ink';
@@ -208,6 +217,25 @@ const PLAN_L7: ReadonlyArray<readonly [TowerKind, number, number]> = [
 ];
 const counterL7 = follow(PLAN_L7);
 
+/** Level 8: Ice Shock for leeches, Lobbers for ants, Smackers for shells. */
+const PLAN_L8: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ['ice', 2, 0],
+  ['lobber', 2, 1],
+  ['smacker', 2, 2],
+  ['ice', 1, 0],
+  ['lobber', 1, 1],
+  ['smacker', 1, 2],
+  ['ice', 3, 0],
+  ['lobber', 3, 1],
+  ['smacker', 3, 2],
+  ['ice', 0, 0],
+  ['lobber', 0, 1],
+  ['ice', 4, 0],
+  ['lobber', 4, 1],
+  ...steps('wall', 5),
+];
+const counterL8 = follow(PLAN_L8);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -327,13 +355,15 @@ function assertRules() {
   if (into6.into !== 6 || into6.bricks !== 45) throw new Error('Level 5 leftover should carry 45 into Level 6');
   const into7 = bankCarry(into6.records, 6, 50);
   if (into7.into !== 7 || into7.bricks !== 50) throw new Error('Level 6 leftover should carry 50 into Level 7');
-  const noEndless = bankCarry(into7.records, 7, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[7] !== 50) {
-    throw new Error('Level 7 must not write a carry, and must keep the Level 7 bonus');
+  const into8 = bankCarry(into7.records, 7, 55);
+  if (into8.into !== 8 || into8.bricks !== 55) throw new Error('Level 7 leftover should carry 55 into Level 8');
+  const noEndless = bankCarry(into8.records, 8, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[8] !== 55) {
+    throw new Error('Level 8 must not write a carry, and must keep the Level 8 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
@@ -342,6 +372,7 @@ function assertRules() {
   if (!late.moth || !late.wisp || !late.skitter) throw new Error('Endless should field the full roster');
   const later = endlessWave(8);
   if (!later.flyingAnt) throw new Error('Endless should field Flying Ants');
+  if (!later.leech) throw new Error('Endless should field Lava Leeches');
 
   const air = new Game(() => 0.4, 7);
   air.bricks = 400;
@@ -429,6 +460,22 @@ function assertRules() {
   if (rec.records.unlockedLevel !== 7) throw new Error('Clearing Level 6 should unlock Level 7');
   if (!rec.records.critters.includes('flyingAnt')) throw new Error('Clearing Level 6 should reveal Flying Ant');
 
+  const rec7 = recordLevel(
+    {
+      levels: { 7: { score: 2200, stars: 2 } },
+      unlockedLevel: 7,
+      critters: ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth', 'flyingAnt'],
+    },
+    7,
+    2300,
+    2,
+  );
+  if (rec7.records.unlockedLevel !== 8) throw new Error('Clearing Level 7 should unlock Level 8');
+  if (!rec7.records.critters.includes('leech')) throw new Error('Clearing Level 7 should reveal Lava Leech');
+
+  assertNewMerges();
+  assertLavaAndIce();
+
   const lawn = new Game(() => 0.2, 1);
   const stash = lawn.bricks;
   if (lawn.place('shooter', 0, 0) !== 'ok' || lawn.place('wall', 0, 0) !== 'ok') throw new Error('Level 1 reverse merge');
@@ -451,6 +498,290 @@ function assertRules() {
   console.log(
     `score samples  thrifty ${thrifty.score} (3★)  mid ${mid.score} (2★)  messy ${messy.score} (1★)  endless wave4 ${end}`,
   );
+}
+
+function mergeOnce(a: ToolKind, b: ToolKind, into: MergeKind) {
+  const ab = new Game(() => 0.3, 2);
+  ab.bricks = 400;
+  if (ab.place(a, 1, 1) !== 'ok' || ab.place(b, 1, 1) !== 'ok') throw new Error(`${a} onto ${b} failed`);
+  if (ab.grid[1][1]?.kind !== into) throw new Error(`${a} onto ${b} became ${ab.grid[1][1]?.kind}, want ${into}`);
+  if (ab.place('trap', 1, 1) !== 'occupied') throw new Error(`${into} should not merge again`);
+  const ba = new Game(() => 0.3, 2);
+  ba.bricks = 400;
+  if (ba.place(b, 2, 2) !== 'ok' || ba.place(a, 2, 2) !== 'ok') throw new Error(`${b} onto ${a} failed`);
+  if (ba.grid[2][2]?.kind !== into) throw new Error(`${b} onto ${a} became ${ba.grid[2][2]?.kind}, want ${into}`);
+}
+
+function assertNewMerges() {
+  const recipes: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
+    ['shooter', 'wall', 'bastion'],
+    ['shooter', 'trap', 'missiler'],
+    ['wall', 'trap', 'sticky'],
+    ['shooter', 'shooter', 'twin'],
+    ['wall', 'wall', 'spike'],
+    ['ice', 'lobber', 'haillobber'],
+    ['ice', 'smacker', 'frostfist'],
+    ['lobber', 'smacker', 'crashlobber'],
+    ['ice', 'wall', 'glacier'],
+    ['lobber', 'wall', 'skybastion'],
+    ['smacker', 'wall', 'fortfist'],
+    ['ice', 'shooter', 'frostrepeater'],
+    ['lobber', 'shooter', 'skyrepeater'],
+    ['smacker', 'shooter', 'brawler'],
+    ['ice', 'trap', 'permafrost'],
+    ['lobber', 'trap', 'goolobber'],
+    ['smacker', 'trap', 'stickyslammer'],
+    ['ice', 'ice', 'blizzard'],
+    ['lobber', 'lobber', 'twinlobber'],
+    ['smacker', 'smacker', 'megasmacker'],
+  ];
+  for (const [a, b, into] of recipes) {
+    if (mergeInto(a, b, true) !== into || mergeInto(b, a, true) !== into) {
+      throw new Error(`mergeInto(${a}, ${b}) should be ${into} in both orders`);
+    }
+    mergeOnce(a, b, into);
+  }
+  const lawn = new Game(() => 0.3, 1);
+  lawn.bricks = 400;
+  lawn.place('ice', 0, 0);
+  if (lawn.place('wall', 0, 0) !== 'occupied') throw new Error('Level 1 should reject Glacier Wall');
+  lawn.place('ice', 1, 1);
+  if (lawn.place('ice', 1, 1) !== 'occupied') throw new Error('Level 1 should reject Blizzard Shot');
+}
+
+function firstHit(g: Game, enemyHp: () => number, start: number, steps = 80) {
+  for (let i = 0; i < steps; i++) {
+    g.update(0.05);
+    const hp = enemyHp();
+    if (hp < start) return start - hp;
+  }
+  return 0;
+}
+
+function assertLavaAndIce() {
+  const studs = new Game(() => 0.4, 8);
+  studs.bricks = 400;
+  studs.place('shooter', 2, 1);
+  const leechStud = studs.insertEnemy('leech', 2, 5.2);
+  const studHit = firstHit(studs, () => leechStud.hp, leechStud.hp);
+  const wantStud = STUD_DAMAGE * ENEMIES.leech.armor;
+  if (studHit < wantStud - 1 || studHit > wantStud + 1) {
+    throw new Error(`Stud Shooter vs Lava Leech hit ${studHit}, want ~${wantStud}`);
+  }
+
+  const ice = new Game(() => 0.4, 8);
+  ice.bricks = 400;
+  ice.place('ice', 2, 1);
+  const leechIce = ice.insertEnemy('leech', 2, 5.2);
+  const iceHit = firstHit(ice, () => leechIce.hp, leechIce.hp);
+  if (iceHit < ICE_LAVA_DAMAGE - 1) throw new Error(`Ice Shock vs Lava Leech hit ${iceHit}, want ${ICE_LAVA_DAMAGE}`);
+  if (leechIce.chillT <= 0 && leechIce.hp > 0) throw new Error('Ice Shock should chill a Lava Leech');
+
+  const iceBlob = new Game(() => 0.4, 8);
+  iceBlob.bricks = 400;
+  iceBlob.place('ice', 1, 1);
+  const blob = iceBlob.insertEnemy('blob', 1, 5.2);
+  const blobHit = firstHit(iceBlob, () => blob.hp, blob.hp);
+  if (blobHit < ICE_DAMAGE - 1 || blobHit > ICE_DAMAGE + 1) throw new Error(`Ice Shock vs blob hit ${blobHit}`);
+  if (blob.chillT <= 0) throw new Error('Ice Shock should chill a ground bug');
+
+  const iceAnt = new Game(() => 0.4, 8);
+  iceAnt.bricks = 400;
+  iceAnt.place('ice', 0, 1);
+  const ant = iceAnt.insertEnemy('flyingAnt', 0, 5.2);
+  for (let i = 0; i < 50; i++) iceAnt.update(0.05);
+  if (ant.hp !== ant.maxHp) throw new Error('Ice Shock should miss Flying Ant');
+
+  const hail = new Game(() => 0.4, 8);
+  hail.bricks = 400;
+  hail.place('ice', 2, 1);
+  hail.place('lobber', 2, 1);
+  if (hail.grid[2][1]?.kind !== 'haillobber') throw new Error('Hail Lobber merge');
+  const antHail = hail.insertEnemy('flyingAnt', 2, 5.4);
+  let hailHit = false;
+  for (let i = 0; i < 160 && antHail.hp > 0; i++) {
+    hail.update(0.05);
+    if (antHail.hp < antHail.maxHp) hailHit = true;
+  }
+  if (!hailHit) throw new Error('Hail Lobber did not hit Flying Ant');
+
+  const hailLeech = new Game(() => 0.4, 8);
+  hailLeech.bricks = 400;
+  hailLeech.place('lobber', 1, 1);
+  hailLeech.place('ice', 1, 1);
+  const leechHail = hailLeech.insertEnemy('leech', 1, 5.2);
+  const hailDmg = firstHit(hailLeech, () => leechHail.hp, leechHail.hp, 160);
+  if (hailDmg < ICE_LAVA_DAMAGE - 1) throw new Error(`Hail Lobber vs Lava Leech hit ${hailDmg}`);
+
+  const frost = new Game(() => 0.4, 8);
+  frost.bricks = 400;
+  frost.place('smacker', 2, 2);
+  frost.place('ice', 2, 2);
+  const beetle = frost.insertEnemy('beetle', 2, 3.4);
+  const frostShell = firstHit(frost, () => beetle.hp, beetle.hp, 30);
+  if (frostShell < FROST_PUNCH_SHELL - 1) throw new Error(`Frost Fist shell hit ${frostShell}`);
+  const frostLava = new Game(() => 0.4, 8);
+  frostLava.bricks = 400;
+  frostLava.place('ice', 3, 2);
+  frostLava.place('smacker', 3, 2);
+  const leechFist = frostLava.insertEnemy('leech', 3, 3.4);
+  const fistDmg = firstHit(frostLava, () => leechFist.hp, leechFist.hp, 30);
+  if (fistDmg < FROST_PUNCH_LAVA - 1) throw new Error(`Frost Fist lava hit ${fistDmg}`);
+
+  const crash = new Game(() => 0.4, 8);
+  crash.bricks = 400;
+  crash.place('lobber', 2, 1);
+  crash.place('smacker', 2, 1);
+  const moth = crash.insertEnemy('moth', 2, 5.4);
+  const crashHit = firstHit(crash, () => moth.hp, moth.hp, 160);
+  if (crashHit < CRASH_SHELL - 1) throw new Error(`Crash Lobber shell hit ${crashHit}, want ${CRASH_SHELL}`);
+
+  const glacier = new Game(() => 0.4, 8);
+  glacier.bricks = 400;
+  glacier.place('wall', 4, 3);
+  glacier.place('ice', 4, 3);
+  if (glacier.grid[4][3]?.kind !== 'glacier' || glacier.grid[4][3]?.hp !== TOWERS.glacier.hp) {
+    throw new Error('Glacier Wall HP');
+  }
+  const chew = glacier.insertEnemy('leech', 4, 4.7);
+  for (let i = 0; i < 40; i++) glacier.update(0.05);
+  if (chew.hp >= chew.maxHp) throw new Error('Glacier Wall should frost a chewing Lava Leech');
+  if (chew.chillT <= 0 && chew.hp > 0) throw new Error('Glacier Wall should chill chewers');
+
+  const sky = new Game(() => 0.4, 8);
+  sky.bricks = 400;
+  sky.place('wall', 1, 2);
+  sky.place('lobber', 1, 2);
+  if (sky.grid[1][2]?.hp !== TOWERS.skybastion.hp) throw new Error('Sky Bastion HP');
+  const antSky = sky.insertEnemy('flyingAnt', 1, 5.6);
+  let skyHit = false;
+  for (let i = 0; i < 160 && antSky.hp > 0; i++) {
+    sky.update(0.05);
+    if (antSky.hp < antSky.maxHp) skyHit = true;
+  }
+  if (!skyHit) throw new Error('Sky Bastion should lob at Flying Ants');
+
+  const fort = new Game(() => 0.4, 8);
+  fort.bricks = 400;
+  fort.place('wall', 0, 2);
+  fort.place('smacker', 0, 2);
+  if (fort.grid[0][2]?.hp !== TOWERS.fortfist.hp) throw new Error('Fort Fist HP');
+  const crab = fort.insertEnemy('crab', 0, 3.4);
+  const fortHit = firstHit(fort, () => crab.hp, crab.hp, 30);
+  if (fortHit < SMACK_SHELL - 1) throw new Error(`Fort Fist shell hit ${fortHit}`);
+
+  const repeater = new Game(() => 0.4, 8);
+  repeater.bricks = 400;
+  repeater.place('shooter', 2, 1);
+  repeater.place('ice', 2, 1);
+  const leechRep = repeater.insertEnemy('leech', 2, 5.2);
+  const repHit = firstHit(repeater, () => leechRep.hp, leechRep.hp);
+  if (repHit < ICE_LAVA_DAMAGE - 1) throw new Error(`Frost Repeater lava hit ${repHit}`);
+
+  const skyRep = new Game(() => 0.4, 8);
+  skyRep.bricks = 400;
+  skyRep.place('lobber', 2, 1);
+  skyRep.place('shooter', 2, 1);
+  const antRep = skyRep.insertEnemy('flyingAnt', 2, 5.5);
+  const blobRep = skyRep.insertEnemy('blob', 2, 4.2);
+  let antHurt = false;
+  let blobHurt = false;
+  for (let i = 0; i < 160; i++) {
+    skyRep.update(0.05);
+    if (antRep.hp < antRep.maxHp) antHurt = true;
+    if (blobRep.hp < blobRep.maxHp) blobHurt = true;
+    if (antHurt && blobHurt) break;
+  }
+  if (!antHurt) throw new Error('Sky Repeater should hit flyers');
+  if (!blobHurt) throw new Error('Sky Repeater should hit ground bugs');
+
+  const brawler = new Game(() => 0.4, 8);
+  brawler.bricks = 400;
+  brawler.place('smacker', 3, 2);
+  brawler.place('shooter', 3, 2);
+  const far = brawler.insertEnemy('blob', 3, 6.2);
+  let shot = false;
+  for (let i = 0; i < 50 && !shot; i++) {
+    brawler.update(0.05);
+    shot = far.hp < far.maxHp || brawler.studs.some((s) => s.row === 3);
+  }
+  if (!shot) throw new Error('Brawler Turret should shoot down the lane');
+  const close = new Game(() => 0.4, 8);
+  close.bricks = 400;
+  close.place('shooter', 1, 2);
+  close.place('smacker', 1, 2);
+  const shellClose = close.insertEnemy('beetle', 1, 3.4);
+  const brawlHit = firstHit(close, () => shellClose.hp, shellClose.hp, 30);
+  if (brawlHit < SMACK_SHELL - 1 && shellClose.hp === shellClose.maxHp) {
+    throw new Error('Brawler Turret should punch a close shell bug');
+  }
+
+  const perma = new Game(() => 0.4, 8);
+  perma.bricks = 400;
+  perma.place('trap', 2, 4);
+  perma.place('ice', 2, 4);
+  if (perma.grid[2][4]?.kind !== 'permafrost') throw new Error('Permafrost merge');
+  const walk = perma.insertEnemy('leech', 2, 4.5);
+  for (let i = 0; i < 20; i++) perma.update(0.05);
+  if (walk.hp >= walk.maxHp) throw new Error('Permafrost should frost a Lava Leech');
+  if (walk.slowT <= 0) throw new Error('Permafrost should slow bugs');
+
+  const goo = new Game(() => 0.4, 8);
+  goo.bricks = 400;
+  goo.place('lobber', 4, 1);
+  goo.place('trap', 4, 1);
+  const gooBlob = goo.insertEnemy('blob', 4, 5.2);
+  let gooSlow = false;
+  for (let i = 0; i < 160; i++) {
+    goo.update(0.05);
+    if (gooBlob.slowT > 0) gooSlow = true;
+    if (gooSlow) break;
+  }
+  if (!gooSlow) throw new Error('Goo Lobber should glue-slow on hit');
+
+  const sticky = new Game(() => 0.4, 8);
+  sticky.bricks = 400;
+  sticky.place('smacker', 0, 2);
+  sticky.place('trap', 0, 2);
+  const gooPunch = sticky.insertEnemy('blob', 0, 3.4);
+  for (let i = 0; i < 30 && gooPunch.hp === gooPunch.maxHp; i++) sticky.update(0.05);
+  if (gooPunch.hp >= gooPunch.maxHp) throw new Error('Sticky Slammer should punch');
+  if (gooPunch.slowT <= 0) throw new Error('Sticky Slammer should glue punched bugs');
+
+  const blizzard = new Game(() => 0.4, 8);
+  blizzard.bricks = 400;
+  blizzard.place('ice', 2, 1);
+  blizzard.place('ice', 2, 1);
+  blizzard.insertEnemy('blob', 2, 6.4);
+  let twoIce = false;
+  for (let i = 0; i < 40 && !twoIce; i++) {
+    blizzard.update(0.05);
+    twoIce = blizzard.studs.filter((s) => s.row === 2 && s.ice).length >= 2;
+  }
+  if (!twoIce) throw new Error('Blizzard Shot should fire two ice studs');
+
+  const twinLob = new Game(() => 0.4, 8);
+  twinLob.bricks = 400;
+  twinLob.place('lobber', 1, 1);
+  twinLob.place('lobber', 1, 1);
+  twinLob.insertEnemy('blob', 1, 5.4);
+  let twoLob = false;
+  for (let i = 0; i < 50 && !twoLob; i++) {
+    twinLob.update(0.05);
+    twoLob = twinLob.studs.filter((s) => s.row === 1 && s.lob).length >= 2;
+  }
+  if (!twoLob) throw new Error('Twin Lobber should lob two studs');
+
+  const mega = new Game(() => 0.4, 8);
+  mega.bricks = 400;
+  mega.place('smacker', 2, 2);
+  mega.place('smacker', 2, 2);
+  if (mega.grid[2][2]?.hp !== TOWERS.megasmacker.hp) throw new Error('Mega Smacker HP');
+  const megaBeetle = mega.insertEnemy('beetle', 2, 3.4);
+  const megaHit = firstHit(mega, () => megaBeetle.hp, megaBeetle.hp, 30);
+  if (megaHit < MEGA_SHELL - 1) throw new Error(`Mega Smacker shell hit ${megaHit}, want ${MEGA_SHELL}`);
+
+  if (!(ICE_CHILL < 1 && ICE_CHILL > 0.6)) throw new Error('Ice chill should be a light slow');
 }
 
 assertRules();
@@ -506,6 +837,10 @@ console.log('— Level 7 Ant Airspace —');
 const l7shoot = report('L7 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 7)));
 const l7 = report('L7 lobber + smacker', seeds.map((s) => run(counterL7, s, 7)));
 
+console.log('— Level 8 Lava Pit —');
+const l8shoot = report('L8 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 8)));
+const l8 = report('L8 ice + lobber + smacker', seeds.map((s) => run(counterL8, s, 8)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -535,15 +870,18 @@ check(l6.wins <= 56 || l6.avgLives <= 2.45, `Level 6 is not a free clear (${l6.w
 check(l6spike.wins >= l6.wins, `Spike Walls do not make the Missiler plan worse (${l6spike.wins}/60 vs ${l6.wins}/60)`);
 check(l7shoot.wins <= 8, `Level 7 shooters alone should not clear Flying Ants (${l7shoot.wins}/60)`);
 check(l7.wins >= 12, `Level 7 lobber + smacker plan can win (${l7.wins}/60)`);
-const five = 'wall,shooter,lobber,smacker,trap';
-check(LEVELS[1].tools.join() === five, 'Level 1 toolbar is Wall, Shooter, Lobber, Smacker, Trap');
-check(LEVELS[2].tools.join() === five, 'Level 2 toolbar is the five base pieces');
-check(LEVELS[3].tools.join() === five, 'Level 3 toolbar has no Bastion button');
-check(LEVELS[4].tools.join() === five, 'Level 4 toolbar stays the five base pieces');
-check(LEVELS[6].tools.join() === five, 'Level 6 toolbar stays the five base pieces');
-check(LEVELS[7].tools.join() === five, 'Level 7 toolbar stays the five base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 5 && LEVELS[7].tools.length === 5, 'Merges are not toolbar picks');
+check(l8shoot.wins <= 10, `Level 8 shooters alone should struggle with Lava Leeches (${l8shoot.wins}/60)`);
+check(l8.wins >= 10, `Level 8 ice + lobber + smacker plan can win (${l8.wins}/60)`);
+const six = 'wall,shooter,lobber,smacker,ice,trap';
+check(LEVELS[1].tools.join() === six, 'Level 1 toolbar is Wall, Shooter, Lobber, Smacker, Ice Shock, Trap');
+check(LEVELS[2].tools.join() === six, 'Level 2 toolbar is the six base pieces');
+check(LEVELS[3].tools.join() === six, 'Level 3 toolbar has no Bastion button');
+check(LEVELS[4].tools.join() === six, 'Level 4 toolbar stays the six base pieces');
+check(LEVELS[6].tools.join() === six, 'Level 6 toolbar stays the six base pieces');
+check(LEVELS[7].tools.join() === six, 'Level 7 toolbar stays the six base pieces');
+check(LEVELS[8].tools.join() === six, 'Level 8 toolbar stays the six base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 6 && LEVELS[8].tools.length === 6, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))
