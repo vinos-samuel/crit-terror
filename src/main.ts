@@ -213,7 +213,13 @@ function handleEvents(events: GameEvent[]) {
                             ? '#d7eef8'
                             : e.kind === 'leech'
                               ? '#ffb15a'
-                              : '#c8ec9f',
+                              : e.kind === 'bumble'
+                                ? '#f2c43a'
+                                : e.kind === 'stink'
+                                  ? '#b6e08a'
+                                  : e.kind === 'flea'
+                                    ? '#d98462'
+                                    : '#c8ec9f',
         });
         addEffect({
           kind: 'float',
@@ -283,6 +289,13 @@ function handleEvents(events: GameEvent[]) {
           blizzard: ['#c8f2ff', '#fff3a6'],
           twinlobber: ['#ffd7a8', '#fff3a6'],
           megasmacker: ['#f4a19a', '#fff3a6'],
+          thornfort: ['#d5dde6', '#f4a19a'],
+          quillshooter: ['#d5dde6', '#f4a19a'],
+          burrlobber: ['#f4a19a', '#d5dde6'],
+          spikedfist: ['#f4a19a', '#fff3a6'],
+          iciclespike: ['#c8f2ff', '#d5dde6'],
+          razorgoo: ['#f8d55a', '#f4a19a'],
+          megaspikes: ['#d5dde6', '#f4a19a'],
         };
         addEffect({
           kind: 'puff',
@@ -340,13 +353,13 @@ function handleEvents(events: GameEvent[]) {
       case 'hop':
         addEffect({
           kind: 'word',
-          text: e.kind === 'pogo' ? 'BOING!' : 'HOP!',
+          text: e.kind === 'pogo' || e.kind === 'flea' ? 'BOING!' : 'HOP!',
           x: L.lawn.x + e.x * L.cellW,
           y: laneY(e.row) - size * 0.85,
           dur: 0.55,
           size: size * 0.22,
           rot: 0.08,
-          color: e.kind === 'pogo' ? '#ffc2a1' : '#fde99a',
+          color: e.kind === 'pogo' || e.kind === 'flea' ? '#ffc2a1' : '#fde99a',
         });
         break;
       case 'shrug':
@@ -371,6 +384,49 @@ function handleEvents(events: GameEvent[]) {
           size: size * 0.22,
           rot: -0.12,
           color: '#f4a19a',
+        });
+        break;
+      case 'poke':
+        addEffect({
+          kind: 'word',
+          text: Math.random() > 0.5 ? 'OUCH!' : 'POKE!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.9,
+          dur: 0.5,
+          size: size * 0.2,
+          rot: 0.1,
+          color: '#d5dde6',
+        });
+        break;
+      case 'buzz':
+        addEffect({
+          kind: 'word',
+          text: 'BUZZ!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.95,
+          dur: 0.55,
+          size: size * 0.22,
+          rot: -0.08,
+          color: '#f2c43a',
+        });
+        break;
+      case 'puff':
+        addEffect({
+          kind: 'word',
+          text: 'PUFF!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.95,
+          dur: 0.6,
+          size: size * 0.22,
+          rot: 0.08,
+          color: '#b6e08a',
+        });
+        addEffect({
+          kind: 'puff',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.1,
+          dur: 0.45,
+          size: size * 0.5,
         });
         break;
       case 'waveStart':
@@ -561,10 +617,10 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (view.screen === 'title') {
     if (e.key === 'Enter') newGame(1);
-    else if (e.key >= '1' && e.key <= '8') {
+    else if (e.key >= '1' && e.key <= '9') {
       const id = Number(e.key) as LevelId;
       if (isLevelUnlocked(view.records, id)) newGame(id);
-    } else if (e.key === '9') newGame(3, true);
+    } else if (e.key === '0') newGame(3, true);
     return;
   }
   const g = view.game;
@@ -590,6 +646,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '4' && tools[3]) selectTool(tools[3]);
   else if (e.key === '5' && tools[4]) selectTool(tools[4]);
   else if (e.key === '6' && tools[5]) selectTool(tools[5]);
+  else if (e.key === '7' && tools[6]) selectTool(tools[6]);
   else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
@@ -670,8 +727,8 @@ async function boot() {
   await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
   renderer.resize();
   const shot = new URLSearchParams(location.search).get('shot');
-  if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -690,6 +747,15 @@ async function boot() {
         { type: 'hit', row: 2, x: 5.2, armored: false, missile: false, shell: false, steam: true },
         { type: 'hit', row: 3, x: 3.45, armored: false, missile: false, shell: true, smash: true },
         { type: 'merge', row: 1, col: 1, paid: 50, into: 'haillobber' },
+      ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
+    if (level === 9) {
+      handleEvents([
+        { type: 'poke', row: 2, x: 4.5 },
+        { type: 'buzz', row: 0, x: 6.8 },
+        { type: 'puff', row: 1, x: 4.55 },
       ]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;

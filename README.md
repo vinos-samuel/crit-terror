@@ -1,6 +1,6 @@
 # Crit-terror
 
-An eight-level tower-defense game for Savyr. Snap brick towers onto the grid, merge them, and stop waves of silly critters. They pour out of the rift on the right and march toward your fortress on the left.
+A nine-level tower-defense game for Savyr. Snap brick towers onto the grid, merge them, and stop waves of silly critters. They pour out of the rift on the right and march toward your fortress on the left.
 
 - Hand-drawn comic look: thick wobbly ink outlines, flat pastels, and pencil hatching. Every sprite is drawn in code on a `<canvas>`, so there are no image assets and nothing borrowed from existing brands.
 - Plays with a mouse (laptop) or touch (iPad and phones). The layout adapts to landscape and portrait.
@@ -8,17 +8,17 @@ An eight-level tower-defense game for Savyr. Snap brick towers onto the grid, me
 
 ## How to play
 
-1. On the title screen, pick a level or **Endless**. Level 1 is open immediately. Clearing a level unlocks the next one. Endless is always available. Keys `1`–`8` pick a level, `9` starts Endless.
+1. On the title screen, pick a level or **Endless**. Level 1 is open immediately. Clearing a level unlocks the next one. Endless is always available. Keys `1`–`9` pick a level, `0` starts Endless.
 2. Pick a tower from the toolbar, then tap or click an empty square to place it. The tower stays selected so you can place several in a row. Tap the button again to deselect it.
 3. Drop one base piece on another to **merge**. You pay only for the piece you just placed. A comic burst names the result.
 4. Press **Start Wave**. After each wave you get a short build break (tap the button to skip it).
-5. Survive every wave to win. If **3 critters** reach the fortress, you lose. After a win, **Next Level** opens the following level and the title gallery reveals one new critter. After Level 8, **Endless** keeps going.
+5. Survive every wave to win. If **3 critters** reach the fortress, you lose. After a win, **Next Level** opens the following level and the title gallery reveals one new critter. After Level 9, **Endless** keeps going.
 
-Keyboard shortcuts: `1` `2` `3` `4` `5` `6` pick a tower during play. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 8).
+Keyboard shortcuts: `1` `2` `3` `4` `5` `6` `7` pick a tower during play. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 9).
 
 ### Merges
 
-The toolbar is always **Wall, Shooter, Lobber, Smacker, Ice Shock, Trap**. Merges are never buttons.
+The toolbar is always **Wall, Shooter, Lobber, Smacker, Ice Shock, Spike Brick, Trap**. Merges are never buttons.
 
 | Drop | Onto | Result | You pay | From |
 | --- | --- | --- | --- | --- |
@@ -42,6 +42,13 @@ The toolbar is always **Wall, Shooter, Lobber, Smacker, Ice Shock, Trap**. Merge
 | Ice Shock | Ice Shock | **Blizzard Shot** | the second Ice Shock (50) | Level 2+ |
 | Stud Lobber | Stud Lobber | **Twin Lobber** | the second Lobber (50) | Level 2+ |
 | Stud Smacker | Stud Smacker | **Mega Smacker** | the second Smacker (50) | Level 2+ |
+| Spike Brick | Wall | **Thorn Fort** (or the other way around) | the piece you dropped | Level 2+ |
+| Spike Brick | Shooter | **Quill Shooter** (or the other way around) | the piece you dropped | Level 2+ |
+| Spike Brick | Lobber | **Burr Lobber** (or the other way around) | the piece you dropped | Level 2+ |
+| Spike Brick | Smacker | **Spiked Fist** (or the other way around) | the piece you dropped | Level 2+ |
+| Spike Brick | Ice Shock | **Icicle Spike** (or the other way around) | the piece you dropped | Level 2+ |
+| Spike Brick | Trap | **Razor Goo** (or the other way around) | the piece you dropped | Level 2+ |
+| Spike Brick | Spike Brick | **Mega Spikes** | the second Spike Brick (40) | Level 2+ |
 
 A merged square cannot be merged again. Level 1 can still make a Bastion. Every other merge waits until Level 2.
 
@@ -65,6 +72,14 @@ A merged square cannot be merged again. Level 1 can still make a Bastion. Every 
 - **Blizzard Shot** — two ice studs per volley. Comic cue: **BLIZZARD! / DOUBLE!**
 - **Twin Lobber** — two arcing studs per volley. Comic cue: **TWIN! / LOB!**
 - **Mega Smacker** — tougher double-fisted puncher with faster, heavier punches. Comic cue: **MEGA! / SMACK!**
+- **Spike Brick** — floor plate. Ground bugs walk over it and take spike damage (**OUCH!** / **POKE!**). Flyers pass over it. It does not block or slow. Comic cue on the toolbar: Spike Brick, 40 bricks.
+- **Thorn Fort** — blocks ground bugs and flyers, and pokes whoever chews it. Comic cue: **THORN! / FORT!**
+- **Quill Shooter** — fires sharp spiky studs. Flat shots still miss high flyers. Comic cue: **QUILL! / SPIKE!**
+- **Burr Lobber** — lobs spiky burrs at flyers and ground bugs. Comic cue: **BURR! / LOB!**
+- **Spiked Fist** — close-range spiky punch. Extra crack on shells. Comic cue: **SPIKE! / FIST!**
+- **Icicle Spike** — icy shards chill ground bugs and cool Lava Leeches. Flat shards miss high flyers. Comic cue: **ICICLE! / SPIKE!**
+- **Razor Goo** — glue that also shreds walkers. Comic cue: **RAZOR! / GOO!**
+- **Mega Spikes** — dense double spike bed with heavy floor damage. Comic cue: **MEGA! / SPIKES!**
 
 Building a Bastion from scratch is still 40 + 50 = **90**. A Missiler from scratch is 30 + 50 = **80**. A Spike Wall from scratch is 40 + 40 = **80**. You are never charged an extra fee on top of the piece you drop.
 
@@ -79,6 +94,7 @@ The original lawn, same three critters, five waves. Critters do not have the Lev
 | Stud Lobber | 50 | Lobs studs in a high arc. Hits flyers and ground bugs. |
 | Stud Smacker | 50 | Punches ground bugs up close. Heavy hits on shells. |
 | Ice Shock | 50 | Fires icy studs. Chills ground bugs. Cools Lava Leeches. Flat ice misses Flying Ants. |
+| Spike Brick | 40 | Floor spikes. Ground bugs walk over it and get poked. Flyers pass over it. |
 | Glue Trap | 30 | Critters walking over it slow way down. |
 
 | Critter | Reward | Notes |
@@ -107,7 +123,7 @@ Levels 1 and 2 use the Bastion merge if you find it. From Level 2 the other merg
 
 A new map: clay tiles, a slate fort, and an orange kiln-rift instead of the green lawn. Six waves, harder than Level 2. Starting stash: **270** bricks.
 
-The toolbar stays **Wall, Shooter, Lobber, Smacker, Ice Shock, and Trap**. There is no Bastion button. A one-line hint on the open tells you the merge rule.
+The toolbar stays **Wall, Shooter, Lobber, Smacker, Ice Shock, Spike Brick, and Trap**. There is no Bastion button. A one-line hint on the open tells you the merge rule.
 
 **Merge cost rule:** you pay the cost of the piece you are placing, and nothing extra.
 
@@ -169,6 +185,15 @@ Lava Leeches mixed with Flying Ants and shell bugs. Five waves. Starting stash: 
 - Ice Shock is on the toolbar from Level 1. Flat ice studs miss Flying Ants, same as a Stud Shooter.
 - The open hint: Ice Shock cools Lava Leeches. Drop any two towers together to merge them.
 
+### Level 9 — Bug Swarm
+
+Bumble Buzz, Stink Bug, and Zippy Flea mixed with earlier critters. Five waves. Starting stash: **360** bricks, plus any carry from Level 8. Cheerful garden lawn.
+
+- **Bumble Buzz** flies high like a Flying Ant. Flat studs miss it. The first hit makes it zip (**BUZZ!**). Lobbers, Burr Lobber, Hail Lobber, Thorn Fort, and Spike Wall still deal with it.
+- **Stink Bug** walks on the ground. When hit, it puffs a green cloud (**PUFF!**) that slows the nearest tower in front of it. Floor traps such as Spike Brick and Razor Goo keep working.
+- **Zippy Flea** is tiny and fast. It hops blocking walls (**BOING!**). Spike Brick, Glue Trap, and Razor Goo catch it on the floor.
+- The open hint: Spike Brick pokes bugs that walk over it. Merge it with any tower!
+
 ### Unlocks
 
 Clearing a level saves a best (same as before) and also:
@@ -185,13 +210,14 @@ Clearing a level saves a best (same as before) and also:
 | Level 5 | Level 6 | Shell Moth |
 | Level 6 | Level 7 | Flying Ant |
 | Level 7 | Level 8 | Lava Leech |
-| Level 8 | — | roster complete |
+| Level 8 | Level 9 | Bumble Buzz |
+| Level 9 | — | Stink Bug and Zippy Flea |
 
 An older save that already has a Level 3 best starts with Level 4 unlocked and Pogo, Crab, and Fog Wisp revealed. Fresh devices start on Level 1, with Blob, Beetle, and Roller in the gallery. Locked critters show as a question mark. **Endless is never locked.**
 
 ### Endless roster
 
-Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, shell moths, flying ants, and lava leeches; the first waves stay close to the old quarry opener so a Bastion plan can still get going.
+Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, shell moths, flying ants, lava leeches, bumble bees, stink bugs, and fleas; the first waves stay close to the old quarry opener so a Bastion plan can still get going.
 
 ### Stars and personal bests
 
@@ -216,7 +242,7 @@ Three lives and a brick stockpile with the whole lawn paved is style 1750, which
 
 ### Endless
 
-**Endless** is one button on the title screen, and again after you beat Level 8. It is the quarry map with the full critter roster and Level 3 powers, and the waves do not stop. Starting stash: **280** bricks (three merged Bastions). Each wave adds more critters, tightens the gap, and slowly raises health, speed, bite, and brick rewards. You pay the same merge rule. When the fort falls, the screen shows the wave you reached and your score:
+**Endless** is one button on the title screen, and again after you beat Level 9. It is the quarry map with the full critter roster and Level 3 powers, and the waves do not stop. Starting stash: **280** bricks (three merged Bastions). Each wave adds more critters, tightens the gap, and slowly raises health, speed, bite, and brick rewards. You pay the same merge rule. When the fort falls, the screen shows the wave you reached and your score:
 
 ```
 score = waves cleared × 500 + lives × 150 + min(bricks, 200)
@@ -234,9 +260,9 @@ carry = min(60, bricks left)
 next level starts with its normal stash + carry
 ```
 
-- The cap is **60** bricks: one Shooter (50), or a Wall (40) plus change. It cannot fund a from-scratch Bastion (90) or Missiler (80) by itself, so Levels 2–8 keep their own openers.
+- The cap is **60** bricks: one Shooter (50), or a Wall (40) plus change. It cannot fund a from-scratch Bastion (90) or Missiler (80) by itself, so Levels 2–9 keep their own openers.
 - Only the best leftover for each next level is kept. A later clear with fewer bricks does not lower it.
-- Level 1 has nothing to carry in. Beating Level 8 does not feed Endless.
+- Level 1 has nothing to carry in. Beating Level 9 does not feed Endless.
 - Endless always starts at **280** and never reads this bonus.
 - Retrying a level, or coming back later, still uses the saved carry. Losing does not wipe it.
 
@@ -254,7 +280,7 @@ Other scripts:
 ```bash
 npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build on http://localhost:4818
-npm run balance    # headless simulation of all 8 levels with a few bot strategies
+npm run balance    # headless simulation of all 9 levels with a few bot strategies
 ```
 
 ## Deploy to Vercel

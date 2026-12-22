@@ -154,7 +154,7 @@ function applyUnlocks(records: Records): { records: Records; changed: boolean } 
   let changed = false;
   for (const id of LEVEL_IDS) {
     if (!records.levels[id]) continue;
-    const next = Math.min(8, id + 1) as LevelId;
+    const next = Math.min(9, id + 1) as LevelId;
     if (next > unlocked) {
       unlocked = next;
       changed = true;
@@ -163,6 +163,12 @@ function applyUnlocks(records: Records): { records: Records; changed: boolean } 
     if (reveal && !critters.has(reveal)) {
       critters.add(reveal);
       changed = true;
+    }
+    if (id === 9 && records.levels[9]) {
+      if (!critters.has('flea')) {
+        critters.add('flea');
+        changed = true;
+      }
     }
   }
   if ((records.unlockedLevel ?? 1) !== unlocked) changed = true;
@@ -252,7 +258,7 @@ export function recordEndless(
 
 /**
  * Remember leftover bricks for the next campaign level. Keeps the best bonus, already capped.
- * Clearing Level 8 does nothing — Endless stays on its own stash.
+ * Clearing Level 9 does nothing — Endless stays on its own stash.
  */
 export function bankCarry(
   records: Records,

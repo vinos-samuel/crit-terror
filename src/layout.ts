@@ -28,8 +28,8 @@ export interface Layout {
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 
-function sixTools(x0: number, y: number, w: number, h: number, gap: number): Record<ToolKind, Rect> {
-  const kinds: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'trap'];
+function sevenTools(x0: number, y: number, w: number, h: number, gap: number): Record<ToolKind, Rect> {
+  const kinds: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap'];
   const tools = {} as Record<ToolKind, Rect>;
   kinds.forEach((kind, i) => {
     tools[kind] = r(x0 + i * (w + gap), y, w, h);
@@ -54,8 +54,8 @@ function landscape(): Layout {
     rift: r(236 + cellW * COLS, 96, 1280 - (236 + cellW * COLS), 474),
     cellW,
     cellH,
-    tools: sixTools(12, 578, 172, 118, 8),
-    startBtn: r(1096, 586, 172, 104),
+    tools: sevenTools(8, 578, 148, 118, 6),
+    startBtn: r(1088, 586, 184, 104),
     hint: { x: 640, y: 556, w: 900 },
   };
 }
@@ -90,7 +90,7 @@ function portrait(aspect: number): Layout {
     rift: r(lawnX + cellW * COLS, lawnY - 20, 720 - (lawnX + cellW * COLS), lawnH + 40),
     cellW,
     cellH,
-    tools: sixTools(8, toolsY, 112, toolH, 6),
+    tools: sevenTools(6, toolsY, 96, toolH, 5),
     startBtn: r(150, startY, 420, 104),
     hint: { x: 360, y: lawnY + lawnH + 36, w: 680 },
   };
