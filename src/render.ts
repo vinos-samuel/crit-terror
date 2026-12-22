@@ -91,7 +91,7 @@ const MERGE_TINT: Record<MergeKind, string> = {
   spike: 'rgba(244,161,154,0.95)',
 };
 
-const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de'];
+const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c'];
 
 export function titleLayout(L: Layout) {
   const gallery: Rect[] = [];
@@ -99,25 +99,28 @@ export function titleLayout(L: Layout) {
     const top = 20;
     const bannerH = 108;
     const subY = top + bannerH + 22;
-    const cardsY = subY + 18;
-    const cardH = Math.min(170, Math.max(120, (L.H - 1180) * 0.12 + 128));
-    const pw = 220;
-    const panels: Rect[] = [0, 1, 2].map((i) => ({ x: 20 + i * (pw + 10), y: cardsY, w: pw, h: cardH }));
-    const gy = cardsY + cardH + 18;
-    const gw = 160;
-    const gh = Math.min(120, Math.max(92, (L.H - 1180) * 0.06 + 96));
+    const cardsY = subY + 28;
+    const cardH = Math.min(132, Math.max(100, (L.H - 1180) * 0.08 + 108));
+    const gapX = 8;
+    const pw = (720 - 24 - gapX * 4) / 5;
+    const panels: Rect[] = [0, 1, 2, 3, 4].map((i) => ({ x: 12 + i * (pw + gapX), y: cardsY, w: pw, h: cardH }));
+    const gy = cardsY + cardH + 14;
+    const gw = 210;
+    const gh = Math.min(108, Math.max(84, (L.H - 1180) * 0.05 + 88));
     for (let i = 0; i < CRITTER_ORDER.length; i++) {
-      const col = i % 4;
-      const row = Math.floor(i / 4);
-      gallery.push({ x: 28 + col * (gw + 8), y: gy + row * (gh + 10), w: gw, h: gh });
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      gallery.push({ x: 28 + col * (gw + 12), y: gy + row * (gh + 8), w: gw, h: gh });
     }
-    const ly = gy + gh * 2 + 28;
-    const endlessH = 108;
+    const galleryRows = Math.ceil(CRITTER_ORDER.length / 3);
+    const ly = gy + gh * galleryRows + 18;
+    const endlessH = 96;
     const footerY = L.H - 36;
-    const endlessY = footerY - endlessH - 28;
+    const endlessY = footerY - endlessH - 22;
     const lw = 330;
-    const rowGap = 12;
-    const lh = Math.max(100, Math.min(148, (endlessY - 16 - ly - rowGap * 2) / 3));
+    const rowGap = 10;
+    const levelRows = Math.ceil(LEVEL_IDS.length / 2);
+    const lh = Math.max(84, Math.min(132, (endlessY - 12 - ly - rowGap * (levelRows - 1)) / levelRows));
     const levels: Rect[] = LEVEL_IDS.map((_, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
@@ -133,32 +136,34 @@ export function titleLayout(L: Layout) {
       footer: { x: 360, y: footerY },
     };
   }
-  const pw = 390;
-  const ph = 96;
-  const panels: Rect[] = [0, 1, 2].map((i) => ({ x: 36 + i * (pw + 18), y: 96, w: pw, h: ph }));
-  const gy = 204;
-  const gw = 144;
-  const gh = 62;
-  const gGap = (1280 - 72 - gw * 8) / 7;
+  const pw = 232;
+  const ph = 88;
+  const panels: Rect[] = [0, 1, 2, 3, 4].map((i) => ({ x: 36 + i * (pw + 12), y: 124, w: pw, h: ph }));
+  const gy = 224;
+  const gw = 128;
+  const gh = 54;
+  const gGap = (1280 - 72 - gw * CRITTER_ORDER.length) / Math.max(1, CRITTER_ORDER.length - 1);
   for (let i = 0; i < CRITTER_ORDER.length; i++) {
     gallery.push({ x: 36 + i * (gw + gGap), y: gy, w: gw, h: gh });
   }
-  const gap = 14;
-  const lw = (1280 - 72 - gap * 2) / 3;
-  const lh = 92;
-  const ly = 278;
+  const gap = 12;
+  const cols = 4;
+  const lw = (1280 - 72 - gap * (cols - 1)) / cols;
+  const lh = 80;
+  const ly = 290;
   const levels: Rect[] = LEVEL_IDS.map((_, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    return { x: 36 + col * (lw + gap), y: ly + row * (lh + 10), w: lw, h: lh };
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    return { x: 36 + col * (lw + gap), y: ly + row * (lh + 8), w: lw, h: lh };
   });
+  const levelRows = Math.ceil(LEVEL_IDS.length / cols);
   return {
     banner: { x: 290, y: 4, w: 700, h: 78 },
-    subtitle: { x: 640, y: 90 },
+    subtitle: { x: 640, y: 102 },
     panels,
     gallery,
     levels,
-    endless: { x: 390, y: ly + lh * 2 + 18, w: 500, h: 68 },
+    endless: { x: 390, y: ly + levelRows * (lh + 8) + 10, w: 500, h: 64 },
     footer: { x: 640, y: 688 },
   };
 }
@@ -167,7 +172,7 @@ export type OverlayExtra = 'next' | 'endless' | null;
 
 export function overlayExtra(g: { endless: boolean; phase: string; levelId: number }): OverlayExtra {
   if (g.endless || g.phase !== 'won') return null;
-  return g.levelId < 6 ? 'next' : 'endless';
+  return g.levelId < 7 ? 'next' : 'endless';
 }
 
 export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: OverlayExtra = null) {
@@ -352,7 +357,9 @@ export class Renderer {
     else if (kind === 'crab') this.drawSprite(Math.floor(time * 4) % 2 ? 'crabWalk' : 'crabChomp', cx, bottom, size, frame);
     else if (kind === 'wisp') this.drawSprite('wisp', cx, bottom - Math.sin(time * 3) * 4, size * 0.92, frame, { alpha: 0.9 });
     else if (kind === 'skitter') this.drawSprite('skitter', cx, bottom, size * 0.88, frame);
-    else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
+    else if (kind === 'flyingAnt') {
+      this.drawSprite(Math.floor(time * 10) % 2 ? 'flyingAntA' : 'flyingAntB', cx, bottom - 12, size * 1.12, frame);
+    } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
   private drawRoller(cx: number, bottom: number, size: number, frame: number, spin: number, alpha = 1, rot = 0) {
@@ -449,6 +456,33 @@ export class Renderer {
         ctx.rotate(-0.55);
         ctx.drawImage(sprite('missile', this.px(d), 0), -d / 2, -d / 2, d, d);
         ctx.restore();
+      } else if (s.lob) {
+        const p = Math.min(1, s.lobT ?? 0);
+        const groundY = this.cellBottom(s.row) - size * 0.08;
+        const peak = size * 0.86;
+        const lobY = groundY - size * 0.42 - Math.sin(Math.PI * p) * peak;
+        const d = size * 0.24;
+        const from = s.lobFrom ?? s.x;
+        const to = s.lobTo ?? s.x;
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        const trail: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 8; i++) {
+          const tp = (i / 8) * p;
+          const tx = L.lawn.x + (from + (to - from) * tp) * L.cellW;
+          const ty = groundY - size * 0.42 - Math.sin(Math.PI * tp) * peak;
+          trail.push({ x: tx, y: ty });
+        }
+        if (trail.length > 1) line(ctx, trail, mulberry32(s.id + 4), 2.2, '#6e9ce8', 0.6);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        shape(ctx, ellipsePts(sx, groundY, d * 0.85, d * 0.26, 10), mulberry32(s.id + 9), {
+          fill: INK,
+          stroke: 'none',
+        });
+        ctx.restore();
+        ctx.drawImage(sprite('stud', this.px(d), 0), sx - d / 2, lobY - d / 2, d, d);
       } else {
         const d = size * 0.2;
         ctx.save();
@@ -525,6 +559,7 @@ export class Renderer {
     if (kind === 'wall') name = hpRatio < 0.34 ? 'wall2' : hpRatio < 0.67 ? 'wall1' : 'wall0';
     else if (kind === 'bastion') name = hpRatio < 0.34 ? 'bastion2' : hpRatio < 0.67 ? 'bastion1' : 'bastion0';
     else if (kind === 'spike') name = hpRatio < 0.34 ? 'spike2' : hpRatio < 0.67 ? 'spike1' : 'spike0';
+    else if (kind === 'smacker') name = 'smacker';
     else name = kind;
     const o = alpha === undefined ? {} : { alpha };
     if (kind === 'trap') this.drawSprite(name, cx, bottom + size * 0.06, size * 0.96, frame, o);
@@ -537,17 +572,20 @@ export class Renderer {
     const bottom = this.cellBottom(tw.row);
     const ratio = tw.hp / tw.maxHp;
     if (tw.hitT > 0) cx += Math.sin(tw.placedT * 70) * 1.8;
-    const gun = tw.kind === 'shooter' || tw.kind === 'bastion' || tw.kind === 'missiler' || tw.kind === 'twin';
-    if (gun) cx -= tw.recoil * 4;
+    const gun = tw.kind === 'shooter' || tw.kind === 'bastion' || tw.kind === 'missiler' || tw.kind === 'twin' || tw.kind === 'lobber';
+    if (gun) cx -= tw.recoil * (tw.kind === 'lobber' ? 7 : 4);
+    if (tw.kind === 'smacker') cx += tw.recoil * 3;
     const pop = tw.placedT < 0.3 ? 1 + Math.sin((tw.placedT / 0.3) * Math.PI) * 0.18 : 1;
     this.ctx.save();
     this.ctx.translate(cx, bottom);
     this.ctx.scale(pop, 2 - pop);
-    this.drawTowerSprite(tw.kind, 0, 0, size, frame, ratio);
+    if (tw.kind === 'lobber') this.ctx.rotate(-tw.recoil * 0.18);
+    if (tw.kind === 'smacker' && tw.recoil > 0.35) this.drawSprite('smackerPunch', 0, 0, size, frame);
+    else this.drawTowerSprite(tw.kind, 0, 0, size, frame, ratio);
     this.ctx.restore();
     if (gun && tw.recoil > 0.6) {
-      const mx = cx + size * (tw.kind === 'twin' ? 0.28 : 0.44);
-      const my = bottom - size * (tw.kind === 'missiler' ? 0.62 : 0.46);
+      const mx = cx + size * (tw.kind === 'twin' ? 0.28 : tw.kind === 'lobber' ? 0.22 : 0.44);
+      const my = bottom - size * (tw.kind === 'missiler' ? 0.62 : tw.kind === 'lobber' ? 0.7 : 0.46);
       const flash = tw.kind === 'missiler' ? '#ffb15a' : '#fff7c2';
       shape(this.ctx, starburstPts(mx, my, size * 0.12, size * 0.05, 6, mulberry32(tw.id + frame)), mulberry32(3), {
         fill: flash,
@@ -658,6 +696,20 @@ export class Renderer {
       if (snag) rot += Math.sin(a * 14) * 0.1;
       bottom = ground - lift;
       this.drawSprite('moth', cx, bottom, size * 1.02, frame, { sx: sx + flap, sy, rot, alpha });
+    } else if (e.kind === 'flyingAnt') {
+      const flap = Math.floor(a * 12) % 2 === 0;
+      const snag = e.eating;
+      lift = (snag ? size * 0.12 : size * 0.36) + Math.sin(a * 6) * size * (snag ? 0.02 : 0.04);
+      if (snag) rot += Math.sin(a * 16) * 0.1;
+      bottom = ground - lift;
+      this.ctx.save();
+      this.ctx.globalAlpha = 0.4 * alpha;
+      shape(this.ctx, ellipsePts(cx, ground - 2, size * 0.32, size * 0.09, 12), mulberry32(e.id + 5), {
+        fill: INK,
+        stroke: 'none',
+      });
+      this.ctx.restore();
+      this.drawSprite(flap ? 'flyingAntA' : 'flyingAntB', cx, bottom, size * 1.18, frame, { sx, sy, rot, alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -672,7 +724,17 @@ export class Renderer {
       this.drawRoller(cx, bottom + (lift > 0 ? 0 : bob), size * 0.9, frame, spin, alpha, rot);
     }
     const barH =
-      e.kind === 'blob' ? 0.72 : e.kind === 'beetle' ? 0.8 : e.kind === 'pogo' ? 0.96 : e.kind === 'moth' ? 0.95 : e.kind === 'crab' ? 0.7 : 0.78;
+      e.kind === 'blob'
+        ? 0.72
+        : e.kind === 'beetle'
+          ? 0.8
+          : e.kind === 'pogo'
+            ? 0.96
+            : e.kind === 'moth' || e.kind === 'flyingAnt'
+              ? 0.95
+              : e.kind === 'crab'
+                ? 0.7
+                : 0.78;
     if (e.hp < e.maxHp) this.hpBar(cx, bottom - size * barH, size * 0.5, e.hp / e.maxHp);
     this.drawPowerCue(e, g, cx, bottom, size);
   }
@@ -688,7 +750,7 @@ export class Renderer {
       this.comicTag('AGAIN!', cx, bottom - size * 0.95, '#c8ec9f', 22);
       return;
     }
-    if (e.kind === 'moth' && e.eating) {
+    if ((e.kind === 'moth' || e.kind === 'flyingAnt') && e.eating) {
       this.comicTag('SNAG!', cx, bottom - size * 0.95, '#f4a19a', 18);
       return;
     }
@@ -942,6 +1004,8 @@ export class Renderer {
       sticky: PAL.yellow,
       twin: PAL.blue,
       spike: PAL.red,
+      lobber: PAL.orange,
+      smacker: PAL.red,
     };
     g.toolOrder.forEach((kind, i) => {
       const r = L.tools[kind];
@@ -953,21 +1017,26 @@ export class Renderer {
       if (v.denyTool?.kind === kind) dx = Math.sin(v.denyTool.t * 50) * 6 * (v.denyTool.t / 0.4);
       const rr = { ...r, x: r.x + dx };
       const y = this.button(rr, colors[kind], 200 + i, { lift, selected });
-      const labelSize = L.portrait ? 38 : 40;
-      inkText(this.ctx, stats.label, rr.x + rr.w / 2, y + (L.portrait ? 40 : 32), { size: labelSize, fill: '#fffdf7' });
-      const icon = L.portrait ? 110 : 84;
+      const labelSize = L.portrait ? 22 : 26;
+      inkText(this.ctx, stats.label, rr.x + rr.w / 2, y + (L.portrait ? 28 : 24), {
+        size: labelSize,
+        fill: '#fffdf7',
+        maxWidth: rr.w - 16,
+      });
+      const icon = L.portrait ? 78 : 70;
       const bounce = selected ? Math.abs(Math.sin(v.time * 5)) * 5 : 0;
-      const iconBottom = y + rr.h - (L.portrait ? 30 : 4) - bounce;
-      const iconX = L.portrait ? rr.x + rr.w / 2 : rr.x + rr.w / 2 - 22;
+      const iconBottom = y + rr.h - (L.portrait ? 28 : 8) - bounce;
+      const iconX = rr.x + rr.w / 2 - (L.portrait ? 0 : 10);
       this.drawTowerSprite(kind, iconX, iconBottom, icon, frame, 1);
+      const tagW = L.portrait ? 78 : 84;
       const tag: Rect = L.portrait
-        ? { x: rr.x + rr.w / 2 - 46, y: y + rr.h - 18, w: 92, h: 36 }
-        : { x: rr.x + rr.w - 102, y: y + rr.h - 48, w: 92, h: 36 };
+        ? { x: rr.x + rr.w / 2 - tagW / 2, y: y + rr.h - 22, w: tagW, h: 30 }
+        : { x: rr.x + rr.w - tagW - 8, y: y + rr.h - 40, w: tagW, h: 32 };
       shape(this.ctx, rectPts(tag.x, tag.y, tag.w, tag.h, 12), mulberry32(300 + i), { fill: '#fffdf7', lw: 3 });
-      const bi = 32;
-      this.ctx.drawImage(sprite('brickIcon', this.px(bi), 0), tag.x + 4, tag.y + 1, bi, bi);
-      inkText(this.ctx, String(stats.cost), tag.x + 60, tag.y + tag.h / 2, {
-        size: 24,
+      const bi = L.portrait ? 24 : 28;
+      this.ctx.drawImage(sprite('brickIcon', this.px(bi), 0), tag.x + 4, tag.y + 2, bi, bi);
+      inkText(this.ctx, String(stats.cost), tag.x + tag.w * 0.62, tag.y + tag.h / 2, {
+        size: L.portrait ? 18 : 22,
         fill: affordable ? INK : '#d9453b',
         shadow: false,
         outline: 'none',
@@ -1055,6 +1124,8 @@ export class Renderer {
       if (teachMissile && v.selected === 'wall') {
         return `Place a Wall for ${s.cost}, or stack it toward the rift to snag moths.`;
       }
+      if (v.selected === 'lobber') return `Place a Lobber for ${s.cost}. It lobs studs at flyers and bugs.`;
+      if (v.selected === 'smacker') return `Place a Smacker for ${s.cost}. It punches close bugs and cracks shells.`;
       return `Tap an empty square to place a ${s.label}. ${s.blurb}.`;
     }
     if (g.phase === 'ready' && g.endless) return 'Endless Quarry. Full critter roster. Merge a Shooter onto a Wall.';
@@ -1266,7 +1337,11 @@ export class Renderer {
     if (kind === 'won' && revealed) {
       this.drawCritter(revealed, cx, rowY - bob, s, frame, v.time);
       this.comicTag('NEW!', cx + s * 0.42, rowY - s * 0.85, PAL.yellow, 18);
-    } else if (kind === 'lost' && (g.levelId === 6)) {
+    } else if (kind === 'lost' && g.levelId === 7) {
+      this.drawSprite('flyingAntA', cx - 150, rowY - bob, s, frame);
+      this.drawSprite('lobber', cx, rowY + bob, s, frame);
+      this.drawSprite('smacker', cx + 150, rowY + bob, s, frame);
+    } else if (kind === 'lost' && g.levelId === 6) {
       this.drawSprite('moth', cx - 150, rowY - bob, s, frame);
       this.drawSprite('missiler', cx, rowY + bob, s, frame);
       this.drawSprite('spike0', cx + 150, rowY + bob, s, frame);
@@ -1286,6 +1361,10 @@ export class Renderer {
       this.drawSprite('blob', cx - 160, rowY + bob, s * 0.86, frame);
       this.drawSprite('beetleA', cx, rowY - bob, s, frame);
       this.drawRoller(cx + 160, rowY + bob, s * 0.9, frame, v.time * -4);
+    } else if (g.levelId === 7) {
+      this.drawSprite('lobber', cx - 160, rowY + bob, s, frame);
+      this.drawSprite('smacker', cx, rowY - bob, s, frame);
+      this.drawSprite('flyingAntA', cx + 160, rowY - bob, s, frame);
     } else if (g.levelId === 6) {
       this.drawSprite('spike0', cx - 160, rowY + bob, s, frame);
       this.drawSprite('missiler', cx, rowY - bob, s, frame);
@@ -1326,37 +1405,48 @@ export class Renderer {
     const cards: { name: SpriteName; title: string; blurb: string; cost: number }[] = [
       { name: 'wall0', title: 'Brick Wall', blurb: 'Blocks the path.', cost: TOWERS.wall.cost },
       { name: 'shooter', title: 'Stud Shooter', blurb: 'Fires down the lane.', cost: TOWERS.shooter.cost },
+      { name: 'lobber', title: 'Stud Lobber', blurb: 'Lobs at flyers.', cost: TOWERS.lobber.cost },
+      { name: 'smacker', title: 'Stud Smacker', blurb: 'Punches shells.', cost: TOWERS.smacker.cost },
       { name: 'trap', title: 'Glue Trap', blurb: 'Slows critters.', cost: TOWERS.trap.cost },
     ];
     cards.forEach((c, i) => {
       const r = T.panels[i];
       const rng = mulberry32(1000 + i);
+      const compact = r.w < 280;
       shape(ctx, rectPts(r.x + 4, r.y + 5, r.w, r.h, 6), rng, { fill: 'rgba(42,38,34,0.25)', stroke: 'none' });
       shape(ctx, rectPts(r.x, r.y, r.w, r.h, 6), rng, { fill: '#fffdf7', lw: 4 });
-      const size = L.portrait ? 78 : 86;
-      this.drawSprite(c.name, r.x + (L.portrait ? 48 : 56), r.y + r.h - 6, size, frame);
-      const tx = r.x + (L.portrait ? 96 : 112);
-      inkText(ctx, c.title.toUpperCase(), tx, r.y + (L.portrait ? 36 : 32), {
-        size: L.portrait ? 22 : 24,
+      const size = compact ? (L.portrait ? 52 : 62) : L.portrait ? 78 : 86;
+      this.drawSprite(c.name, r.x + (compact ? 28 : L.portrait ? 48 : 56), r.y + r.h - 6, size, frame);
+      const tx = r.x + (compact ? 54 : L.portrait ? 96 : 112);
+      inkText(ctx, c.title.toUpperCase(), tx, r.y + (compact ? 22 : L.portrait ? 36 : 32), {
+        size: compact ? (L.portrait ? 13 : 15) : L.portrait ? 22 : 24,
         fill: INK,
         align: 'left',
         outline: 'none',
         shadow: false,
-        maxWidth: r.w - (L.portrait ? 108 : 124),
+        maxWidth: r.w - (compact ? 62 : L.portrait ? 108 : 124),
       });
-      inkText(ctx, c.blurb, tx, r.y + (L.portrait ? 62 : 56), {
-        size: 20,
+      inkText(ctx, c.blurb, tx, r.y + (compact ? 42 : L.portrait ? 62 : 56), {
+        size: compact ? 14 : 20,
         font: 'hand',
         fill: '#5d574e',
         align: 'left',
         outline: 'none',
-        maxWidth: r.w - (L.portrait ? 108 : 130),
+        maxWidth: r.w - (compact ? 62 : L.portrait ? 108 : 130),
       });
-      const tagX = r.x + r.w - 92;
-      const tagY = r.y + r.h - 40;
-      shape(ctx, rectPts(tagX, tagY, 80, 30, 10), rng, { fill: PAL.yellowHi, lw: 2.4 });
-      ctx.drawImage(sprite('brickIcon', this.px(26), 0), tagX + 3, tagY + 2, 26, 26);
-      inkText(ctx, String(c.cost), tagX + 54, tagY + 16, { size: 20, fill: INK, outline: 'none', shadow: false });
+      const tagW = compact ? 68 : 80;
+      const tagH = compact ? 26 : 30;
+      const tagX = r.x + r.w - tagW - 8;
+      const tagY = r.y + r.h - tagH - 8;
+      shape(ctx, rectPts(tagX, tagY, tagW, tagH, 10), rng, { fill: PAL.yellowHi, lw: 2.4 });
+      const bi = compact ? 20 : 26;
+      ctx.drawImage(sprite('brickIcon', this.px(bi), 0), tagX + 3, tagY + 3, bi, bi);
+      inkText(ctx, String(c.cost), tagX + tagW * 0.64, tagY + tagH / 2, {
+        size: compact ? 16 : 20,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
     });
 
     CRITTER_ORDER.forEach((kind, i) => {
@@ -1367,14 +1457,14 @@ export class Renderer {
       shape(ctx, rectPts(r.x, r.y, r.w, r.h, 8), rng, { fill: unlocked ? '#fffdf7' : '#e7e1d6', lw: 3 });
       const stats = ENEMIES[kind];
       if (unlocked) {
-        this.drawCritter(kind, r.x + (L.portrait ? r.w / 2 : 28), r.y + r.h - 4, L.portrait ? 52 : 48, frame, v.time);
-        inkText(ctx, stats.label, L.portrait ? r.x + r.w / 2 : r.x + 54, L.portrait ? r.y + 16 : r.y + r.h / 2, {
-          size: L.portrait ? 16 : 16,
+        this.drawCritter(kind, r.x + (L.portrait ? r.w / 2 : 24), r.y + r.h - 4, L.portrait ? 48 : 42, frame, v.time);
+        inkText(ctx, stats.label, L.portrait ? r.x + r.w / 2 : r.x + 46, L.portrait ? r.y + 16 : r.y + r.h / 2, {
+          size: L.portrait ? 16 : 13,
           fill: INK,
           align: L.portrait ? 'center' : 'left',
           outline: 'none',
           shadow: false,
-          maxWidth: L.portrait ? r.w - 8 : r.w - 60,
+          maxWidth: L.portrait ? r.w - 8 : r.w - 50,
         });
         if (fresh) this.comicTag('NEW!', r.x + r.w - 18, r.y + 8, PAL.yellow, 12);
       } else {
@@ -1438,7 +1528,7 @@ export class Renderer {
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–6 pick a level  ·  7 is Endless  ·  bests stay on this device', T.footer.x, T.footer.y, {
+    inkText(ctx, 'Keys 1–7 pick a level  ·  8 is Endless  ·  bests stay on this device', T.footer.x, T.footer.y, {
       size: 22,
       font: 'hand',
       fill: '#8a8378',

@@ -5,9 +5,12 @@ import {
   ENEMIES,
   ENDLESS_START_BRICKS,
   LEVELS,
+  LOB_DAMAGE,
   MISSILE_SHELL,
   MISSILE_SOFT,
   ROWS,
+  SMACK_SHELL,
+  SMACK_SOFT,
   SPIKE_DPS,
   STUD_DAMAGE,
   TOWERS,
@@ -18,7 +21,7 @@ import {
   type TowerKind,
 } from '../src/config';
 import { mulberry32 } from '../src/ink';
-import { bankCarry, campaignScore, endlessScore, loadRecords } from '../src/score';
+import { bankCarry, campaignScore, endlessScore, loadRecords, recordLevel } from '../src/score';
 import { Game } from '../src/sim';
 
 type Strategy = (g: Game) => void;
@@ -189,6 +192,22 @@ const counterL5 = follow(PLAN_L5);
 const counterL6 = follow(PLAN_L6);
 const counterL6Spike = follow(PLAN_L6_SPIKE);
 
+/** Level 7: Lobbers for ants, Smackers for shells. */
+const PLAN_L7: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ['lobber', 2, 0],
+  ['smacker', 2, 2],
+  ['lobber', 1, 0],
+  ['smacker', 1, 2],
+  ['lobber', 3, 0],
+  ['smacker', 3, 2],
+  ['lobber', 0, 0],
+  ['smacker', 0, 2],
+  ['lobber', 4, 0],
+  ['smacker', 4, 2],
+  ...steps('wall', 5),
+];
+const counterL7 = follow(PLAN_L7);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -306,19 +325,109 @@ function assertRules() {
   if (kept.bricks !== CARRY_CAP || kept.records !== banked.records) throw new Error('a smaller leftover must not lower the saved carry');
   const into6 = bankCarry(kept.records, 5, 45);
   if (into6.into !== 6 || into6.bricks !== 45) throw new Error('Level 5 leftover should carry 45 into Level 6');
-  const noEndless = bankCarry(into6.records, 6, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[6] !== 45) {
-    throw new Error('Level 6 must not write a carry, and must keep the Level 6 bonus');
+  const into7 = bankCarry(into6.records, 6, 50);
+  if (into7.into !== 7 || into7.bricks !== 50) throw new Error('Level 6 leftover should carry 50 into Level 7');
+  const noEndless = bankCarry(into7.records, 7, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[7] !== 50) {
+    throw new Error('Level 7 must not write a carry, and must keep the Level 7 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
   if (!(MISSILE_SHELL > studOnShell * 2)) throw new Error('shell missiles should dwarf studs');
   const late = endlessWave(6);
   if (!late.moth || !late.wisp || !late.skitter) throw new Error('Endless should field the full roster');
+  const later = endlessWave(8);
+  if (!later.flyingAnt) throw new Error('Endless should field Flying Ants');
+
+  const air = new Game(() => 0.4, 7);
+  air.bricks = 400;
+  if (air.place('shooter', 2, 1) !== 'ok') throw new Error('L7 shooter place');
+  const ant = air.insertEnemy('flyingAnt', 2, 5.2);
+  const antHp = ant.hp;
+  for (let i = 0; i < 50; i++) air.update(0.05);
+  if (ant.hp !== antHp) throw new Error(`Stud Shooter damaged Flying Ant (${antHp} -> ${ant.hp})`);
+  if (!air.studs.some((s) => s.row === 2 && !s.lob) && ant.x > 2) {
+    // Studs may have already left the lawn; the HP check is the rule.
+  }
+
+  const lob = new Game(() => 0.4, 7);
+  lob.bricks = 400;
+  if (lob.place('lobber', 2, 1) !== 'ok') throw new Error('lobber place');
+  const antLob = lob.insertEnemy('flyingAnt', 2, 5.4);
+  let lobHit = false;
+  for (let i = 0; i < 160 && antLob.hp > 0; i++) {
+    lob.update(0.05);
+    if (antLob.hp < antLob.maxHp) lobHit = true;
+  }
+  if (!lobHit) throw new Error('Stud Lobber did not hit Flying Ant');
+  if (antLob.hp > 0) throw new Error('Stud Lobber should defeat a Flying Ant');
+
+  const lobGround = new Game(() => 0.4, 7);
+  lobGround.bricks = 400;
+  lobGround.place('lobber', 1, 1);
+  const blobLob = lobGround.insertEnemy('blob', 1, 5.2);
+  for (let i = 0; i < 80 && blobLob.hp === blobLob.maxHp; i++) lobGround.update(0.05);
+  if (blobLob.hp >= blobLob.maxHp) throw new Error('Stud Lobber should also hit ground bugs');
+  if (blobLob.maxHp - blobLob.hp < LOB_DAMAGE - 1) throw new Error(`lob ground hit ${blobLob.maxHp - blobLob.hp}`);
+
+  const punch = new Game(() => 0.4, 7);
+  punch.bricks = 400;
+  if (punch.place('smacker', 2, 2) !== 'ok') throw new Error('smacker place');
+  const ahead = punch.insertEnemy('blob', 2, 3.5);
+  for (let i = 0; i < 20 && ahead.hp === ahead.maxHp; i++) punch.update(0.05);
+  const smackSoftHit = ahead.maxHp - ahead.hp;
+  if (smackSoftHit < SMACK_SOFT - 1) throw new Error(`Smacker missed a bug 1 tile ahead (hit ${smackSoftHit})`);
+
+  const beetlePunch = new Game(() => 0.4, 7);
+  beetlePunch.bricks = 400;
+  beetlePunch.place('smacker', 1, 2);
+  const shellBeetle = beetlePunch.insertEnemy('beetle', 1, 3.4);
+  for (let i = 0; i < 20 && shellBeetle.hp === shellBeetle.maxHp; i++) beetlePunch.update(0.05);
+  const beetleHit = shellBeetle.maxHp - shellBeetle.hp;
+  if (beetleHit < SMACK_SHELL - 1) throw new Error(`Smacker shell hit ${beetleHit}, want ${SMACK_SHELL}`);
+
+  const crabPunch = new Game(() => 0.4, 7);
+  crabPunch.bricks = 400;
+  crabPunch.place('smacker', 3, 2);
+  const crab = crabPunch.insertEnemy('crab', 3, 3.4);
+  for (let i = 0; i < 20 && crab.hp === crab.maxHp; i++) crabPunch.update(0.05);
+  const crabHit = crab.maxHp - crab.hp;
+  if (crabHit < SMACK_SHELL - 1) throw new Error(`Smacker crab hit ${crabHit}, want ${SMACK_SHELL}`);
+
+  const flyPunch = new Game(() => 0.4, 7);
+  flyPunch.bricks = 400;
+  flyPunch.place('smacker', 0, 2);
+  const antPunch = flyPunch.insertEnemy('flyingAnt', 0, 3.4);
+  for (let i = 0; i < 30; i++) flyPunch.update(0.05);
+  if (antPunch.hp < antPunch.maxHp) throw new Error('Smacker should not hit Flying Ant');
+
+  const glue = new Game(() => 0.4, 7);
+  glue.bricks = 400;
+  glue.place('trap', 4, 4);
+  const antGlue = glue.insertEnemy('flyingAnt', 4, 4.5);
+  for (let i = 0; i < 12; i++) glue.update(0.05);
+  if (antGlue.slowT > 0) throw new Error('Glue should do nothing to Flying Ant');
+
+  const snagAnt = new Game(() => 0.4, 7);
+  snagAnt.bricks = 400;
+  snagAnt.place('wall', 4, 4);
+  snagAnt.place('wall', 4, 4);
+  const antSnag = snagAnt.insertEnemy('flyingAnt', 4, 6.4);
+  for (let i = 0; i < 160; i++) snagAnt.update(0.05);
+  if (antSnag.x < 4.6 || antSnag.x > 5.6) throw new Error(`Spike Wall should snag Flying Ant (x ${antSnag.x.toFixed(2)})`);
+
+  const rec = recordLevel(
+    { levels: { 6: { score: 2000, stars: 2 } }, unlockedLevel: 6, critters: ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth'] },
+    6,
+    2100,
+    2,
+  );
+  if (rec.records.unlockedLevel !== 7) throw new Error('Clearing Level 6 should unlock Level 7');
+  if (!rec.records.critters.includes('flyingAnt')) throw new Error('Clearing Level 6 should reveal Flying Ant');
 
   const lawn = new Game(() => 0.2, 1);
   const stash = lawn.bricks;
@@ -393,6 +502,10 @@ const l6walls = report('L6 walls only', seeds.map((s) => run(follow([...steps('w
 const l6 = report('L6 missiler plan', seeds.map((s) => run(counterL6, s, 6)));
 const l6spike = report('L6 missiler + spikes', seeds.map((s) => run(counterL6Spike, s, 6)));
 
+console.log('— Level 7 Ant Airspace —');
+const l7shoot = report('L7 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 7)));
+const l7 = report('L7 lobber + smacker', seeds.map((s) => run(counterL7, s, 7)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -420,13 +533,17 @@ check(l6walls.wins === 0, `Level 6 plain walls still cannot stop moths (${l6wall
 check(l6.wins >= 12, `Level 6 missiler plan can win (${l6.wins}/60)`);
 check(l6.wins <= 56 || l6.avgLives <= 2.45, `Level 6 is not a free clear (${l6.wins}/60, lives ${l6.avgLives.toFixed(2)})`);
 check(l6spike.wins >= l6.wins, `Spike Walls do not make the Missiler plan worse (${l6spike.wins}/60 vs ${l6.wins}/60)`);
-check(LEVELS[1].tools.join() === 'wall,shooter,trap', 'Level 1 toolbar is Wall, Shooter, Trap');
-check(LEVELS[2].tools.join() === 'wall,shooter,trap', 'Level 2 toolbar is Wall, Shooter, Trap');
-check(LEVELS[3].tools.join() === 'wall,shooter,trap', 'Level 3 toolbar is Wall, Shooter, Trap (no Bastion button)');
-check(LEVELS[4].tools.join() === 'wall,shooter,trap', 'Level 4 toolbar stays the three base pieces');
-check(LEVELS[6].tools.join() === 'wall,shooter,trap', 'Level 6 toolbar stays the three base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 3 && LEVELS[6].tools.length === 3, 'Merges are not toolbar picks');
+check(l7shoot.wins <= 8, `Level 7 shooters alone should not clear Flying Ants (${l7shoot.wins}/60)`);
+check(l7.wins >= 12, `Level 7 lobber + smacker plan can win (${l7.wins}/60)`);
+const five = 'wall,shooter,lobber,smacker,trap';
+check(LEVELS[1].tools.join() === five, 'Level 1 toolbar is Wall, Shooter, Lobber, Smacker, Trap');
+check(LEVELS[2].tools.join() === five, 'Level 2 toolbar is the five base pieces');
+check(LEVELS[3].tools.join() === five, 'Level 3 toolbar has no Bastion button');
+check(LEVELS[4].tools.join() === five, 'Level 4 toolbar stays the five base pieces');
+check(LEVELS[6].tools.join() === five, 'Level 6 toolbar stays the five base pieces');
+check(LEVELS[7].tools.join() === five, 'Level 7 toolbar stays the five base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 5 && LEVELS[7].tools.length === 5, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))

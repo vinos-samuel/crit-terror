@@ -30,6 +30,12 @@ export const PAL = {
   nightBug: '#6d7ec4',
   wing: '#f7c6de',
   wingDeep: '#e592c0',
+  ant: '#c46a32',
+  antHi: '#e3924e',
+  antWing: '#e8f7ff',
+  antWingDeep: '#7eb4cc',
+  glove: '#e85a4f',
+  gloveHi: '#f59a8b',
   slate: '#8e9aab',
   slateDark: '#5e6b7c',
   slateHi: '#d5dde6',
@@ -62,6 +68,11 @@ export type SpriteName =
   | 'wisp'
   | 'skitter'
   | 'moth'
+  | 'flyingAntA'
+  | 'flyingAntB'
+  | 'lobber'
+  | 'smacker'
+  | 'smackerPunch'
   | 'missile'
   | 'brickIcon'
   | 'heart'
@@ -777,6 +788,97 @@ const drawSkitter: Drawer = (ctx, rng) => {
   line(ctx, [{ x: 18, y: 56 }, { x: 6, y: 58 }], rng, 2.2);
 };
 
+function drawFlyingAnt(up: boolean): Drawer {
+  return (ctx, rng) => {
+    const wingY = up ? 18 : 40;
+    const wing = (side: number) => {
+      const pts: Pt[] = [
+        { x: 50, y: 52 },
+        { x: 50 + side * 16, y: wingY },
+        { x: 50 + side * 46, y: wingY + (up ? 10 : 6) },
+        { x: 50 + side * 38, y: 62 },
+        { x: 50 + side * 12, y: 64 },
+      ];
+      shape(ctx, pts, rng, { fill: PAL.antWing, lw: 2.6, sketch: false, step: 6 });
+      line(ctx, [{ x: 50 + side * 8, y: 52 }, { x: 50 + side * 32, y: wingY + 14 }], rng, 1.8, PAL.antWingDeep);
+    };
+    wing(-1);
+    wing(1);
+    shape(ctx, ellipsePts(66, 58, 18, 13, 16), rng, { fill: PAL.ant, lw: 3.2 });
+    hatch(ctx, ellipsePts(68, 62, 13, 8, 10), rng, '#8a3e18', 4, 1, 0.35);
+    shape(ctx, ellipsePts(48, 56, 12, 11, 14), rng, { fill: PAL.antHi, lw: 3 });
+    shape(ctx, ellipsePts(30, 54, 12, 11, 12), rng, { fill: PAL.ant, lw: 3 });
+    eye(ctx, rng, 26, 52, 4.4, -0.5, 0, 0.55);
+    eye(ctx, rng, 36, 51, 4, -0.4, 0, 0.5);
+    line(ctx, [{ x: 26, y: 44 }, { x: 18, y: 24 }, { x: 10, y: 16 }], rng, 2.4);
+    line(ctx, [{ x: 34, y: 43 }, { x: 38, y: 22 }, { x: 46, y: 12 }], rng, 2.4);
+    shape(ctx, ellipsePts(10, 15, 3.2, 3.2, 6), rng, { fill: PAL.yellow, lw: 1.5, sketch: false });
+    shape(ctx, ellipsePts(46, 11, 3.2, 3.2, 6), rng, { fill: PAL.yellow, lw: 1.5, sketch: false });
+    line(ctx, [{ x: 40, y: 66 }, { x: 32, y: 78 }], rng, 2.2);
+    line(ctx, [{ x: 52, y: 68 }, { x: 50, y: 80 }], rng, 2.2);
+    line(ctx, [{ x: 62, y: 68 }, { x: 68, y: 80 }], rng, 2.2);
+  };
+}
+
+const drawLobber: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 58, 62, 28, 8, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 3);
+  shape(ctx, rectPts(28, 42, 10, 22, 2), rng, { fill: PAL.grayDark, lw: 2.4 });
+  const arm: Pt[] = [
+    { x: 30, y: 46 },
+    { x: 38, y: 18 },
+    { x: 52, y: 14 },
+    { x: 48, y: 28 },
+    { x: 40, y: 48 },
+  ];
+  shape(ctx, arm, rng, { fill: PAL.yellow, lw: 2.8 });
+  shape(ctx, ellipsePts(50, 16, 12, 8, 12), rng, { fill: PAL.blue, lw: 2.4, sketch: false });
+  shape(ctx, ellipsePts(50, 14, 6, 3.4, 8), rng, { fill: PAL.blueTop, stroke: 'none' });
+  brickBlock(ctx, rng, 22, 34, 28, 22, 6, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 2);
+  eye(ctx, rng, 30, 44, 4.2, 0.5, -0.2, 0.5);
+  eye(ctx, rng, 42, 44, 4.2, 0.5, -0.2, 0.5);
+};
+
+function drawSmacker(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 56, 58, 30, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+    const coils = punch ? 2 : 4;
+    let y = 58;
+    const top = punch ? 50 : 42;
+    const step = (y - top) / coils;
+    for (let i = 0; i < coils; i++) {
+      const left = i % 2 === 0;
+      const ny = y - step;
+      line(
+        ctx,
+        [
+          { x: 62, y },
+          { x: left ? 52 : 72, y: y - step * 0.5 },
+          { x: 62, y: ny },
+        ],
+        rng,
+        3.4,
+        PAL.grayDark,
+        0.4,
+      );
+      y = ny;
+    }
+    const gx = punch ? 90 : 70;
+    const gy = punch ? 38 : 46;
+    shape(ctx, ellipsePts(gx, gy, punch ? 18 : 13, punch ? 14 : 12, 14), rng, { fill: PAL.glove, lw: 3 });
+    shape(ctx, ellipsePts(gx - 4, gy - 4, 5, 3.2, 8), rng, { fill: PAL.gloveHi, stroke: 'none' });
+    if (punch) {
+      line(ctx, [{ x: 62, y: 42 }, { x: 78, y: 40 }], rng, 3.2, PAL.grayDark);
+      line(ctx, [{ x: 104, y: 28 }, { x: 114, y: 22 }], rng, 2.4, PAL.yellow);
+      line(ctx, [{ x: 108, y: 38 }, { x: 118, y: 38 }], rng, 2.4, PAL.yellow);
+      line(ctx, [{ x: 104, y: 48 }, { x: 114, y: 54 }], rng, 2.4, PAL.yellow);
+    }
+    eye(ctx, rng, 26, 68, 4.4, 0.6, 0, 0.5);
+    eye(ctx, rng, 40, 68, 4.4, 0.6, 0, 0.5);
+  };
+}
+
 const drawMoth: Drawer = (ctx, rng) => {
   const wing = (side: number) => {
     const pts: Pt[] = [
@@ -859,6 +961,11 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   wisp: drawWisp,
   skitter: drawSkitter,
   moth: drawMoth,
+  flyingAntA: drawFlyingAnt(true),
+  flyingAntB: drawFlyingAnt(false),
+  lobber: drawLobber,
+  smacker: drawSmacker(false),
+  smackerPunch: drawSmacker(true),
   missile: drawMissile,
   brickIcon: drawBrickIcon,
   heart: drawHeart,

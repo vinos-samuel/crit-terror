@@ -1,6 +1,6 @@
 # Crit-terror
 
-A six-level tower-defense game for Savyr. Snap brick towers onto the grid, merge them, and stop waves of silly critters. They pour out of the rift on the right and march toward your fortress on the left.
+A seven-level tower-defense game for Savyr. Snap brick towers onto the grid, merge them, and stop waves of silly critters. They pour out of the rift on the right and march toward your fortress on the left.
 
 - Hand-drawn comic look: thick wobbly ink outlines, flat pastels, and pencil hatching. Every sprite is drawn in code on a `<canvas>`, so there are no image assets and nothing borrowed from existing brands.
 - Plays with a mouse (laptop) or touch (iPad and phones). The layout adapts to landscape and portrait.
@@ -8,17 +8,17 @@ A six-level tower-defense game for Savyr. Snap brick towers onto the grid, merge
 
 ## How to play
 
-1. On the title screen, pick a level or **Endless**. Level 1 is open immediately. Clearing a level unlocks the next one. Endless is always available. Keys `1`–`6` pick a level, `7` starts Endless.
+1. On the title screen, pick a level or **Endless**. Level 1 is open immediately. Clearing a level unlocks the next one. Endless is always available. Keys `1`–`7` pick a level, `8` starts Endless.
 2. Pick a tower from the toolbar, then tap or click an empty square to place it. The tower stays selected so you can place several in a row. Tap the button again to deselect it.
 3. Drop one base piece on another to **merge**. You pay only for the piece you just placed. A comic burst names the result.
 4. Press **Start Wave**. After each wave you get a short build break (tap the button to skip it).
-5. Survive every wave to win. If **3 critters** reach the fortress, you lose. After a win, **Next Level** opens the following level and the title gallery reveals one new critter. After Level 6, **Endless** keeps going.
+5. Survive every wave to win. If **3 critters** reach the fortress, you lose. After a win, **Next Level** opens the following level and the title gallery reveals one new critter. After Level 7, **Endless** keeps going.
 
-Keyboard shortcuts: `1` `2` `3` pick a tower during play. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 6).
+Keyboard shortcuts: `1` `2` `3` `4` `5` pick a tower during play. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 7).
 
 ### Merges
 
-The toolbar is always **Wall, Shooter, Trap**. Nothing else is a button.
+The toolbar is always **Wall, Shooter, Lobber, Smacker, Trap**. Merges are never buttons.
 
 | Drop | Onto | Result | You pay | From |
 | --- | --- | --- | --- | --- |
@@ -40,12 +40,14 @@ Building a Bastion from scratch is still 40 + 50 = **90**. A Missiler from scrat
 
 ### Level 1 — Sunny Lawn
 
-The original game, unchanged in feel. Same lawn, same three towers, same three critters, five waves. Critters do not have the Level 2 powers.
+The original lawn, same three critters, five waves. Critters do not have the Level 2 powers. The toolbar now also has Lobber and Smacker so you can try them early.
 
 | Tower | Cost | What it does |
 | --- | --- | --- |
 | Brick Wall | 40 | Tough block. Critters stop and chew on it. |
-| Stud Shooter | 50 | Fires studs at critters in its lane. |
+| Stud Shooter | 50 | Fires studs at critters in its lane. Flat studs miss Flying Ants. |
+| Stud Lobber | 50 | Lobs studs in a high arc. Hits flyers and ground bugs. |
+| Stud Smacker | 50 | Punches ground bugs up close. Heavy hits on shells. |
 | Glue Trap | 30 | Critters walking over it slow way down. |
 
 | Critter | Reward | Notes |
@@ -58,7 +60,7 @@ Starting stash: **150** bricks.
 
 ### Level 2 — Critter Powers
 
-Same lawn and the same three towers. The critters learned tricks, and the waves are longer and meaner (still five waves).
+Same lawn and the same toolbar. The critters learned tricks, and the waves are longer and meaner (still five waves).
 
 - **Armored Beetle** walks through glue. No slow. A little **NOPE!** pops up over the trap.
 - **Fast Roller** hops over walls instead of stopping to chew them. Shoot it; a wall will not hold it.
@@ -74,7 +76,7 @@ Levels 1 and 2 use the Bastion merge if you find it. From Level 2 the other merg
 
 A new map: clay tiles, a slate fort, and an orange kiln-rift instead of the green lawn. Six waves, harder than Level 2. Starting stash: **270** bricks.
 
-The toolbar stays **Wall, Shooter, and Trap**. There is no Bastion button. A one-line hint on the open tells you the merge rule.
+The toolbar stays **Wall, Shooter, Lobber, Smacker, and Trap**. There is no Bastion button. A one-line hint on the open tells you the merge rule.
 
 **Merge cost rule:** you pay the cost of the piece you are placing, and nothing extra.
 
@@ -96,6 +98,8 @@ The toolbar stays **Wall, Shooter, and Trap**. There is no Bastion button. A one
 | Sticky Barricade | 70 total | Not a button. Wall + Trap. Blocks and slows neighbors. |
 | Twin Shot | 100 total | Not a button. Shooter + Shooter. Two studs. |
 | Spike Wall | 80 total | Not a button. Wall + Wall. Stops flyers and pokes whoever chews it. |
+| Stud Lobber | 50 | Toolbar button. Lobs studs. Hits Flying Ants. |
+| Stud Smacker | 50 | Toolbar button. Punches close ground bugs. Cracks shells. |
 
 Two new critters, plus the Level 2 powers on the original three:
 
@@ -118,6 +122,14 @@ A dark lawn. The **far half** is night, and critters are silhouettes until they 
 
 Only **Shell Moths**. They fly over plain Walls, Bastions, Sticky Barricades, and glue. A **Spike Wall** (Wall on a Wall, toward the rift) snags them mid-lane. Studs still only tickle the shell. A Missiler (Shooter on a Trap) cracks it — the open hint names both tools, a **SHELL** tag plus **CRACK!** shows the missile weakness, and a stuck moth wears **SNAG!**. Moths on this level have **100** HP (was 120), move at **0.70** (was 0.82), and take **38%** of stud damage (was 32%). Two missiles (54 each) finish one. A pile of moths still chews a Spike Wall down before the poke (4 per second) kills them, so the wall is the stop and the Missiler is the crack. Starting stash: **200** bricks, plus any carry from Level 5. Five waves.
 
+### Level 7 — Ant Airspace
+
+Flying Ants mixed with shell bugs and soft bugs. Five waves. Starting stash: **250** bricks, plus any carry from Level 6.
+
+- **Flying Ant** flies high. Glue does nothing. Flat studs from a Shooter, Bastion, or Twin Shot pass underneath. A **Stud Lobber** arcs a stud up and hits it. A **Spike Wall** still snags it.
+- **Stud Smacker** punches ground bugs in front of it and deals heavy damage to Armored Beetles and Chomp Crabs.
+- The open hint: Stud Lobber hits Flying Ants. Stud Smacker smacks shell bugs.
+
 ### Unlocks
 
 Clearing a level saves a best (same as before) and also:
@@ -132,13 +144,14 @@ Clearing a level saves a best (same as before) and also:
 | Level 3 | Level 4 | Fog Wisp |
 | Level 4 | Level 5 | Night Skitter |
 | Level 5 | Level 6 | Shell Moth |
-| Level 6 | — | roster complete |
+| Level 6 | Level 7 | Flying Ant |
+| Level 7 | — | roster complete |
 
 An older save that already has a Level 3 best starts with Level 4 unlocked and Pogo, Crab, and Fog Wisp revealed. Fresh devices start on Level 1, with Blob, Beetle, and Roller in the gallery. Locked critters show as a question mark. **Endless is never locked.**
 
 ### Endless roster
 
-Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, and shell moths; the first waves stay close to the old quarry opener so a Bastion plan can still get going.
+Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, shell moths, and flying ants; the first waves stay close to the old quarry opener so a Bastion plan can still get going.
 
 ### Stars and personal bests
 
@@ -181,9 +194,9 @@ carry = min(60, bricks left)
 next level starts with its normal stash + carry
 ```
 
-- The cap is **60** bricks: one Shooter (50), or a Wall (40) plus change. It cannot fund a from-scratch Bastion (90) or Missiler (80) by itself, so Levels 2–6 keep their own openers.
+- The cap is **60** bricks: one Shooter (50), or a Wall (40) plus change. It cannot fund a from-scratch Bastion (90) or Missiler (80) by itself, so Levels 2–7 keep their own openers.
 - Only the best leftover for each next level is kept. A later clear with fewer bricks does not lower it.
-- Level 1 has nothing to carry in. Beating Level 6 does not feed Endless.
+- Level 1 has nothing to carry in. Beating Level 7 does not feed Endless.
 - Endless always starts at **280** and never reads this bonus.
 - Retrying a level, or coming back later, still uses the saved carry. Losing does not wipe it.
 
@@ -201,7 +214,7 @@ Other scripts:
 ```bash
 npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build on http://localhost:4818
-npm run balance    # headless simulation of all 6 levels with a few bot strategies
+npm run balance    # headless simulation of all 7 levels with a few bot strategies
 ```
 
 ## Deploy to Vercel

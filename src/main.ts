@@ -102,7 +102,43 @@ function handleEvents(events: GameEvent[]) {
   for (const e of events) {
     switch (e.type) {
       case 'hit':
-        if (e.missile && e.shell) {
+        if (e.smash && e.shell) {
+          addEffect({
+            kind: 'word',
+            text: 'CRACK!',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.55,
+            dur: 0.7,
+            size: size * 0.38,
+            rot: -0.08,
+            color: '#ffb15a',
+          });
+          addEffect({
+            kind: 'pop',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.1,
+            dur: 0.34,
+            size: size * 0.42,
+          });
+        } else if (e.smash) {
+          addEffect({
+            kind: 'word',
+            text: 'SMACK!',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.5,
+            dur: 0.55,
+            size: size * 0.3,
+            rot: 0.08,
+            color: '#f4a19a',
+          });
+          addEffect({
+            kind: 'pop',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.08,
+            dur: 0.22,
+            size: size * 0.2,
+          });
+        } else if (e.missile && e.shell) {
           addEffect({
             kind: 'word',
             text: 'CRACK!',
@@ -155,7 +191,9 @@ function handleEvents(events: GameEvent[]) {
                         ? '#8ea0e0'
                         : e.kind === 'moth'
                           ? '#f7c6de'
-                          : '#c8ec9f',
+                          : e.kind === 'flyingAnt'
+                            ? '#d7eef8'
+                            : '#c8ec9f',
         });
         addEffect({
           kind: 'float',
@@ -488,10 +526,10 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (view.screen === 'title') {
     if (e.key === 'Enter') newGame(1);
-    else if (e.key >= '1' && e.key <= '6') {
+    else if (e.key >= '1' && e.key <= '7') {
       const id = Number(e.key) as LevelId;
       if (isLevelUnlocked(view.records, id)) newGame(id);
-    } else if (e.key === '7') newGame(3, true);
+    } else if (e.key === '8') newGame(3, true);
     return;
   }
   const g = view.game;
@@ -514,6 +552,8 @@ window.addEventListener('keydown', (e) => {
   if (e.key === '1' && tools[0]) selectTool(tools[0]);
   else if (e.key === '2' && tools[1]) selectTool(tools[1]);
   else if (e.key === '3' && tools[2]) selectTool(tools[2]);
+  else if (e.key === '4' && tools[3]) selectTool(tools[3]);
+  else if (e.key === '5' && tools[4]) selectTool(tools[4]);
   else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
@@ -594,13 +634,21 @@ async function boot() {
   await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
   renderer.resize();
   const shot = new URLSearchParams(location.search).get('shot');
-  if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6;
+  if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
     view.paused = false;
     renderer.setTheme(LEVELS[level].theme);
+    if (level === 7) {
+      handleEvents([
+        { type: 'hit', row: 1, x: 3.35, armored: false, missile: false, shell: true, smash: true },
+        { type: 'hit', row: 4, x: 3.4, armored: false, missile: false, shell: true, smash: true },
+      ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
   } else if (import.meta.env.DEV && shot === 'merge') {
     const g = new Game(mulberry32(3), 3);
     g.place('shooter', 1, 1);
