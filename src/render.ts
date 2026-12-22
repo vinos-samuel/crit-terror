@@ -99,10 +99,11 @@ export function titleLayout(L: Layout) {
     const top = 20;
     const bannerH = 108;
     const subY = top + bannerH + 22;
-    const cardsY = subY + 18;
-    const cardH = Math.min(170, Math.max(120, (L.H - 1180) * 0.12 + 128));
-    const pw = 220;
-    const panels: Rect[] = [0, 1, 2].map((i) => ({ x: 20 + i * (pw + 10), y: cardsY, w: pw, h: cardH }));
+    const cardsY = subY + 28;
+    const cardH = Math.min(132, Math.max(100, (L.H - 1180) * 0.08 + 108));
+    const gapX = 8;
+    const pw = (720 - 24 - gapX * 4) / 5;
+    const panels: Rect[] = [0, 1, 2, 3, 4].map((i) => ({ x: 12 + i * (pw + gapX), y: cardsY, w: pw, h: cardH }));
     const gy = cardsY + cardH + 14;
     const gw = 210;
     const gh = Math.min(108, Math.max(84, (L.H - 1180) * 0.05 + 88));
@@ -135,12 +136,12 @@ export function titleLayout(L: Layout) {
       footer: { x: 360, y: footerY },
     };
   }
-  const pw = 390;
-  const ph = 96;
-  const panels: Rect[] = [0, 1, 2].map((i) => ({ x: 36 + i * (pw + 18), y: 96, w: pw, h: ph }));
-  const gy = 200;
+  const pw = 232;
+  const ph = 88;
+  const panels: Rect[] = [0, 1, 2, 3, 4].map((i) => ({ x: 36 + i * (pw + 12), y: 124, w: pw, h: ph }));
+  const gy = 224;
   const gw = 128;
-  const gh = 58;
+  const gh = 54;
   const gGap = (1280 - 72 - gw * CRITTER_ORDER.length) / Math.max(1, CRITTER_ORDER.length - 1);
   for (let i = 0; i < CRITTER_ORDER.length; i++) {
     gallery.push({ x: 36 + i * (gw + gGap), y: gy, w: gw, h: gh });
@@ -148,8 +149,8 @@ export function titleLayout(L: Layout) {
   const gap = 12;
   const cols = 4;
   const lw = (1280 - 72 - gap * (cols - 1)) / cols;
-  const lh = 84;
-  const ly = 270;
+  const lh = 80;
+  const ly = 290;
   const levels: Rect[] = LEVEL_IDS.map((_, i) => {
     const col = i % cols;
     const row = Math.floor(i / cols);
@@ -158,7 +159,7 @@ export function titleLayout(L: Layout) {
   const levelRows = Math.ceil(LEVEL_IDS.length / cols);
   return {
     banner: { x: 290, y: 4, w: 700, h: 78 },
-    subtitle: { x: 640, y: 90 },
+    subtitle: { x: 640, y: 102 },
     panels,
     gallery,
     levels,
@@ -1404,37 +1405,48 @@ export class Renderer {
     const cards: { name: SpriteName; title: string; blurb: string; cost: number }[] = [
       { name: 'wall0', title: 'Brick Wall', blurb: 'Blocks the path.', cost: TOWERS.wall.cost },
       { name: 'shooter', title: 'Stud Shooter', blurb: 'Fires down the lane.', cost: TOWERS.shooter.cost },
+      { name: 'lobber', title: 'Stud Lobber', blurb: 'Lobs at flyers.', cost: TOWERS.lobber.cost },
+      { name: 'smacker', title: 'Stud Smacker', blurb: 'Punches shells.', cost: TOWERS.smacker.cost },
       { name: 'trap', title: 'Glue Trap', blurb: 'Slows critters.', cost: TOWERS.trap.cost },
     ];
     cards.forEach((c, i) => {
       const r = T.panels[i];
       const rng = mulberry32(1000 + i);
+      const compact = r.w < 280;
       shape(ctx, rectPts(r.x + 4, r.y + 5, r.w, r.h, 6), rng, { fill: 'rgba(42,38,34,0.25)', stroke: 'none' });
       shape(ctx, rectPts(r.x, r.y, r.w, r.h, 6), rng, { fill: '#fffdf7', lw: 4 });
-      const size = L.portrait ? 78 : 86;
-      this.drawSprite(c.name, r.x + (L.portrait ? 48 : 56), r.y + r.h - 6, size, frame);
-      const tx = r.x + (L.portrait ? 96 : 112);
-      inkText(ctx, c.title.toUpperCase(), tx, r.y + (L.portrait ? 36 : 32), {
-        size: L.portrait ? 22 : 24,
+      const size = compact ? (L.portrait ? 52 : 62) : L.portrait ? 78 : 86;
+      this.drawSprite(c.name, r.x + (compact ? 28 : L.portrait ? 48 : 56), r.y + r.h - 6, size, frame);
+      const tx = r.x + (compact ? 54 : L.portrait ? 96 : 112);
+      inkText(ctx, c.title.toUpperCase(), tx, r.y + (compact ? 22 : L.portrait ? 36 : 32), {
+        size: compact ? (L.portrait ? 13 : 15) : L.portrait ? 22 : 24,
         fill: INK,
         align: 'left',
         outline: 'none',
         shadow: false,
-        maxWidth: r.w - (L.portrait ? 108 : 124),
+        maxWidth: r.w - (compact ? 62 : L.portrait ? 108 : 124),
       });
-      inkText(ctx, c.blurb, tx, r.y + (L.portrait ? 62 : 56), {
-        size: 20,
+      inkText(ctx, c.blurb, tx, r.y + (compact ? 42 : L.portrait ? 62 : 56), {
+        size: compact ? 14 : 20,
         font: 'hand',
         fill: '#5d574e',
         align: 'left',
         outline: 'none',
-        maxWidth: r.w - (L.portrait ? 108 : 130),
+        maxWidth: r.w - (compact ? 62 : L.portrait ? 108 : 130),
       });
-      const tagX = r.x + r.w - 92;
-      const tagY = r.y + r.h - 40;
-      shape(ctx, rectPts(tagX, tagY, 80, 30, 10), rng, { fill: PAL.yellowHi, lw: 2.4 });
-      ctx.drawImage(sprite('brickIcon', this.px(26), 0), tagX + 3, tagY + 2, 26, 26);
-      inkText(ctx, String(c.cost), tagX + 54, tagY + 16, { size: 20, fill: INK, outline: 'none', shadow: false });
+      const tagW = compact ? 68 : 80;
+      const tagH = compact ? 26 : 30;
+      const tagX = r.x + r.w - tagW - 8;
+      const tagY = r.y + r.h - tagH - 8;
+      shape(ctx, rectPts(tagX, tagY, tagW, tagH, 10), rng, { fill: PAL.yellowHi, lw: 2.4 });
+      const bi = compact ? 20 : 26;
+      ctx.drawImage(sprite('brickIcon', this.px(bi), 0), tagX + 3, tagY + 3, bi, bi);
+      inkText(ctx, String(c.cost), tagX + tagW * 0.64, tagY + tagH / 2, {
+        size: compact ? 16 : 20,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
     });
 
     CRITTER_ORDER.forEach((kind, i) => {
