@@ -10,13 +10,59 @@ export type TowerKind =
   | 'twin'
   | 'spike'
   | 'lobber'
-  | 'smacker';
+  | 'smacker'
+  | 'ice'
+  | 'haillobber'
+  | 'frostfist'
+  | 'crashlobber'
+  | 'glacier'
+  | 'skybastion'
+  | 'fortfist'
+  | 'frostrepeater'
+  | 'skyrepeater'
+  | 'brawler'
+  | 'permafrost'
+  | 'goolobber'
+  | 'stickyslammer'
+  | 'blizzard'
+  | 'twinlobber'
+  | 'megasmacker';
 /** Toolbar pieces. Merges are never buttons. */
-export type ToolKind = 'wall' | 'shooter' | 'lobber' | 'smacker' | 'trap';
-export type MergeKind = 'bastion' | 'missiler' | 'sticky' | 'twin' | 'spike';
-export type EnemyKind = 'blob' | 'beetle' | 'roller' | 'pogo' | 'crab' | 'wisp' | 'skitter' | 'moth' | 'flyingAnt';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky';
+export type ToolKind = 'wall' | 'shooter' | 'lobber' | 'smacker' | 'ice' | 'trap';
+export type MergeKind =
+  | 'bastion'
+  | 'missiler'
+  | 'sticky'
+  | 'twin'
+  | 'spike'
+  | 'haillobber'
+  | 'frostfist'
+  | 'crashlobber'
+  | 'glacier'
+  | 'skybastion'
+  | 'fortfist'
+  | 'frostrepeater'
+  | 'skyrepeater'
+  | 'brawler'
+  | 'permafrost'
+  | 'goolobber'
+  | 'stickyslammer'
+  | 'blizzard'
+  | 'twinlobber'
+  | 'megasmacker';
+export type EnemyKind =
+  | 'blob'
+  | 'beetle'
+  | 'roller'
+  | 'pogo'
+  | 'crab'
+  | 'wisp'
+  | 'skitter'
+  | 'moth'
+  | 'flyingAnt'
+  | 'leech';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava';
 
 export const ROWS = 5;
 export const COLS = 9;
@@ -67,6 +113,28 @@ export const MISSILE_SHELL = 54;
 export const GLUE_SLOW = 0.4;
 export const GLUE_LINGER = 0.9;
 
+/** Ice Shock. Flat icy studs miss Flying Ants, same as a Stud Shooter. */
+export const ICE_COOLDOWN = 1.22;
+export const ICE_DAMAGE = 18;
+export const ICE_LAVA_DAMAGE = 55;
+export const ICE_CHILL = 0.72;
+export const ICE_CHILL_DUR = 1.2;
+export const FROST_REPEATER_COOLDOWN = 0.78;
+export const HAIL_LOB_DAMAGE = 22;
+export const CRASH_SOFT = 28;
+export const CRASH_SHELL = 52;
+export const FROST_PUNCH_SOFT = 26;
+export const FROST_PUNCH_SHELL = 58;
+export const FROST_PUNCH_LAVA = 56;
+export const MEGA_COOLDOWN = 0.85;
+export const MEGA_SOFT = 36;
+export const MEGA_SHELL = 74;
+export const GLACIER_DPS = 8;
+export const GLACIER_LAVA_DPS = 20;
+export const PERMAFROST_DPS = 10;
+export const PERMAFROST_LAVA_DPS = 24;
+export const PERMAFROST_SLOW = 0.28;
+
 /** Fixed-distance hop used by rollers (walls only) and pogo punks (any tower). */
 export const HOP_DUR = 0.42;
 export const HOP_DIST = 1.22;
@@ -109,24 +177,65 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
    * Blocks flyers. Spikes poke whoever is chewing it (SPIKE_DPS). Missiles still crack shells.
    */
   spike: { label: 'Spike Wall', cost: 80, hp: 480, blurb: 'Stops flyers. Spikes poke' },
-  /** Standalone attack tower. No merge in this pass. */
   lobber: { label: 'Lobber', cost: 50, hp: 120, blurb: 'Lobs studs at flyers and bugs' },
-  /** Standalone attack tower. No merge in this pass. */
   smacker: { label: 'Smacker', cost: 50, hp: 240, blurb: 'Punches bugs up close. Cracks shells' },
+  ice: { label: 'Ice Shock', cost: 50, hp: 120, blurb: 'Icy studs chill bugs. Cools Lava Leeches' },
+  haillobber: { label: 'Hail Lobber', cost: 100, hp: 140, blurb: 'Lobs icy studs at flyers and bugs' },
+  frostfist: { label: 'Frost Fist', cost: 100, hp: 280, blurb: 'Freezing punch. Cracks shells and lava' },
+  crashlobber: { label: 'Crash Lobber', cost: 100, hp: 150, blurb: 'Slams flyers and cracks shells' },
+  glacier: { label: 'Glacier Wall', cost: 90, hp: 460, blurb: 'Icy wall. Chills and frosts chewers' },
+  skybastion: { label: 'Sky Bastion', cost: 90, hp: 340, blurb: 'Blocks and lobs at flyers' },
+  fortfist: { label: 'Fort Fist', cost: 90, hp: 460, blurb: 'Wall that punches and cracks shells' },
+  frostrepeater: { label: 'Frost Repeater', cost: 100, hp: 140, blurb: 'Fast icy studs. Cools Lava Leeches' },
+  skyrepeater: { label: 'Sky Repeater', cost: 100, hp: 150, blurb: 'Flat studs and lobbed studs' },
+  brawler: { label: 'Brawler Turret', cost: 100, hp: 200, blurb: 'Shoots the lane and punches up close' },
+  permafrost: { label: 'Permafrost Trap', cost: 80, hp: Infinity, blurb: 'Icy glue. Frosts bugs that walk over' },
+  goolobber: { label: 'Goo Lobber', cost: 80, hp: 130, blurb: 'Lobs glue studs at flyers and bugs' },
+  stickyslammer: { label: 'Sticky Slammer', cost: 80, hp: 260, blurb: 'Punches, cracks shells, and gums bugs' },
+  blizzard: { label: 'Blizzard Shot', cost: 100, hp: 170, blurb: 'Fires two ice studs at once' },
+  twinlobber: { label: 'Twin Lobber', cost: 100, hp: 150, blurb: 'Lobs two studs at once' },
+  megasmacker: { label: 'Mega Smacker', cost: 100, hp: 320, blurb: 'Double fists. Obliterates shells' },
 };
+
+const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
+  ['shooter', 'wall', 'bastion'],
+  ['shooter', 'trap', 'missiler'],
+  ['wall', 'trap', 'sticky'],
+  ['shooter', 'shooter', 'twin'],
+  ['wall', 'wall', 'spike'],
+  ['ice', 'lobber', 'haillobber'],
+  ['ice', 'smacker', 'frostfist'],
+  ['lobber', 'smacker', 'crashlobber'],
+  ['ice', 'wall', 'glacier'],
+  ['lobber', 'wall', 'skybastion'],
+  ['smacker', 'wall', 'fortfist'],
+  ['ice', 'shooter', 'frostrepeater'],
+  ['lobber', 'shooter', 'skyrepeater'],
+  ['smacker', 'shooter', 'brawler'],
+  ['ice', 'trap', 'permafrost'],
+  ['lobber', 'trap', 'goolobber'],
+  ['smacker', 'trap', 'stickyslammer'],
+  ['ice', 'ice', 'blizzard'],
+  ['lobber', 'lobber', 'twinlobber'],
+  ['smacker', 'smacker', 'megasmacker'],
+];
+
+function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
+  return (a === x && b === y) || (a === y && b === x);
+}
 
 /**
  * Dropping `placed` onto `existing`.
- * Bastion works on every level. Missiler, Sticky Barricade, Twin Shot, and Spike Wall need `extraMerges` (Level 2+).
+ * Bastion works on every level. Every other merge needs `extraMerges` (Level 2+).
  * Already-merged squares never merge again.
  */
 export function mergeInto(placed: TowerKind, existing: TowerKind, extraMerges: boolean): MergeKind | null {
-  if ((placed === 'shooter' && existing === 'wall') || (placed === 'wall' && existing === 'shooter')) return 'bastion';
+  if (pairMatch(placed, existing, 'shooter', 'wall')) return 'bastion';
   if (!extraMerges) return null;
-  if ((placed === 'shooter' && existing === 'trap') || (placed === 'trap' && existing === 'shooter')) return 'missiler';
-  if ((placed === 'wall' && existing === 'trap') || (placed === 'trap' && existing === 'wall')) return 'sticky';
-  if (placed === 'shooter' && existing === 'shooter') return 'twin';
-  if (placed === 'wall' && existing === 'wall') return 'spike';
+  for (const [a, b, into] of MERGE_PAIRS) {
+    if (into === 'bastion') continue;
+    if (pairMatch(placed, existing, a, b)) return into;
+  }
   return null;
 }
 
@@ -141,13 +250,44 @@ export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
   sticky: ['STICKY!', 'SPLAT!'],
   twin: ['TWIN!', 'DOUBLE!'],
   spike: ['SPIKES!', 'SNAG!'],
+  haillobber: ['HAIL!', 'LOB!'],
+  frostfist: ['FROST!', 'FIST!'],
+  crashlobber: ['CRASH!', 'SLAM!'],
+  glacier: ['GLACIER!', 'CHILL!'],
+  skybastion: ['SKY!', 'BASTION!'],
+  fortfist: ['FORT!', 'FIST!'],
+  frostrepeater: ['FROST!', 'REPEAT!'],
+  skyrepeater: ['SKY!', 'REPEAT!'],
+  brawler: ['BRAWL!', 'TURRET!'],
+  permafrost: ['PERMA!', 'FROST!'],
+  goolobber: ['GOO!', 'LOB!'],
+  stickyslammer: ['STICKY!', 'SLAM!'],
+  blizzard: ['BLIZZARD!', 'DOUBLE!'],
+  twinlobber: ['TWIN!', 'LOB!'],
+  megasmacker: ['MEGA!', 'SMACK!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
-export const TOOL_ORDER: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'trap'];
+export const TOOL_ORDER: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'trap'];
 
 export function isToolKind(kind: TowerKind): kind is ToolKind {
   return (TOOL_ORDER as readonly string[]).includes(kind);
+}
+
+export function isTrapKind(kind: TowerKind): boolean {
+  return kind === 'trap' || kind === 'permafrost';
+}
+
+export function isIceKind(kind: TowerKind): boolean {
+  return (
+    kind === 'ice' ||
+    kind === 'haillobber' ||
+    kind === 'frostfist' ||
+    kind === 'glacier' ||
+    kind === 'frostrepeater' ||
+    kind === 'permafrost' ||
+    kind === 'blizzard'
+  );
 }
 
 export interface EnemyStats {
@@ -172,6 +312,8 @@ export interface EnemyStats {
    * A Lobber still hits. Missiles miss too — the flyer is above that lane of fire.
    */
   highFly?: boolean;
+  /** Molten coat. Regular studs tickle it. Ice cools and shatters the lava. */
+  lava?: boolean;
   blurb: string;
 }
 
@@ -224,6 +366,16 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     highFly: true,
     blurb: 'Flies high. Flat studs miss. Lobbers hit it. Spikes snag it.',
   },
+  leech: {
+    label: 'Lava Leech',
+    hp: 140,
+    speed: 0.37,
+    dps: 28,
+    reward: 16,
+    armor: 0.35,
+    lava: true,
+    blurb: 'Molten coat. Studs tickle it. Ice cools it.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -239,6 +391,7 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'skitter',
   'moth',
   'flyingAnt',
+  'leech',
 ];
 
 /**
@@ -252,6 +405,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   4: 'skitter',
   5: 'moth',
   6: 'flyingAnt',
+  7: 'leech',
 };
 
 export interface WaveDef {
@@ -264,6 +418,7 @@ export interface WaveDef {
   skitter?: number;
   moth?: number;
   flyingAnt?: number;
+  leech?: number;
   gap: number;
 }
 
@@ -338,6 +493,15 @@ export const WAVES_L7: WaveDef[] = [
   { flyingAnt: 8, beetle: 4, crab: 3, roller: 3, blob: 3, gap: 1.5 },
 ];
 
+/** Lava Leeches mixed with Flying Ants and shell bugs, so Ice Shock and the new merges shine. */
+export const WAVES_L8: WaveDef[] = [
+  { leech: 4, blob: 3, gap: 3.0 },
+  { leech: 5, flyingAnt: 3, beetle: 2, gap: 2.4 },
+  { leech: 6, flyingAnt: 4, beetle: 2, crab: 1, gap: 2.05 },
+  { leech: 7, flyingAnt: 5, beetle: 3, crab: 2, gap: 1.7 },
+  { leech: 8, flyingAnt: 6, beetle: 3, crab: 3, gap: 1.4 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -357,6 +521,7 @@ export function endlessWave(index: number): WaveDef {
     skitter: n >= 5 ? Math.min(8, 1 + Math.floor((n - 5) * 0.45)) : 0,
     moth: n >= 4 ? Math.min(8, 1 + Math.floor((n - 4) * 0.4)) : 0,
     flyingAnt: n >= 6 ? Math.min(8, 1 + Math.floor((n - 6) * 0.4)) : 0,
+    leech: n >= 7 ? Math.min(8, 1 + Math.floor((n - 7) * 0.4)) : 0,
     gap: Math.max(1.05, 3.7 - n * 0.16),
   };
 }
@@ -401,7 +566,7 @@ export interface LevelDef {
   rowStreak: number;
   /** How many of the final waves bunch critters into the middle lanes. 0 keeps level 1 even. */
   hotWaves: number;
-  /** Missiler, Sticky Barricade, Twin Shot, and Spike Wall. Off on Level 1 so the lawn stays Bastion-only. */
+  /** Missiler, Sticky Barricade, Twin Shot, Spike Wall, and every Level 8 merge. Off on Level 1 so the lawn stays Bastion-only. */
   extraMerges: boolean;
   /** Wave 1 lane list. Defaults to the middle lanes. */
   openingRows?: readonly number[];
@@ -557,9 +722,32 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  8: {
+    id: 8,
+    name: 'Lava Pit',
+    tagline: 'Lava coats. Ice cools.',
+    intro: 'Lava Leeches shrug off regular studs. Flying Ants and shells still come.',
+    teach: 'Ice Shock cools Lava Leeches. Drop any two towers together to merge them!',
+    theme: 'lava',
+    tools: TOOL_ORDER,
+    waves: WAVES_L8,
+    startBricks: 280,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 80, speed: 0.48 },
+      beetle: { hp: 170, speed: 0.3, armor: 0.52 },
+      crab: { hp: 162, speed: 0.3, dps: 42 },
+      flyingAnt: { hp: 62, speed: 1.02 },
+      leech: { hp: 140, speed: 0.37, armor: 0.35, dps: 28 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

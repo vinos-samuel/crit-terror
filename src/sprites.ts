@@ -39,6 +39,16 @@ export const PAL = {
   slate: '#8e9aab',
   slateDark: '#5e6b7c',
   slateHi: '#d5dde6',
+  ice: '#7ed4f0',
+  iceTop: '#c8f2ff',
+  iceSide: '#4aa8cc',
+  iceDeep: '#2f7ea0',
+  lava: '#ff8a2a',
+  lavaHi: '#ffd36a',
+  lavaDeep: '#c44a12',
+  crust: '#3a322e',
+  crustHi: '#5a4a42',
+  crustDark: '#241e1c',
 };
 
 export type SpriteName =
@@ -73,12 +83,36 @@ export type SpriteName =
   | 'lobber'
   | 'smacker'
   | 'smackerPunch'
+  | 'ice'
+  | 'haillobber'
+  | 'frostfist'
+  | 'frostfistPunch'
+  | 'crashlobber'
+  | 'glacier'
+  | 'skybastion'
+  | 'fortfist'
+  | 'fortfistPunch'
+  | 'frostrepeater'
+  | 'skyrepeater'
+  | 'brawler'
+  | 'brawlerPunch'
+  | 'permafrost'
+  | 'goolobber'
+  | 'stickyslammer'
+  | 'stickyslammerPunch'
+  | 'blizzard'
+  | 'twinlobber'
+  | 'megasmacker'
+  | 'megasmackerPunch'
+  | 'leechA'
+  | 'leechB'
   | 'missile'
   | 'brickIcon'
   | 'heart'
   | 'heartEmpty'
   | 'flag'
-  | 'stud';
+  | 'stud'
+  | 'iceStud';
 
 export const BOIL_FRAMES = 3;
 
@@ -934,6 +968,281 @@ const drawMissile: Drawer = (ctx, rng) => {
   fin(1);
 };
 
+const drawIceStud: Drawer = (ctx, rng) => {
+  shape(ctx, ellipsePts(50, 50, 40, 40, 20), rng, { fill: '#6ec8ea', lw: 8, sketch: false });
+  shape(ctx, ellipsePts(38, 36, 13, 9, 12), rng, { fill: 'rgba(255,255,255,0.85)', stroke: 'none' });
+  shape(ctx, ellipsePts(62, 58, 6, 4, 8), rng, { fill: 'rgba(200,242,255,0.7)', stroke: 'none' });
+};
+
+const drawIce: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 4);
+  const crystal: Pt[] = [
+    { x: 54, y: 48 },
+    { x: 62, y: 22 },
+    { x: 78, y: 18 },
+    { x: 86, y: 36 },
+    { x: 80, y: 50 },
+  ];
+  shape(ctx, crystal, rng, { fill: PAL.iceTop, lw: 2.8 });
+  shape(ctx, ellipsePts(74, 28, 5, 4, 8), rng, { fill: '#fffdf7', stroke: 'none' });
+  shape(ctx, rectPts(80, 30, 12, 18, 3), rng, { fill: PAL.iceDeep, lw: 2.6 });
+  brickBlock(ctx, rng, 20, 30, 36, 28, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 2);
+  eye(ctx, rng, 31, 49, 4.6, 0.6, 0, 0.55);
+  eye(ctx, rng, 44, 49, 4.6, 0.6, 0, 0.55);
+  shape(ctx, ellipsePts(18, 24, 3, 3, 6), rng, { fill: PAL.iceTop, lw: 1.4, sketch: false });
+  shape(ctx, ellipsePts(88, 16, 2.6, 2.6, 6), rng, { fill: '#fffdf7', lw: 1.2, sketch: false });
+};
+
+function drawLeech(step: number): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 52, 90, 38);
+    const legs = [34, 50, 66];
+    legs.forEach((lx, i) => {
+      const swing = (i % 2 === step ? 1 : -1) * 4;
+      line(ctx, [{ x: lx, y: 68 }, { x: lx - 3 + swing, y: 80 }, { x: lx - 8 + swing, y: 88 }], rng, 3.2, INK);
+    });
+    const body = ellipsePts(56, 56, 34, 22, 24);
+    shape(ctx, body, rng, { fill: PAL.crust, lw: 3.4 });
+    hatch(ctx, ellipsePts(62, 64, 22, 12, 14), rng, PAL.crustDark, 4.5, 1.1, 0.35);
+    line(ctx, [{ x: 32, y: 50 }, { x: 48, y: 46 }, { x: 70, y: 52 }, { x: 84, y: 48 }], rng, 3.2, PAL.lava, 0.4);
+    line(ctx, [{ x: 36, y: 62 }, { x: 54, y: 66 }, { x: 76, y: 60 }], rng, 2.8, PAL.lavaHi, 0.4);
+    shape(ctx, ellipsePts(44, 42, 8, 4, 10), rng, { fill: PAL.crustHi, stroke: 'none' });
+    const head = ellipsePts(24, 60, 14, 13, 16);
+    shape(ctx, head, rng, { fill: PAL.crustHi, lw: 3.2 });
+    eye(ctx, rng, 20, 57, 5.2, -0.6, 0.15, 0.55);
+    eye(ctx, rng, 30, 56, 4.4, -0.4, 0.1, 0.5);
+    line(ctx, [{ x: 14, y: 68 }, { x: 6, y: 74 }], rng, 2.4, PAL.lava);
+    line(ctx, [{ x: 18, y: 72 }, { x: 12, y: 80 }], rng, 2.4, PAL.lavaHi);
+    shape(ctx, ellipsePts(78, 40, 4, 6, 8), rng, { fill: PAL.lava, lw: 1.6, sketch: false });
+  };
+}
+
+const drawHailLobber: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 58, 62, 28, 8, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 3);
+  shape(ctx, rectPts(28, 42, 10, 22, 2), rng, { fill: PAL.iceDeep, lw: 2.4 });
+  const arm: Pt[] = [
+    { x: 30, y: 46 },
+    { x: 38, y: 18 },
+    { x: 52, y: 14 },
+    { x: 48, y: 28 },
+    { x: 40, y: 48 },
+  ];
+  shape(ctx, arm, rng, { fill: PAL.iceTop, lw: 2.8 });
+  shape(ctx, ellipsePts(50, 16, 12, 8, 12), rng, { fill: PAL.ice, lw: 2.4, sketch: false });
+  brickBlock(ctx, rng, 22, 34, 28, 22, 6, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 2);
+  eye(ctx, rng, 30, 44, 4.2, 0.5, -0.2, 0.5);
+  eye(ctx, rng, 42, 44, 4.2, 0.5, -0.2, 0.5);
+};
+
+function drawFrostFist(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 56, 58, 30, 8, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 3);
+    const gx = punch ? 90 : 70;
+    const gy = punch ? 38 : 46;
+    shape(ctx, ellipsePts(gx, gy, punch ? 18 : 13, punch ? 14 : 12, 14), rng, { fill: PAL.ice, lw: 3 });
+    shape(ctx, ellipsePts(gx - 4, gy - 4, 5, 3.2, 8), rng, { fill: PAL.iceTop, stroke: 'none' });
+    brickBlock(ctx, rng, 18, 34, 28, 22, 6, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 2);
+    eye(ctx, rng, 26, 68, 4.4, 0.6, 0, 0.5);
+    eye(ctx, rng, 40, 68, 4.4, 0.6, 0, 0.5);
+    if (punch) {
+      line(ctx, [{ x: 104, y: 28 }, { x: 114, y: 22 }], rng, 2.4, PAL.iceTop);
+      line(ctx, [{ x: 108, y: 38 }, { x: 118, y: 38 }], rng, 2.4, PAL.iceTop);
+    }
+  };
+}
+
+const drawCrashLobber: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 58, 62, 28, 8, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 3);
+  shape(ctx, rectPts(28, 42, 10, 22, 2), rng, { fill: PAL.grayDark, lw: 2.4 });
+  const arm: Pt[] = [
+    { x: 30, y: 46 },
+    { x: 40, y: 16 },
+    { x: 56, y: 12 },
+    { x: 50, y: 28 },
+    { x: 40, y: 48 },
+  ];
+  shape(ctx, arm, rng, { fill: PAL.red, lw: 2.8 });
+  shape(ctx, ellipsePts(54, 14, 14, 10, 12), rng, { fill: PAL.glove, lw: 2.6 });
+  brickBlock(ctx, rng, 20, 34, 28, 22, 6, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 2);
+  eye(ctx, rng, 28, 44, 4.2, 0.5, -0.2, 0.5);
+  eye(ctx, rng, 40, 44, 4.2, 0.5, -0.2, 0.5);
+};
+
+const drawGlacier: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 88, 42);
+  brickBlock(ctx, rng, 10, 34, 74, 52, 9, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 4);
+  shape(ctx, ellipsePts(28, 28, 10, 14, 10), rng, { fill: PAL.iceTop, lw: 2.2, sketch: false });
+  shape(ctx, ellipsePts(70, 26, 12, 16, 10), rng, { fill: '#e8fbff', lw: 2.2, sketch: false });
+  eye(ctx, rng, 36, 56, 8, -0.4, 0, 0.5);
+  eye(ctx, rng, 58, 56, 8, -0.4, 0, 0.5);
+};
+
+const drawSkyBastion: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 90, 42);
+  brickBlock(ctx, rng, 8, 48, 74, 38, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+  mortar(ctx, rng, 8, 48, 74, 38, 2);
+  brickBlock(ctx, rng, 22, 28, 34, 22, 6, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 2);
+  const arm: Pt[] = [
+    { x: 48, y: 34 },
+    { x: 56, y: 12 },
+    { x: 70, y: 10 },
+    { x: 64, y: 24 },
+    { x: 54, y: 36 },
+  ];
+  shape(ctx, arm, rng, { fill: PAL.yellow, lw: 2.4 });
+  shape(ctx, ellipsePts(68, 12, 10, 7, 10), rng, { fill: PAL.blue, lw: 2.2, sketch: false });
+  eye(ctx, rng, 30, 64, 5.2, 0.7, 0, 0.5);
+  eye(ctx, rng, 48, 64, 5.2, 0.7, 0, 0.5);
+};
+
+function drawFortFist(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 42);
+    brickBlock(ctx, rng, 8, 40, 70, 46, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+    mortar(ctx, rng, 8, 40, 70, 46, 2);
+    const gx = punch ? 92 : 74;
+    shape(ctx, ellipsePts(gx, punch ? 36 : 48, punch ? 16 : 12, punch ? 13 : 11, 12), rng, { fill: PAL.glove, lw: 2.8 });
+    eye(ctx, rng, 28, 60, 6, 0.5, 0, 0.5);
+    eye(ctx, rng, 46, 60, 6, 0.5, 0, 0.5);
+  };
+}
+
+const drawFrostRepeater: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 4);
+  shape(ctx, rectPts(50, 34, 36, 14, 3), rng, { fill: PAL.iceDeep, lw: 2.8 });
+  shape(ctx, rectPts(82, 31, 10, 20, 3), rng, { fill: PAL.iceSide, lw: 2.6 });
+  brickBlock(ctx, rng, 18, 28, 34, 28, 7, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 2);
+  eye(ctx, rng, 30, 46, 4.4, 0.6, 0, 0.55);
+  eye(ctx, rng, 42, 46, 4.4, 0.6, 0, 0.55);
+};
+
+const drawSkyRepeater: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 4);
+  shape(ctx, rectPts(52, 40, 30, 12, 3), rng, { fill: PAL.gray, lw: 2.6 });
+  shape(ctx, rectPts(78, 37, 9, 18, 2), rng, { fill: PAL.grayDark, lw: 2.4 });
+  const arm: Pt[] = [
+    { x: 28, y: 40 },
+    { x: 34, y: 16 },
+    { x: 48, y: 12 },
+    { x: 44, y: 26 },
+    { x: 36, y: 42 },
+  ];
+  shape(ctx, arm, rng, { fill: PAL.orange, lw: 2.4 });
+  shape(ctx, ellipsePts(46, 14, 9, 6, 10), rng, { fill: PAL.yellow, lw: 2, sketch: false });
+  brickBlock(ctx, rng, 18, 30, 30, 24, 6, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 2);
+  eye(ctx, rng, 28, 46, 4.2, 0.5, 0, 0.5);
+  eye(ctx, rng, 40, 46, 4.2, 0.5, 0, 0.5);
+};
+
+function drawBrawler(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 3);
+    shape(ctx, rectPts(50, 38, 28, 12, 3), rng, { fill: PAL.gray, lw: 2.4 });
+    shape(ctx, rectPts(74, 35, 8, 18, 2), rng, { fill: PAL.grayDark, lw: 2.2 });
+    const gx = punch ? 88 : 68;
+    shape(ctx, ellipsePts(gx, punch ? 52 : 58, punch ? 14 : 11, punch ? 12 : 10, 12), rng, { fill: PAL.glove, lw: 2.6 });
+    brickBlock(ctx, rng, 18, 30, 30, 24, 6, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 2);
+    eye(ctx, rng, 28, 46, 4.2, 0.5, 0, 0.5);
+    eye(ctx, rng, 40, 46, 4.2, 0.5, 0, 0.5);
+  };
+}
+
+const drawPermafrost: Drawer = (ctx, rng) => {
+  const splat = ellipsePts(50, 72, 44, 20, 26, rng, 0.35);
+  shape(ctx, splat, rng, { fill: PAL.ice, lw: 3 });
+  shape(ctx, ellipsePts(50, 73, 28, 10, 18), rng, { fill: PAL.iceTop, lw: 2, sketch: false });
+  shape(ctx, ellipsePts(34, 64, 7, 3, 10), rng, { fill: '#fffdf7', stroke: 'none' });
+  shape(ctx, ellipsePts(22, 58, 6, 8, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+  shape(ctx, ellipsePts(78, 60, 7, 9, 8), rng, { fill: '#e8fbff', lw: 1.8, sketch: false });
+};
+
+const drawGooLobber: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 58, 62, 28, 8, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 3);
+  const arm: Pt[] = [
+    { x: 30, y: 46 },
+    { x: 38, y: 18 },
+    { x: 52, y: 14 },
+    { x: 48, y: 28 },
+    { x: 40, y: 48 },
+  ];
+  shape(ctx, arm, rng, { fill: PAL.yellow, lw: 2.8 });
+  shape(ctx, ellipsePts(50, 16, 12, 8, 12), rng, { fill: PAL.yellow, lw: 2.4, sketch: false });
+  shape(ctx, ellipsePts(50, 78, 22, 8, 12), rng, { fill: PAL.yellow, lw: 2, sketch: false });
+  brickBlock(ctx, rng, 22, 34, 28, 22, 6, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 2);
+  eye(ctx, rng, 30, 44, 4.2, 0.5, -0.2, 0.5);
+  eye(ctx, rng, 42, 44, 4.2, 0.5, -0.2, 0.5);
+};
+
+function drawStickySlammer(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 56, 58, 30, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+    const gx = punch ? 90 : 70;
+    shape(ctx, ellipsePts(gx, punch ? 38 : 46, punch ? 18 : 13, punch ? 14 : 12, 14), rng, { fill: PAL.yellow, lw: 3 });
+    shape(ctx, ellipsePts(40, 84, 20, 7, 12), rng, { fill: PAL.yellow, lw: 2, sketch: false });
+    eye(ctx, rng, 26, 68, 4.4, 0.6, 0, 0.5);
+    eye(ctx, rng, 40, 68, 4.4, 0.6, 0, 0.5);
+  };
+}
+
+const drawBlizzard: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 90, 42);
+  brickBlock(ctx, rng, 8, 56, 78, 28, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 4);
+  const barrel = (x: number) => {
+    shape(ctx, rectPts(x, 30, 22, 16, 3), rng, { fill: PAL.iceDeep, lw: 2.6 });
+    shape(ctx, rectPts(x + 16, 27, 8, 22, 2), rng, { fill: PAL.iceSide, lw: 2.4 });
+  };
+  barrel(18);
+  barrel(52);
+  eye(ctx, rng, 36, 68, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 62, 68, 4.2, 0.4, 0, 0.5);
+};
+
+const drawTwinLobber: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 90, 42);
+  brickBlock(ctx, rng, 8, 58, 78, 28, 7, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 4);
+  const arm = (x: number) => {
+    shape(
+      ctx,
+      [
+        { x, y: 48 },
+        { x: x + 6, y: 20 },
+        { x: x + 18, y: 16 },
+        { x: x + 14, y: 30 },
+        { x: x + 8, y: 50 },
+      ],
+      rng,
+      { fill: PAL.yellow, lw: 2.4 },
+    );
+    shape(ctx, ellipsePts(x + 16, 16, 9, 6, 10), rng, { fill: PAL.blue, lw: 2, sketch: false });
+  };
+  arm(16);
+  arm(50);
+  eye(ctx, rng, 36, 70, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 60, 70, 4.2, 0.4, 0, 0.5);
+};
+
+function drawMegaSmacker(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 42);
+    brickBlock(ctx, rng, 8, 54, 70, 32, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+    const left = punch ? 18 : 28;
+    const right = punch ? 92 : 78;
+    shape(ctx, ellipsePts(left, punch ? 40 : 48, punch ? 16 : 12, punch ? 13 : 11, 12), rng, { fill: PAL.glove, lw: 2.8 });
+    shape(ctx, ellipsePts(right, punch ? 36 : 46, punch ? 18 : 13, punch ? 14 : 12, 12), rng, { fill: PAL.glove, lw: 3 });
+    eye(ctx, rng, 32, 66, 4.6, 0.5, 0, 0.5);
+    eye(ctx, rng, 50, 66, 4.6, 0.5, 0, 0.5);
+  };
+}
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -966,10 +1275,34 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   lobber: drawLobber,
   smacker: drawSmacker(false),
   smackerPunch: drawSmacker(true),
+  ice: drawIce,
+  haillobber: drawHailLobber,
+  frostfist: drawFrostFist(false),
+  frostfistPunch: drawFrostFist(true),
+  crashlobber: drawCrashLobber,
+  glacier: drawGlacier,
+  skybastion: drawSkyBastion,
+  fortfist: drawFortFist(false),
+  fortfistPunch: drawFortFist(true),
+  frostrepeater: drawFrostRepeater,
+  skyrepeater: drawSkyRepeater,
+  brawler: drawBrawler(false),
+  brawlerPunch: drawBrawler(true),
+  permafrost: drawPermafrost,
+  goolobber: drawGooLobber,
+  stickyslammer: drawStickySlammer(false),
+  stickyslammerPunch: drawStickySlammer(true),
+  blizzard: drawBlizzard,
+  twinlobber: drawTwinLobber,
+  megasmacker: drawMegaSmacker(false),
+  megasmackerPunch: drawMegaSmacker(true),
+  leechA: drawLeech(0),
+  leechB: drawLeech(1),
   missile: drawMissile,
   brickIcon: drawBrickIcon,
   heart: drawHeart,
   heartEmpty: drawHeartEmpty,
   flag: drawFlag,
   stud: drawStud,
+  iceStud: drawIceStud,
 };

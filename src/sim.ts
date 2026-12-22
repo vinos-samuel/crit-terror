@@ -1,8 +1,28 @@
 import {
   COLS,
+  CRASH_SHELL,
+  CRASH_SOFT,
   ENDLESS_START_BRICKS,
   ENEMIES,
+  FROST_PUNCH_LAVA,
+  FROST_PUNCH_SHELL,
+  FROST_PUNCH_SOFT,
+  FROST_REPEATER_COOLDOWN,
+  GLACIER_DPS,
+  GLACIER_LAVA_DPS,
   GLUE_LINGER,
+  HAIL_LOB_DAMAGE,
+  ICE_CHILL,
+  ICE_CHILL_DUR,
+  ICE_COOLDOWN,
+  ICE_DAMAGE,
+  ICE_LAVA_DAMAGE,
+  MEGA_COOLDOWN,
+  MEGA_SHELL,
+  MEGA_SOFT,
+  PERMAFROST_DPS,
+  PERMAFROST_LAVA_DPS,
+  PERMAFROST_SLOW,
   SPIKE_DPS,
   carryBonus,
   GLUE_SLOW,
@@ -33,6 +53,7 @@ import {
   STUD_SPEED,
   TOWERS,
   isToolKind,
+  isTrapKind,
   TRICKLE_AMOUNT,
   TRICKLE_EVERY,
   WAVE_BONUS,
@@ -57,6 +78,8 @@ export interface Tower {
   recoil: number;
   hitT: number;
   placedT: number;
+  /** Second timer for towers that both shoot and punch. */
+  punchCd: number;
 }
 
 export interface Enemy {
@@ -68,6 +91,8 @@ export interface Enemy {
   hp: number;
   maxHp: number;
   slowT: number;
+  /** Seconds left on a light ice chill. */
+  chillT: number;
   eating: boolean;
   hitT: number;
   age: number;
@@ -84,6 +109,8 @@ export interface Enemy {
   shrugCol: number;
   /** True after the first STAB! from the Spike Wall currently holding this critter. */
   poked: boolean;
+  /** True after the first frost tick from the Glacier or Permafrost currently holding this critter. */
+  frosted: boolean;
 }
 
 export interface Stud {
@@ -98,10 +125,22 @@ export interface Stud {
   lobFrom?: number;
   lobTo?: number;
   lobTarget?: number;
+  ice?: boolean;
+  glue?: boolean;
+  crash?: boolean;
 }
 
 export type GameEvent =
-  | { type: 'hit'; row: number; x: number; armored: boolean; missile: boolean; shell: boolean; smash?: boolean }
+  | {
+      type: 'hit';
+      row: number;
+      x: number;
+      armored: boolean;
+      missile: boolean;
+      shell: boolean;
+      smash?: boolean;
+      steam?: boolean;
+    }
   | { type: 'kill'; row: number; x: number; reward: number; kind: EnemyKind }
   | { type: 'leak'; row: number }
   | { type: 'place'; row: number; col: number; kind: TowerKind }
@@ -128,7 +167,7 @@ interface Spawn {
 const FIRST_WAVE_ROWS = [2, 1, 3, 2, 1, 3];
 
 const LIGHT: EnemyKind[] = ['blob', 'roller', 'pogo', 'wisp', 'skitter', 'moth', 'flyingAnt'];
-const HEAVY: EnemyKind[] = ['beetle', 'crab'];
+const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech'];
 
 export class Game {
   bricks: number;
@@ -150,7 +189,7 @@ export class Game {
   /** Pieces snapped onto empty squares. A merge does not increment this. */
   towersBuilt = 0;
   /**
-   * Merges (Bastion, Missiler, Sticky Barricade, Twin Shot, Spike Wall).
+   * Merges (Bastion, Missiler, Sticky Barricade, Twin Shot, Spike Wall, and the Level 8 recipes).
    * The dropped piece is counted here, not in `towersBuilt`.
    * Scoring still reads this field — every merge pays the old Bastion thrift penalty.
    */
@@ -222,6 +261,7 @@ export class Game {
       existing.hp = stats.hp;
       existing.maxHp = stats.hp;
       existing.cooldown = 0.25;
+      existing.punchCd = 0.2;
       existing.recoil = 0;
       existing.hitT = 0;
       existing.placedT = 0;
@@ -238,6 +278,7 @@ export class Game {
       hp: stats.hp,
       maxHp: stats.hp,
       cooldown: 0.3,
+      punchCd: 0.25,
       recoil: 0,
       hitT: 0,
       placedT: 0,
@@ -384,6 +425,7 @@ export class Game {
       hp: stats.hp,
       maxHp: stats.hp,
       slowT: 0,
+      chillT: 0,
       eating: false,
       hitT: 0,
       age: 0,
@@ -394,14 +436,48 @@ export class Game {
       hopMax: 0,
       shrugCol: -1,
       poked: false,
+      frosted: false,
       ...extra,
     };
     this.enemies.push(enemy);
     return enemy;
   }
 
-  private shoots(kind: TowerKind) {
-    return kind === 'shooter' || kind === 'bastion' || kind === 'missiler' || kind === 'twin' || kind === 'lobber';
+  private shootsFlat(kind: TowerKind) {
+    return (
+      kind === 'shooter' ||
+      kind === 'bastion' ||
+      kind === 'missiler' ||
+      kind === 'twin' ||
+      kind === 'ice' ||
+      kind === 'frostrepeater' ||
+      kind === 'skyrepeater' ||
+      kind === 'brawler' ||
+      kind === 'blizzard'
+    );
+  }
+
+  private lobs(kind: TowerKind) {
+    return (
+      kind === 'lobber' ||
+      kind === 'haillobber' ||
+      kind === 'crashlobber' ||
+      kind === 'skybastion' ||
+      kind === 'skyrepeater' ||
+      kind === 'goolobber' ||
+      kind === 'twinlobber'
+    );
+  }
+
+  private punches(kind: TowerKind) {
+    return (
+      kind === 'smacker' ||
+      kind === 'frostfist' ||
+      kind === 'fortfist' ||
+      kind === 'brawler' ||
+      kind === 'stickyslammer' ||
+      kind === 'megasmacker'
+    );
   }
 
   private flies(e: Enemy) {
@@ -410,6 +486,10 @@ export class Game {
 
   private highFly(e: Enemy) {
     return !!this.statsFor(e.kind).highFly;
+  }
+
+  private lava(e: Enemy) {
+    return !!this.statsFor(e.kind).lava;
   }
 
   /** Closest living critter in this lane ahead of the tower. */
@@ -433,64 +513,151 @@ export class Game {
     return hits[0] ?? null;
   }
 
-  private hurt(target: Enemy, damage: number, armored: boolean, missile: boolean, shell: boolean, smash = false) {
+  private hurt(
+    target: Enemy,
+    damage: number,
+    armored: boolean,
+    missile: boolean,
+    shell: boolean,
+    smash = false,
+    steam = false,
+  ) {
     const stats = this.statsFor(target.kind);
     target.hp -= damage;
     target.hitT = 0.18;
-    this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash });
+    this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash, steam });
     if (target.hp <= 0 && !this.tryRevive(target)) {
       this.bricks += stats.reward;
       this.events.push({ type: 'kill', row: target.row, x: target.x, reward: stats.reward, kind: target.kind });
     }
   }
 
+  private chill(target: Enemy) {
+    if (this.flies(target)) return;
+    target.chillT = Math.max(target.chillT, ICE_CHILL_DUR);
+  }
+
+  private glueHit(target: Enemy) {
+    if (this.flies(target) || this.glueImmune(target)) return;
+    target.slowT = Math.max(target.slowT, GLUE_LINGER);
+  }
+
+  private iceDamage(target: Enemy, base: number) {
+    if (this.lava(target)) return { damage: ICE_LAVA_DAMAGE, steam: true, armored: false };
+    const armor = this.armorOf(target);
+    return { damage: base * armor, steam: false, armored: armor < 1 };
+  }
+
+  private punchDamage(kind: TowerKind, target: Enemy) {
+    const stats = this.statsFor(target.kind);
+    const shell = !!stats.shell;
+    const lava = !!stats.lava;
+    if (kind === 'frostfist') {
+      if (lava) return { damage: FROST_PUNCH_LAVA, shell: false, steam: true };
+      if (shell) return { damage: FROST_PUNCH_SHELL, shell: true, steam: false };
+      return { damage: FROST_PUNCH_SOFT, shell: false, steam: false };
+    }
+    if (kind === 'megasmacker') {
+      if (shell) return { damage: MEGA_SHELL, shell: true, steam: false };
+      return { damage: MEGA_SOFT, shell: false, steam: false };
+    }
+    if (shell) return { damage: SMACK_SHELL, shell: true, steam: false };
+    return { damage: SMACK_SOFT, shell: false, steam: false };
+  }
+
+  private punchCooldown(kind: TowerKind) {
+    return kind === 'megasmacker' ? MEGA_COOLDOWN : SMACKER_COOLDOWN;
+  }
+
+  private firePunch(t: Tower) {
+    const target = this.smackTarget(t);
+    if (!target) return false;
+    const hit = this.punchDamage(t.kind, target);
+    this.hurt(target, hit.damage, false, false, hit.shell, true, hit.steam);
+    if (t.kind === 'frostfist') this.chill(target);
+    if (t.kind === 'stickyslammer') this.glueHit(target);
+    t.punchCd = this.punchCooldown(t.kind);
+    t.recoil = 1;
+    return true;
+  }
+
+  private lobShot(t: Tower, extra: Partial<Stud> = {}) {
+    const target = this.lobTarget(t);
+    if (!target) return false;
+    const from = t.col + 0.7;
+    const to = target.x;
+    const dist = Math.max(0.6, to - from);
+    this.studs.push({
+      id: this.nextId++,
+      row: t.row,
+      x: from,
+      lob: true,
+      lobT: 0,
+      lobDur: dist / LOB_SPEED,
+      lobFrom: from,
+      lobTo: to,
+      lobTarget: target.id,
+      ...extra,
+    });
+    return true;
+  }
+
+  private fireFlat(t: Tower) {
+    const missile = t.kind === 'missiler';
+    const ice = t.kind === 'ice' || t.kind === 'frostrepeater' || t.kind === 'blizzard';
+    const shots = t.kind === 'twin' || t.kind === 'blizzard' ? 2 : 1;
+    for (let i = 0; i < shots; i++) {
+      this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.85 - i * 0.42, missile, ice });
+    }
+  }
+
+  private flatCooldown(kind: TowerKind) {
+    if (kind === 'missiler') return MISSILE_COOLDOWN;
+    if (kind === 'frostrepeater') return FROST_REPEATER_COOLDOWN;
+    if (kind === 'ice' || kind === 'blizzard') return ICE_COOLDOWN;
+    return SHOOTER_COOLDOWN;
+  }
+
   private updateTowers(dt: number) {
     for (const t of this.towers()) {
-      if (t.kind === 'smacker') {
+      t.punchCd = Math.max(0, t.punchCd - dt);
+      if (this.punches(t.kind) && t.punchCd <= 0) this.firePunch(t);
+
+      if (this.lobs(t.kind) && t.kind !== 'skyrepeater') {
         t.cooldown -= dt;
         if (t.cooldown > 0) continue;
-        const target = this.smackTarget(t);
-        if (!target) continue;
-        const stats = this.statsFor(target.kind);
-        const shell = !!stats.shell;
-        const damage = shell ? SMACK_SHELL : SMACK_SOFT;
-        this.hurt(target, damage, false, false, shell, true);
-        t.cooldown = SMACKER_COOLDOWN;
-        t.recoil = 1;
-        continue;
-      }
-      if (!this.shoots(t.kind)) continue;
-      t.cooldown -= dt;
-      if (t.cooldown > 0) continue;
-      if (t.kind === 'lobber') {
-        const target = this.lobTarget(t);
-        if (!target) continue;
-        const from = t.col + 0.7;
-        const to = target.x;
-        const dist = Math.max(0.6, to - from);
-        this.studs.push({
-          id: this.nextId++,
-          row: t.row,
-          x: from,
-          lob: true,
-          lobT: 0,
-          lobDur: dist / LOB_SPEED,
-          lobFrom: from,
-          lobTo: to,
-          lobTarget: target.id,
-        });
+        const extra: Partial<Stud> =
+          t.kind === 'haillobber' ? { ice: true } : t.kind === 'goolobber' ? { glue: true } : t.kind === 'crashlobber' ? { crash: true } : {};
+        const shots = t.kind === 'twinlobber' ? 2 : 1;
+        let fired = false;
+        for (let i = 0; i < shots; i++) {
+          if (this.lobShot(t, extra)) fired = true;
+        }
+        if (!fired) continue;
         t.cooldown = LOBBER_COOLDOWN;
         t.recoil = 1;
         continue;
       }
+
+      if (t.kind === 'skyrepeater') {
+        t.cooldown -= dt;
+        if (t.cooldown > 0) continue;
+        const ahead = this.laneAhead(t).length > 0;
+        const lobbed = this.lobShot(t);
+        if (!ahead && !lobbed) continue;
+        if (ahead) this.fireFlat(t);
+        t.cooldown = SHOOTER_COOLDOWN;
+        t.recoil = 1;
+        continue;
+      }
+
+      if (!this.shootsFlat(t.kind)) continue;
+      t.cooldown -= dt;
+      if (t.cooldown > 0) continue;
       const target = this.laneAhead(t).length > 0;
       if (target) {
-        const missile = t.kind === 'missiler';
-        const shots = t.kind === 'twin' ? 2 : 1;
-        for (let i = 0; i < shots; i++) {
-          this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.85 - i * 0.42, missile });
-        }
-        t.cooldown = missile ? MISSILE_COOLDOWN : SHOOTER_COOLDOWN;
+        this.fireFlat(t);
+        t.cooldown = this.flatCooldown(t.kind);
         t.recoil = 1;
       }
     }
@@ -516,6 +683,37 @@ export class Game {
     return true;
   }
 
+  private resolveLob(s: Stud) {
+    let target: Enemy | null = null;
+    if (s.lobTarget) target = this.enemies.find((e) => e.id === s.lobTarget && e.hp > 0 && e.row === s.row) ?? null;
+    if (!target) {
+      for (const e of this.enemies) {
+        if (e.row !== s.row || e.hp <= 0) continue;
+        if (Math.abs(e.x - s.x) < 0.42 && (!target || e.x < target.x)) target = e;
+      }
+    }
+    if (!target) return;
+    const stats = this.statsFor(target.kind);
+    const shell = !!stats.shell;
+    if (s.ice) {
+      const ice = this.iceDamage(target, HAIL_LOB_DAMAGE);
+      this.hurt(target, ice.damage, ice.armored, false, shell, false, ice.steam);
+      this.chill(target);
+      return;
+    }
+    if (s.crash) {
+      if (shell) this.hurt(target, CRASH_SHELL, false, false, true);
+      else {
+        const armor = this.armorOf(target);
+        this.hurt(target, CRASH_SOFT * armor, armor < 1, false, false);
+      }
+      return;
+    }
+    const armor = this.armorOf(target);
+    this.hurt(target, LOB_DAMAGE * armor, armor < 1, false, shell);
+    if (s.glue) this.glueHit(target);
+  }
+
   private updateStuds(dt: number) {
     const keep: Stud[] = [];
     for (const s of this.studs) {
@@ -530,20 +728,7 @@ export class Game {
           keep.push(s);
           continue;
         }
-        let target: Enemy | null = null;
-        if (s.lobTarget) target = this.enemies.find((e) => e.id === s.lobTarget && e.hp > 0 && e.row === s.row) ?? null;
-        if (!target) {
-          for (const e of this.enemies) {
-            if (e.row !== s.row || e.hp <= 0) continue;
-            if (Math.abs(e.x - s.x) < 0.42 && (!target || e.x < target.x)) target = e;
-          }
-        }
-        if (target) {
-          const stats = this.statsFor(target.kind);
-          const armor = this.armorOf(target);
-          const shell = !!stats.shell;
-          this.hurt(target, LOB_DAMAGE * armor, armor < 1, false, shell);
-        }
+        this.resolveLob(s);
         continue;
       }
       s.x += (s.missile ? MISSILE_SPEED : STUD_SPEED) * dt;
@@ -558,8 +743,14 @@ export class Game {
         const stats = this.statsFor(target.kind);
         const armor = this.armorOf(target);
         const shell = !!stats.shell;
-        const damage = s.missile ? (shell ? MISSILE_SHELL : MISSILE_SOFT * armor) : STUD_DAMAGE * armor;
-        this.hurt(target, damage, !s.missile && armor < 1, !!s.missile, shell);
+        if (s.ice) {
+          const ice = this.iceDamage(target, ICE_DAMAGE);
+          this.hurt(target, ice.damage, ice.armored, false, shell, false, ice.steam);
+          this.chill(target);
+        } else {
+          const damage = s.missile ? (shell ? MISSILE_SHELL : MISSILE_SOFT * armor) : STUD_DAMAGE * armor;
+          this.hurt(target, damage, !s.missile && armor < 1, !!s.missile, shell);
+        }
         continue;
       }
       if (s.x < COLS + 0.2) keep.push(s);
@@ -573,7 +764,7 @@ export class Game {
     const c0 = Math.floor(e.x - 0.3);
     for (let c = Math.min(COLS - 1, c0 + 1); c >= Math.max(0, c0 - 1); c--) {
       const t = this.grid[e.row][c];
-      if (!t || t.kind === 'trap') continue;
+      if (!t || isTrapKind(t.kind)) continue;
       if (flying && t.kind !== 'spike') continue;
       if (e.x > c + 0.5 && e.x - 0.3 <= c + 0.95) return t;
     }
@@ -604,6 +795,16 @@ export class Game {
     return e.kind === 'beetle' && this.level.powers.beetleGlueImmune;
   }
 
+  private standingTrap(e: Enemy): Tower | null {
+    if (this.flies(e)) return null;
+    const col = Math.floor(e.x);
+    if (col < 0 || col >= COLS) return null;
+    const t = this.grid[e.row][col];
+    if (!t || !isTrapKind(t.kind)) return null;
+    if (Math.abs(e.x - (col + 0.5)) >= 0.45) return null;
+    return t;
+  }
+
   private canHop(e: Enemy, blocker: Tower) {
     if (e.kind === 'pogo') return true;
     return e.kind === 'roller' && this.level.powers.rollerHopsWalls && blocker.kind === 'wall';
@@ -623,6 +824,35 @@ export class Game {
     return dist / dur;
   }
 
+  private frostTick(e: Enemy, dps: number, lavaDps: number, dt: number) {
+    const lava = this.lava(e);
+    const amount = (lava ? lavaDps : dps) * dt;
+    e.hp -= amount;
+    e.hitT = Math.max(e.hitT, 0.1);
+    if (!e.frosted) {
+      e.frosted = true;
+      this.events.push({
+        type: 'hit',
+        row: e.row,
+        x: e.x,
+        armored: false,
+        missile: false,
+        shell: false,
+        steam: lava,
+      });
+    }
+  }
+
+  private speedMul(e: Enemy) {
+    let mul = 1;
+    if (e.slowT > 0) {
+      const trap = this.standingTrap(e);
+      mul = Math.min(mul, trap?.kind === 'permafrost' ? PERMAFROST_SLOW : GLUE_SLOW);
+    }
+    if (e.chillT > 0) mul = Math.min(mul, ICE_CHILL);
+    return mul;
+  }
+
   private updateEnemies(dt: number) {
     const keep: Enemy[] = [];
     for (const e of this.enemies) {
@@ -630,6 +860,7 @@ export class Game {
       e.age += dt;
       e.hitT = Math.max(0, e.hitT - dt);
       e.slowT = Math.max(0, e.slowT - dt);
+      e.chillT = Math.max(0, e.chillT - dt);
 
       if (e.hopT > 0) {
         e.hopT = Math.max(0, e.hopT - dt);
@@ -639,18 +870,21 @@ export class Game {
         e.reviveT = Math.max(0, e.reviveT - dt);
         e.eating = false;
       } else {
-        const col = Math.floor(e.x);
-        if (!this.flies(e) && col >= 0 && col < COLS) {
-          const t = this.grid[e.row][col];
-          const onTrap = t?.kind === 'trap' && Math.abs(e.x - (col + 0.5)) < 0.45;
-          if (onTrap && this.glueImmune(e)) {
-            if (e.shrugCol !== col) {
-              e.shrugCol = col;
-              this.events.push({ type: 'shrug', row: e.row, x: e.x });
-            }
-          } else if ((onTrap || this.nearSticky(e)) && !this.glueImmune(e)) {
-            e.slowT = GLUE_LINGER;
+        const trap = this.standingTrap(e);
+        if (trap && this.glueImmune(e) && trap.kind === 'trap') {
+          const col = Math.floor(e.x);
+          if (e.shrugCol !== col) {
+            e.shrugCol = col;
+            this.events.push({ type: 'shrug', row: e.row, x: e.x });
           }
+        } else if ((trap || this.nearSticky(e)) && !this.glueImmune(e)) {
+          e.slowT = GLUE_LINGER;
+        }
+        if (trap?.kind === 'permafrost') {
+          if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
+          this.frostTick(e, PERMAFROST_DPS, PERMAFROST_LAVA_DPS, dt);
+        } else if (!trap) {
+          e.frosted = false;
         }
         const blocker = this.blockerFor(e);
         if (blocker && this.canHop(e, blocker)) {
@@ -671,13 +905,17 @@ export class Game {
             } else {
               e.poked = false;
             }
+            if (blocker.kind === 'glacier') {
+              this.chill(e);
+              this.frostTick(e, GLACIER_DPS, GLACIER_LAVA_DPS, dt);
+            }
             if (blocker.hp <= 0) {
               this.grid[blocker.row][blocker.col] = null;
               this.events.push({ type: 'crunch', row: blocker.row, col: blocker.col });
             }
           } else {
             e.poked = false;
-            e.x -= stats.speed * e.rage * (e.slowT > 0 ? GLUE_SLOW : 1) * dt;
+            e.x -= stats.speed * e.rage * this.speedMul(e) * dt;
           }
         }
       }
@@ -722,7 +960,7 @@ function shuffle<T>(arr: T[], rng: () => number) {
  * A still scene for screenshots: towers down, powers mid-animation, sim not required to be running.
  * Bricks are topped up so the tableau can place a full lane of towers.
  */
-export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7): Game {
+export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8): Game {
   const g = new Game(() => 0.5, levelId);
   g.bricks = 4000;
   if (levelId === 2) {
@@ -803,7 +1041,7 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7): Game {
     g.insertEnemy('moth', 0, 8.1, { age: 0.4 });
     g.studs.push({ id: 9006, row: 2, x: 4.2, missile: true });
     g.studs.push({ id: 9007, row: 1, x: 3.4, missile: true });
-  } else {
+  } else if (levelId === 7) {
     g.place('lobber', 2, 1);
     g.place('smacker', 1, 2);
     g.place('shooter', 3, 1);
@@ -831,11 +1069,48 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7): Game {
       lobTarget: g.enemies.find((e) => e.kind === 'flyingAnt' && e.row === 2)?.id,
     });
     g.studs.push({ id: 9009, row: 3, x: 3.6 });
+  } else {
+    g.place('ice', 2, 1);
+    g.place('ice', 0, 1);
+    g.place('ice', 0, 1);
+    g.place('lobber', 1, 1);
+    g.place('ice', 1, 1);
+    g.place('smacker', 3, 2);
+    g.place('ice', 3, 2);
+    g.place('wall', 4, 3);
+    g.place('ice', 4, 3);
+    g.place('lobber', 2, 4);
+    const ice = g.grid[2][1];
+    if (ice) ice.recoil = 0.9;
+    const hail = g.grid[1][1];
+    if (hail) hail.recoil = 0.85;
+    const fist = g.grid[3][2];
+    if (fist) fist.recoil = 0.9;
+    g.insertEnemy('leech', 2, 5.2, { age: 1.2, hp: 90, chillT: 0.8 });
+    g.insertEnemy('leech', 0, 6.4, { age: 0.7 });
+    g.insertEnemy('leech', 4, 4.55, { age: 1.5, eating: true, hp: 100, chillT: 0.6 });
+    g.insertEnemy('flyingAnt', 1, 6.1, { age: 0.8 });
+    g.insertEnemy('beetle', 3, 3.45, { age: 1.1, hp: 80 });
+    g.insertEnemy('crab', 4, 7.2, { age: 0.5 });
+    g.studs.push({ id: 9010, row: 2, x: 3.3, ice: true });
+    g.studs.push({ id: 9011, row: 0, x: 3.8, ice: true });
+    g.studs.push({
+      id: 9012,
+      row: 1,
+      x: 3.6,
+      lob: true,
+      ice: true,
+      lobT: 0.48,
+      lobDur: 1,
+      lobFrom: 1.7,
+      lobTo: 6.1,
+      lobTarget: g.enemies.find((e) => e.kind === 'flyingAnt' && e.row === 1)?.id,
+    });
   }
   for (const t of g.towers()) t.placedT = 8;
-  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : 110;
+  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : 110;
   g.lives = 2;
-  g.waveIndex = levelId === 2 ? 2 : levelId === 7 ? 1 : 3;
+  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 ? 1 : 3;
   g.phase = 'wave';
   g.events = [];
   return g;

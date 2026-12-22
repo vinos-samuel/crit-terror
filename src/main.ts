@@ -120,6 +120,24 @@ function handleEvents(events: GameEvent[]) {
             dur: 0.34,
             size: size * 0.42,
           });
+        } else if (e.steam) {
+          addEffect({
+            kind: 'word',
+            text: 'STEAM!',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.55,
+            dur: 0.7,
+            size: size * 0.36,
+            rot: -0.08,
+            color: '#c8f2ff',
+          });
+          addEffect({
+            kind: 'pop',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.1,
+            dur: 0.34,
+            size: size * 0.42,
+          });
         } else if (e.smash) {
           addEffect({
             kind: 'word',
@@ -193,7 +211,9 @@ function handleEvents(events: GameEvent[]) {
                           ? '#f7c6de'
                           : e.kind === 'flyingAnt'
                             ? '#d7eef8'
-                            : '#c8ec9f',
+                            : e.kind === 'leech'
+                              ? '#ffb15a'
+                              : '#c8ec9f',
         });
         addEffect({
           kind: 'float',
@@ -248,6 +268,21 @@ function handleEvents(events: GameEvent[]) {
           sticky: ['#f8d55a', '#fff6c2'],
           twin: ['#a3c2f5', '#fff3a6'],
           spike: ['#f4a19a', '#d5dde6'],
+          haillobber: ['#c8f2ff', '#fff3a6'],
+          frostfist: ['#c8f2ff', '#f4a19a'],
+          crashlobber: ['#ffb15a', '#f4a19a'],
+          glacier: ['#c8f2ff', '#a3c2f5'],
+          skybastion: ['#ffd7a8', '#fff3a6'],
+          fortfist: ['#f4a19a', '#ffd7a8'],
+          frostrepeater: ['#c8f2ff', '#a3c2f5'],
+          skyrepeater: ['#a3c2f5', '#ffd7a8'],
+          brawler: ['#f4a19a', '#a3c2f5'],
+          permafrost: ['#c8f2ff', '#fff6c2'],
+          goolobber: ['#f8d55a', '#ffd7a8'],
+          stickyslammer: ['#f8d55a', '#f4a19a'],
+          blizzard: ['#c8f2ff', '#fff3a6'],
+          twinlobber: ['#ffd7a8', '#fff3a6'],
+          megasmacker: ['#f4a19a', '#fff3a6'],
         };
         addEffect({
           kind: 'puff',
@@ -526,10 +561,10 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (view.screen === 'title') {
     if (e.key === 'Enter') newGame(1);
-    else if (e.key >= '1' && e.key <= '7') {
+    else if (e.key >= '1' && e.key <= '8') {
       const id = Number(e.key) as LevelId;
       if (isLevelUnlocked(view.records, id)) newGame(id);
-    } else if (e.key === '8') newGame(3, true);
+    } else if (e.key === '9') newGame(3, true);
     return;
   }
   const g = view.game;
@@ -554,6 +589,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '3' && tools[2]) selectTool(tools[2]);
   else if (e.key === '4' && tools[3]) selectTool(tools[3]);
   else if (e.key === '5' && tools[4]) selectTool(tools[4]);
+  else if (e.key === '6' && tools[5]) selectTool(tools[5]);
   else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
@@ -634,8 +670,8 @@ async function boot() {
   await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
   renderer.resize();
   const shot = new URLSearchParams(location.search).get('shot');
-  if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7;
+  if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -645,6 +681,15 @@ async function boot() {
       handleEvents([
         { type: 'hit', row: 1, x: 3.35, armored: false, missile: false, shell: true, smash: true },
         { type: 'hit', row: 4, x: 3.4, armored: false, missile: false, shell: true, smash: true },
+      ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
+    if (level === 8) {
+      handleEvents([
+        { type: 'hit', row: 2, x: 5.2, armored: false, missile: false, shell: false, steam: true },
+        { type: 'hit', row: 3, x: 3.45, armored: false, missile: false, shell: true, smash: true },
+        { type: 'merge', row: 1, col: 1, paid: 50, into: 'haillobber' },
       ]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;
