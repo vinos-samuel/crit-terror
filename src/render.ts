@@ -7,6 +7,7 @@ import {
   LEVEL_IDS,
   ROWS,
   TOWERS,
+  isFloorKind,
   mergeInto,
   nextLevelId,
   type EnemyKind,
@@ -104,9 +105,16 @@ const MERGE_TINT: Record<MergeKind, string> = {
   blizzard: 'rgba(126,212,240,0.95)',
   twinlobber: 'rgba(244,160,90,0.95)',
   megasmacker: 'rgba(244,161,154,0.95)',
+  thornfort: 'rgba(197,206,214,0.95)',
+  quillshooter: 'rgba(197,206,214,0.95)',
+  burrlobber: 'rgba(196,69,60,0.95)',
+  spikedfist: 'rgba(196,69,60,0.95)',
+  iciclespike: 'rgba(126,212,240,0.95)',
+  razorgoo: 'rgba(248,213,90,0.95)',
+  megaspikes: 'rgba(197,206,214,0.95)',
 };
 
-const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c'];
+const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a'];
 
 export function titleLayout(L: Layout) {
   const gallery: Rect[] = [];
@@ -117,33 +125,41 @@ export function titleLayout(L: Layout) {
     const cardsY = subY + 22;
     const cardH = Math.min(108, Math.max(86, (L.H - 1180) * 0.06 + 92));
     const gapX = 8;
-    const pw = (720 - 24 - gapX * 2) / 3;
-    const panels: Rect[] = [0, 1, 2, 3, 4, 5].map((i) => {
-      const col = i % 3;
-      const row = Math.floor(i / 3);
-      return { x: 12 + col * (pw + gapX), y: cardsY + row * (cardH + 8), w: pw, h: cardH };
+    const pw = (720 - 24 - gapX * 3) / 4;
+    const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const row = i < 4 ? 0 : 1;
+      const col = i < 4 ? i : i - 4;
+      const rowCount = row === 0 ? 4 : 3;
+      const rowW = rowCount * pw + (rowCount - 1) * gapX;
+      const x0 = (720 - rowW) / 2;
+      return { x: x0 + col * (pw + gapX), y: cardsY + row * (cardH + 8), w: pw, h: cardH };
     });
     const gy = cardsY + cardH * 2 + 18;
-    const gw = 132;
-    const gh = Math.min(92, Math.max(72, (L.H - 1180) * 0.04 + 76));
+    const gCols = 7;
+    const gw = Math.floor((720 - 24 - 8 * (gCols - 1)) / gCols);
+    const gh = Math.min(84, Math.max(64, (L.H - 1180) * 0.04 + 68));
     for (let i = 0; i < CRITTER_ORDER.length; i++) {
-      const col = i % 5;
-      const row = Math.floor(i / 5);
-      gallery.push({ x: 16 + col * (gw + 8), y: gy + row * (gh + 6), w: gw, h: gh });
+      const col = i % gCols;
+      const row = Math.floor(i / gCols);
+      gallery.push({ x: 12 + col * (gw + 8), y: gy + row * (gh + 6), w: gw, h: gh });
     }
-    const galleryRows = Math.ceil(CRITTER_ORDER.length / 5);
+    const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
     const ly = gy + gh * galleryRows + 14;
     const endlessH = 84;
     const footerY = L.H - 32;
     const endlessY = footerY - endlessH - 16;
-    const lw = 330;
+    const levelCols = 3;
+    const lw = 216;
     const rowGap = 8;
-    const levelRows = Math.ceil(LEVEL_IDS.length / 2);
-    const lh = Math.max(72, Math.min(112, (endlessY - 10 - ly - rowGap * (levelRows - 1)) / levelRows));
+    const levelRows = Math.ceil(LEVEL_IDS.length / levelCols);
+    const lh = Math.max(64, Math.min(96, (endlessY - 10 - ly - rowGap * (levelRows - 1)) / levelRows));
     const levels: Rect[] = LEVEL_IDS.map((_, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      return { x: 24 + col * (lw + 12), y: ly + row * (lh + rowGap), w: lw, h: lh };
+      const col = i % levelCols;
+      const row = Math.floor(i / levelCols);
+      const rowCount = Math.min(levelCols, LEVEL_IDS.length - row * levelCols);
+      const rowW = rowCount * lw + (rowCount - 1) * 12;
+      const x0 = (720 - rowW) / 2;
+      return { x: x0 + col * (lw + 12), y: ly + row * (lh + rowGap), w: lw, h: lh };
     });
     return {
       banner: { x: 40, y: top, w: 640, h: bannerH },
@@ -155,21 +171,25 @@ export function titleLayout(L: Layout) {
       footer: { x: 360, y: footerY },
     };
   }
-  const pw = 196;
-  const ph = 78;
-  const panels: Rect[] = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 28 + i * (pw + 8), y: 100, w: pw, h: ph }));
-  const gy = 186;
-  const gw = 118;
-  const gh = 50;
-  const gGap = (1280 - 56 - gw * CRITTER_ORDER.length) / Math.max(1, CRITTER_ORDER.length - 1);
+  const pw = 168;
+  const ph = 70;
+  const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: 22 + i * (pw + 8), y: 88, w: pw, h: ph }));
+  const gy = 166;
+  const gCols = 7;
+  const gw = 168;
+  const gh = 46;
+  const gGap = (1280 - 44 - gw * gCols) / Math.max(1, gCols - 1);
   for (let i = 0; i < CRITTER_ORDER.length; i++) {
-    gallery.push({ x: 28 + i * (gw + gGap), y: gy, w: gw, h: gh });
+    const col = i % gCols;
+    const row = Math.floor(i / gCols);
+    gallery.push({ x: 22 + col * (gw + gGap), y: gy + row * (gh + 6), w: gw, h: gh });
   }
+  const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
   const gap = 10;
-  const cols = 4;
+  const cols = 3;
   const lw = (1280 - 56 - gap * (cols - 1)) / cols;
-  const lh = 74;
-  const ly = 246;
+  const lh = 62;
+  const ly = gy + galleryRows * (gh + 6) + 10;
   const levels: Rect[] = LEVEL_IDS.map((_, i) => {
     const col = i % cols;
     const row = Math.floor(i / cols);
@@ -177,12 +197,12 @@ export function titleLayout(L: Layout) {
   });
   const levelRows = Math.ceil(LEVEL_IDS.length / cols);
   return {
-    banner: { x: 290, y: 2, w: 700, h: 70 },
-    subtitle: { x: 640, y: 82 },
+    banner: { x: 290, y: 2, w: 700, h: 64 },
+    subtitle: { x: 640, y: 74 },
     panels,
     gallery,
     levels,
-    endless: { x: 390, y: ly + levelRows * (lh + 8) + 8, w: 500, h: 58 },
+    endless: { x: 390, y: ly + levelRows * (lh + 8) + 6, w: 500, h: 52 },
     footer: { x: 640, y: 692 },
   };
 }
@@ -191,7 +211,7 @@ export type OverlayExtra = 'next' | 'endless' | null;
 
 export function overlayExtra(g: { endless: boolean; phase: string; levelId: number }): OverlayExtra {
   if (g.endless || g.phase !== 'won') return null;
-  return g.levelId < 8 ? 'next' : 'endless';
+  return g.levelId < 9 ? 'next' : 'endless';
 }
 
 export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: OverlayExtra = null) {
@@ -304,7 +324,19 @@ export class Renderer {
     const L = this.L;
     const theme = this.theme;
     const themeSeed =
-      theme === 'quarry' ? 6 : theme === 'fog' ? 12 : theme === 'night' ? 18 : theme === 'sky' ? 24 : theme === 'lava' ? 30 : 0;
+      theme === 'quarry'
+        ? 6
+        : theme === 'fog'
+          ? 12
+          : theme === 'night'
+            ? 18
+            : theme === 'sky'
+              ? 24
+              : theme === 'lava'
+                ? 30
+                : theme === 'garden'
+                  ? 36
+                  : 0;
     drawFortress(fctx, L, mulberry32(11 + themeSeed), theme);
     drawLawn(fctx, L, mulberry32(21 + themeSeed), theme);
     drawRift(fctx, L, mulberry32(31 + themeSeed), theme);
@@ -381,6 +413,12 @@ export class Renderer {
       this.drawSprite(Math.floor(time * 10) % 2 ? 'flyingAntA' : 'flyingAntB', cx, bottom - 12, size * 1.12, frame);
     } else if (kind === 'leech') {
       this.drawSprite(Math.floor(time * 6) % 2 ? 'leechA' : 'leechB', cx, bottom, size * 1.02, frame);
+    } else if (kind === 'bumble') {
+      this.drawSprite(Math.floor(time * 10) % 2 ? 'bumbleA' : 'bumbleB', cx, bottom - 12, size * 1.08, frame);
+    } else if (kind === 'stink') {
+      this.drawSprite('stink', cx, bottom, size * 1.02, frame);
+    } else if (kind === 'flea') {
+      this.drawSprite(Math.floor(time * 8) % 2 ? 'fleaA' : 'fleaB', cx, bottom, size * 0.78, frame);
     } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
@@ -449,7 +487,7 @@ export class Renderer {
 
     const size = this.unitSize();
     for (const tw of g.towers()) {
-      if (tw.kind === 'trap' || tw.kind === 'permafrost') this.drawTower(tw, size, frame);
+      if (isFloorKind(tw.kind)) this.drawTower(tw, size, frame);
     }
     for (let r = 0; r < ROWS; r++) {
       for (const e of g.enemies) {
@@ -459,7 +497,7 @@ export class Renderer {
       }
       for (let c = 0; c < COLS; c++) {
         const tw = g.grid[r][c];
-        if (tw && tw.kind !== 'trap' && tw.kind !== 'permafrost') this.drawTower(tw, size, frame);
+        if (tw && !isFloorKind(tw.kind)) this.drawTower(tw, size, frame);
       }
       const inRow = g.enemies.filter((e) => e.row === r).sort((a, b) => b.x - a.x);
       for (const e of inRow) this.drawEnemy(e, size, frame, g);
@@ -508,14 +546,20 @@ export class Renderer {
           stroke: 'none',
         });
         ctx.restore();
-        ctx.drawImage(sprite(s.ice ? 'iceStud' : 'stud', this.px(d), 0), sx - d / 2, lobY - d / 2, d, d);
+        ctx.drawImage(sprite(s.burr ? 'burrStud' : s.ice ? 'iceStud' : 'stud', this.px(d), 0), sx - d / 2, lobY - d / 2, d, d);
       } else {
         const d = size * 0.2;
         ctx.save();
         ctx.globalAlpha = 0.5;
         line(ctx, [{ x: sx - d * 2.2, y: sy }, { x: sx - d * 0.8, y: sy }], mulberry32(s.id), 2, s.ice ? PAL.iceDeep : INK, 0.5);
         ctx.restore();
-        ctx.drawImage(sprite(s.ice ? 'iceStud' : 'stud', this.px(d), 0), sx - d / 2, sy - d / 2, d, d);
+        ctx.drawImage(
+          sprite(s.icicle || s.ice ? 'iceStud' : s.quill ? 'quillStud' : 'stud', this.px(d), 0),
+          sx - d / 2,
+          sy - d / 2,
+          d,
+          d,
+        );
       }
     }
 
@@ -586,9 +630,10 @@ export class Renderer {
     else if (kind === 'bastion') name = hpRatio < 0.34 ? 'bastion2' : hpRatio < 0.67 ? 'bastion1' : 'bastion0';
     else if (kind === 'spike') name = hpRatio < 0.34 ? 'spike2' : hpRatio < 0.67 ? 'spike1' : 'spike0';
     else if (kind === 'smacker') name = 'smacker';
+    else if (kind === 'spikedfist') name = 'spikedfist';
     else name = kind as SpriteName;
     const o = alpha === undefined ? {} : { alpha };
-    if (kind === 'trap' || kind === 'permafrost') this.drawSprite(name, cx, bottom + size * 0.06, size * 0.96, frame, o);
+    if (isFloorKind(kind)) this.drawSprite(name, cx, bottom + size * 0.06, size * 0.96, frame, o);
     else this.drawSprite(name, cx, bottom, size, frame, o);
   }
 
@@ -605,7 +650,8 @@ export class Renderer {
       tw.kind === 'skybastion' ||
       tw.kind === 'goolobber' ||
       tw.kind === 'twinlobber' ||
-      tw.kind === 'skyrepeater';
+      tw.kind === 'skyrepeater' ||
+      tw.kind === 'burrlobber';
     const gun =
       tw.kind === 'shooter' ||
       tw.kind === 'bastion' ||
@@ -615,6 +661,8 @@ export class Renderer {
       tw.kind === 'frostrepeater' ||
       tw.kind === 'blizzard' ||
       tw.kind === 'brawler' ||
+      tw.kind === 'quillshooter' ||
+      tw.kind === 'iciclespike' ||
       lobGun;
     const punch =
       tw.kind === 'smacker' ||
@@ -622,7 +670,8 @@ export class Renderer {
       tw.kind === 'fortfist' ||
       tw.kind === 'brawler' ||
       tw.kind === 'stickyslammer' ||
-      tw.kind === 'megasmacker';
+      tw.kind === 'megasmacker' ||
+      tw.kind === 'spikedfist';
     if (gun) cx -= tw.recoil * (lobGun ? 7 : 4);
     if (punch) cx += tw.recoil * 3;
     const pop = tw.placedT < 0.3 ? 1 + Math.sin((tw.placedT / 0.3) * Math.PI) * 0.18 : 1;
@@ -644,7 +693,9 @@ export class Renderer {
                   ? 'stickyslammerPunch'
                   : tw.kind === 'megasmacker'
                     ? 'megasmackerPunch'
-                    : null
+                    : tw.kind === 'spikedfist'
+                      ? 'spikedfistPunch'
+                      : null
         : null;
     if (punchName) this.drawSprite(punchName, 0, 0, size, frame);
     else this.drawTowerSprite(tw.kind, 0, 0, size, frame, ratio);
@@ -652,7 +703,14 @@ export class Renderer {
     if (gun && tw.recoil > 0.6) {
       const mx = cx + size * (tw.kind === 'twin' || tw.kind === 'blizzard' || tw.kind === 'twinlobber' ? 0.28 : lobGun ? 0.22 : 0.44);
       const my = bottom - size * (tw.kind === 'missiler' ? 0.62 : lobGun ? 0.7 : 0.46);
-      const flash = tw.kind === 'missiler' ? '#ffb15a' : tw.kind === 'ice' || tw.kind === 'frostrepeater' || tw.kind === 'blizzard' || tw.kind === 'haillobber' ? PAL.iceTop : '#fff7c2';
+      const flash =
+        tw.kind === 'missiler'
+          ? '#ffb15a'
+          : tw.kind === 'ice' || tw.kind === 'frostrepeater' || tw.kind === 'blizzard' || tw.kind === 'haillobber' || tw.kind === 'iciclespike'
+            ? PAL.iceTop
+            : tw.kind === 'quillshooter'
+              ? PAL.steelHi
+              : '#fff7c2';
       shape(this.ctx, starburstPts(mx, my, size * 0.12, size * 0.05, 6, mulberry32(tw.id + frame)), mulberry32(3), {
         fill: flash,
         lw: 2,
@@ -710,9 +768,9 @@ export class Renderer {
     let lift = 0;
     if (e.hopT > 0 && e.hopMax > 0) {
       const p = 1 - e.hopT / e.hopMax;
-      lift = Math.sin(Math.PI * p) * size * (e.kind === 'pogo' ? 0.72 : 0.48);
+      lift = Math.sin(Math.PI * p) * size * (e.kind === 'pogo' || e.kind === 'flea' ? 0.72 : 0.48);
       bottom -= lift;
-      rot = (e.kind === 'pogo' ? -0.35 : -0.55) * Math.sin(Math.PI * p);
+      rot = (e.kind === 'pogo' || e.kind === 'flea' ? -0.35 : -0.55) * Math.sin(Math.PI * p);
     }
     if (e.hitT > 0) {
       cx += (e.hitT / 0.18) * 4;
@@ -794,6 +852,24 @@ export class Renderer {
       if (e.eating) rot += Math.sin(a * 10) * 0.05;
       const step = Math.floor(a * 6) % 2 === 0 ? 'leechA' : 'leechB';
       this.drawSprite(step, cx, bottom, size * 1.02, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'bumble') {
+      const flap = Math.floor(a * 12) % 2 === 0;
+      lift = size * 0.34 + Math.sin(a * 7) * size * 0.05;
+      bottom = ground - lift;
+      this.ctx.save();
+      this.ctx.globalAlpha = 0.4 * alpha;
+      shape(this.ctx, ellipsePts(cx, ground - 2, size * 0.3, size * 0.08, 12), mulberry32(e.id + 5), {
+        fill: INK,
+        stroke: 'none',
+      });
+      this.ctx.restore();
+      this.drawSprite(flap ? 'bumbleA' : 'bumbleB', cx, bottom, size * 1.12, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'stink') {
+      if (e.eating) rot += Math.sin(a * 10) * 0.05;
+      this.drawSprite('stink', cx, bottom, size * 1.04, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'flea') {
+      const sprung = lift > size * 0.16 || Math.floor(a * 9) % 2 === 0;
+      this.drawSprite(sprung ? 'fleaA' : 'fleaB', cx, bottom, size * 0.78, frame, { sx, sy, rot, alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -814,11 +890,13 @@ export class Renderer {
           ? 0.8
           : e.kind === 'pogo'
             ? 0.96
-            : e.kind === 'moth' || e.kind === 'flyingAnt'
+            : e.kind === 'moth' || e.kind === 'flyingAnt' || e.kind === 'bumble'
               ? 0.95
-              : e.kind === 'crab' || e.kind === 'leech'
+              : e.kind === 'crab' || e.kind === 'leech' || e.kind === 'stink'
                 ? 0.78
-                : 0.78;
+                : e.kind === 'flea'
+                  ? 0.7
+                  : 0.78;
     if (e.hp < e.maxHp) this.hpBar(cx, bottom - size * barH, size * 0.5, e.hp / e.maxHp);
     this.drawPowerCue(e, g, cx, bottom, size);
   }
@@ -827,15 +905,25 @@ export class Renderer {
   private drawPowerCue(e: Enemy, g: Game, cx: number, bottom: number, size: number) {
     const powers = g.level.powers;
     if (e.hopT > 0) {
-      this.comicTag(e.kind === 'pogo' ? 'BOING!' : 'HOP!', cx, bottom - size * 1.02, e.kind === 'pogo' ? '#ffc2a1' : '#fde99a', 20);
+      this.comicTag(
+        e.kind === 'pogo' || e.kind === 'flea' ? 'BOING!' : 'HOP!',
+        cx,
+        bottom - size * 1.02,
+        e.kind === 'pogo' || e.kind === 'flea' ? '#ffc2a1' : '#fde99a',
+        20,
+      );
       return;
     }
     if (e.reviveT > 0) {
       this.comicTag('AGAIN!', cx, bottom - size * 0.95, '#c8ec9f', 22);
       return;
     }
-    if ((e.kind === 'moth' || e.kind === 'flyingAnt') && e.eating) {
+    if ((e.kind === 'moth' || e.kind === 'flyingAnt' || e.kind === 'bumble') && e.eating) {
       this.comicTag('SNAG!', cx, bottom - size * 0.95, '#f4a19a', 18);
+      return;
+    }
+    if (e.kind === 'bumble' && e.buzzT > 0) {
+      this.comicTag('BUZZ!', cx, bottom - size * 0.95, '#f2c43a', 18);
       return;
     }
     if (e.kind === 'blob' && powers.blobRevives && !e.revived) {
@@ -868,7 +956,7 @@ export class Renderer {
     const col = Math.floor(e.x);
     if (col < 0 || col >= COLS) return false;
     const t = g.grid[e.row][col];
-    return (t?.kind === 'trap' || t?.kind === 'permafrost') && Math.abs(e.x - (col + 0.5)) < 0.45;
+    return (t?.kind === 'trap' || t?.kind === 'permafrost' || t?.kind === 'razorgoo') && Math.abs(e.x - (col + 0.5)) < 0.45;
   }
 
   private comicTag(text: string, x: number, y: number, fill: string, size: number) {
@@ -1109,6 +1197,14 @@ export class Renderer {
       blizzard: PAL.ice,
       twinlobber: PAL.orange,
       megasmacker: PAL.red,
+      spikebrick: PAL.steel,
+      thornfort: PAL.steel,
+      quillshooter: PAL.steel,
+      burrlobber: PAL.steel,
+      spikedfist: PAL.crimson,
+      iciclespike: PAL.ice,
+      razorgoo: PAL.yellow,
+      megaspikes: PAL.steelDark,
     };
     g.toolOrder.forEach((kind, i) => {
       const r = L.tools[kind];
@@ -1120,21 +1216,21 @@ export class Renderer {
       if (v.denyTool?.kind === kind) dx = Math.sin(v.denyTool.t * 50) * 6 * (v.denyTool.t / 0.4);
       const rr = { ...r, x: r.x + dx };
       const y = this.button(rr, colors[kind], 200 + i, { lift, selected });
-      const labelSize = L.portrait ? 16 : 20;
-      inkText(this.ctx, stats.label, rr.x + rr.w / 2, y + (L.portrait ? 28 : 24), {
+      const labelSize = L.portrait ? 13 : 16;
+      inkText(this.ctx, stats.label, rr.x + rr.w / 2, y + (L.portrait ? 26 : 22), {
         size: labelSize,
         fill: '#fffdf7',
-        maxWidth: rr.w - 16,
+        maxWidth: rr.w - 10,
       });
-      const icon = L.portrait ? 64 : 62;
+      const icon = L.portrait ? 56 : 54;
       const bounce = selected ? Math.abs(Math.sin(v.time * 5)) * 5 : 0;
       const iconBottom = y + rr.h - (L.portrait ? 28 : 8) - bounce;
-      const iconX = rr.x + rr.w / 2 - (L.portrait ? 0 : 10);
+      const iconX = rr.x + rr.w / 2 - (L.portrait ? 0 : 8);
       this.drawTowerSprite(kind, iconX, iconBottom, icon, frame, 1);
-      const tagW = L.portrait ? 70 : 76;
+      const tagW = L.portrait ? 62 : 64;
       const tag: Rect = L.portrait
-        ? { x: rr.x + rr.w / 2 - tagW / 2, y: y + rr.h - 22, w: tagW, h: 30 }
-        : { x: rr.x + rr.w - tagW - 8, y: y + rr.h - 40, w: tagW, h: 32 };
+        ? { x: rr.x + rr.w / 2 - tagW / 2, y: y + rr.h - 22, w: tagW, h: 28 }
+        : { x: rr.x + rr.w - tagW - 6, y: y + rr.h - 38, w: tagW, h: 30 };
       shape(this.ctx, rectPts(tag.x, tag.y, tag.w, tag.h, 12), mulberry32(300 + i), { fill: '#fffdf7', lw: 3 });
       const bi = L.portrait ? 24 : 28;
       this.ctx.drawImage(sprite('brickIcon', this.px(bi), 0), tag.x + 4, tag.y + 2, bi, bi);
@@ -1441,6 +1537,10 @@ export class Renderer {
     if (kind === 'won' && revealed) {
       this.drawCritter(revealed, cx, rowY - bob, s, frame, v.time);
       this.comicTag('NEW!', cx + s * 0.42, rowY - s * 0.85, PAL.yellow, 18);
+    } else if (kind === 'lost' && g.levelId === 9) {
+      this.drawSprite('bumbleA', cx - 150, rowY - bob, s, frame);
+      this.drawSprite('spikebrick', cx, rowY + bob, s, frame);
+      this.drawSprite('fleaA', cx + 150, rowY + bob, s * 0.86, frame);
     } else if (kind === 'lost' && g.levelId === 8) {
       this.drawSprite('leechA', cx - 150, rowY + bob, s, frame);
       this.drawSprite('ice', cx, rowY - bob, s, frame);
@@ -1469,6 +1569,10 @@ export class Renderer {
       this.drawSprite('blob', cx - 160, rowY + bob, s * 0.86, frame);
       this.drawSprite('beetleA', cx, rowY - bob, s, frame);
       this.drawRoller(cx + 160, rowY + bob, s * 0.9, frame, v.time * -4);
+    } else if (g.levelId === 9) {
+      this.drawSprite('spikebrick', cx - 160, rowY + bob, s, frame);
+      this.drawSprite('bumbleA', cx, rowY - bob, s, frame);
+      this.drawSprite('stink', cx + 160, rowY + bob, s, frame);
     } else if (g.levelId === 8) {
       this.drawSprite('ice', cx - 160, rowY + bob, s, frame);
       this.drawSprite('leechA', cx, rowY - bob, s, frame);
@@ -1520,6 +1624,7 @@ export class Renderer {
       { name: 'lobber', title: 'Stud Lobber', blurb: 'Lobs at flyers.', cost: TOWERS.lobber.cost },
       { name: 'smacker', title: 'Stud Smacker', blurb: 'Punches shells.', cost: TOWERS.smacker.cost },
       { name: 'ice', title: 'Ice Shock', blurb: 'Cools lava bugs.', cost: TOWERS.ice.cost },
+      { name: 'spikebrick', title: 'Spike Brick', blurb: 'Pokes walkers.', cost: TOWERS.spikebrick.cost },
       { name: 'trap', title: 'Glue Trap', blurb: 'Slows critters.', cost: TOWERS.trap.cost },
     ];
     cards.forEach((c, i) => {
@@ -1641,7 +1746,7 @@ export class Renderer {
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–8 pick a level  ·  9 is Endless  ·  bests stay on this device', T.footer.x, T.footer.y, {
+    inkText(ctx, 'Keys 1–9 pick a level  ·  0 is Endless  ·  bests stay on this device', T.footer.x, T.footer.y, {
       size: 22,
       font: 'hand',
       fill: '#8a8378',
@@ -1747,6 +1852,29 @@ function fieldColors(theme: Theme) {
       mode: 'night' as const,
     };
   }
+  if (theme === 'garden') {
+    return {
+      tileA: '#b7e07a',
+      tileB: '#9fd46c',
+      edge: '#6bab48',
+      gridInk: '#4f8a32',
+      dirt: '#d4b07a',
+      body: '#f4c2d4',
+      cap: '#e592c0',
+      merlon: '#fff3f8',
+      flag: '#f8d55a',
+      wood: '#c49a5c',
+      plank: '#e4c898',
+      riftEdge: '#fff6c2',
+      riftDeep: '#7a4a28',
+      riftHatch: '#3a2414',
+      streakA: 'rgba(255,210,90,0.85)',
+      streakB: 'rgba(180,220,90,0.55)',
+      pebble: '#e8a0b8',
+      arrow: '#f2c43a',
+      mode: 'garden' as const,
+    };
+  }
   if (theme === 'lava') {
     return {
       tileA: '#6a4030',
@@ -1846,6 +1974,28 @@ function drawLawn(ctx: CanvasRenderingContext2D, L: Layout, rng: Rng, theme: The
           ctx.beginPath();
           ctx.arc(bx, by, look.mode === 'night' ? 1.1 : 1.4 + rng() * 1.8, 0, Math.PI * 2);
           ctx.fill();
+        }
+      } else if (look.mode === 'garden') {
+        const blades = Math.floor((L.cellW * L.cellH) / 190);
+        for (let i = 0; i < blades; i++) {
+          const bx = cx + 4 + rng() * (L.cellW - 8);
+          const by = cy + 6 + rng() * (L.cellH - 8);
+          ctx.strokeStyle = rng() > 0.4 ? 'rgba(78,138,48,0.5)' : 'rgba(220,246,170,0.65)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + (rng() - 0.5) * 3, by - 3 - rng() * 5);
+          ctx.stroke();
+        }
+        if (rng() > 0.72) {
+          const fx = cx + 10 + rng() * (L.cellW - 20);
+          const fy = cy + 10 + rng() * (L.cellH - 20);
+          shape(ctx, ellipsePts(fx, fy, 3.4, 3.4, 8), rng, {
+            fill: rng() > 0.5 ? '#f4a4c4' : '#f8d55a',
+            lw: 1.2,
+            sketch: false,
+            amp: 0.3,
+          });
         }
       } else if (lava) {
         const specks = Math.floor((L.cellW * L.cellH) / 380);

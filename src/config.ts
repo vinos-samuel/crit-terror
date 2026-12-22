@@ -26,9 +26,17 @@ export type TowerKind =
   | 'stickyslammer'
   | 'blizzard'
   | 'twinlobber'
-  | 'megasmacker';
+  | 'megasmacker'
+  | 'spikebrick'
+  | 'thornfort'
+  | 'quillshooter'
+  | 'burrlobber'
+  | 'spikedfist'
+  | 'iciclespike'
+  | 'razorgoo'
+  | 'megaspikes';
 /** Toolbar pieces. Merges are never buttons. */
-export type ToolKind = 'wall' | 'shooter' | 'lobber' | 'smacker' | 'ice' | 'trap';
+export type ToolKind = 'wall' | 'shooter' | 'lobber' | 'smacker' | 'ice' | 'spikebrick' | 'trap';
 export type MergeKind =
   | 'bastion'
   | 'missiler'
@@ -49,7 +57,14 @@ export type MergeKind =
   | 'stickyslammer'
   | 'blizzard'
   | 'twinlobber'
-  | 'megasmacker';
+  | 'megasmacker'
+  | 'thornfort'
+  | 'quillshooter'
+  | 'burrlobber'
+  | 'spikedfist'
+  | 'iciclespike'
+  | 'razorgoo'
+  | 'megaspikes';
 export type EnemyKind =
   | 'blob'
   | 'beetle'
@@ -60,9 +75,12 @@ export type EnemyKind =
   | 'skitter'
   | 'moth'
   | 'flyingAnt'
-  | 'leech';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava';
+  | 'leech'
+  | 'bumble'
+  | 'stink'
+  | 'flea';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden';
 
 export const ROWS = 5;
 export const COLS = 9;
@@ -135,6 +153,26 @@ export const PERMAFROST_DPS = 10;
 export const PERMAFROST_LAVA_DPS = 24;
 export const PERMAFROST_SLOW = 0.28;
 
+/** Spike Brick floor plate. Ground bugs walk over it and take this poke. */
+export const SPIKE_BRICK_DPS = 18;
+export const THORN_FORT_DPS = 16;
+export const QUILL_DAMAGE = 28;
+export const BURR_DAMAGE = 32;
+export const SPIKED_FIST_SOFT = 36;
+export const SPIKED_FIST_SHELL = 68;
+export const ICICLE_DAMAGE = 24;
+export const ICICLE_LAVA_DAMAGE = 62;
+export const RAZOR_GOO_DPS = 20;
+export const MEGA_SPIKES_DPS = 34;
+/** Bumble Buzz zip after the first hit. */
+export const BUMBLE_ZIP = 1.55;
+export const BUMBLE_ZIP_DUR = 0.85;
+/** Stink Bug puff. Nearby firing/punch towers tick slower while this lasts. */
+export const STINK_DUR = 1.35;
+export const STINK_TICK = 0.45;
+export const FLEA_HOP_DUR = 0.36;
+export const FLEA_HOP_DIST = 1.18;
+
 /** Fixed-distance hop used by rollers (walls only) and pogo punks (any tower). */
 export const HOP_DUR = 0.42;
 export const HOP_DIST = 1.22;
@@ -195,6 +233,14 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
   blizzard: { label: 'Blizzard Shot', cost: 100, hp: 170, blurb: 'Fires two ice studs at once' },
   twinlobber: { label: 'Twin Lobber', cost: 100, hp: 150, blurb: 'Lobs two studs at once' },
   megasmacker: { label: 'Mega Smacker', cost: 100, hp: 320, blurb: 'Double fists. Obliterates shells' },
+  spikebrick: { label: 'Spike Brick', cost: 40, hp: Infinity, blurb: 'Floor spikes. Bugs walk over and get poked' },
+  thornfort: { label: 'Thorn Fort', cost: 80, hp: 460, blurb: 'Blocks bugs and flyers. Spikes poke chewers' },
+  quillshooter: { label: 'Quill Shooter', cost: 90, hp: 140, blurb: 'Fires sharp spiky studs down the lane' },
+  burrlobber: { label: 'Burr Lobber', cost: 90, hp: 140, blurb: 'Lobs spiky burrs at flyers and bugs' },
+  spikedfist: { label: 'Spiked Fist', cost: 90, hp: 270, blurb: 'Spiky punch. Extra crack on shells' },
+  iciclespike: { label: 'Icicle Spike', cost: 90, hp: 140, blurb: 'Icy shards chill bugs. Cools lava' },
+  razorgoo: { label: 'Razor Goo', cost: 70, hp: Infinity, blurb: 'Sticky spikes. Slows and shreds' },
+  megaspikes: { label: 'Mega Spikes', cost: 80, hp: Infinity, blurb: 'Dense spike bed. Heavy floor damage' },
 };
 
 const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
@@ -218,6 +264,13 @@ const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
   ['ice', 'ice', 'blizzard'],
   ['lobber', 'lobber', 'twinlobber'],
   ['smacker', 'smacker', 'megasmacker'],
+  ['spikebrick', 'wall', 'thornfort'],
+  ['spikebrick', 'shooter', 'quillshooter'],
+  ['spikebrick', 'lobber', 'burrlobber'],
+  ['spikebrick', 'smacker', 'spikedfist'],
+  ['spikebrick', 'ice', 'iciclespike'],
+  ['spikebrick', 'trap', 'razorgoo'],
+  ['spikebrick', 'spikebrick', 'megaspikes'],
 ];
 
 function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
@@ -265,17 +318,38 @@ export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
   blizzard: ['BLIZZARD!', 'DOUBLE!'],
   twinlobber: ['TWIN!', 'LOB!'],
   megasmacker: ['MEGA!', 'SMACK!'],
+  thornfort: ['THORN!', 'FORT!'],
+  quillshooter: ['QUILL!', 'SPIKE!'],
+  burrlobber: ['BURR!', 'LOB!'],
+  spikedfist: ['SPIKE!', 'FIST!'],
+  iciclespike: ['ICICLE!', 'SPIKE!'],
+  razorgoo: ['RAZOR!', 'GOO!'],
+  megaspikes: ['MEGA!', 'SPIKES!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
-export const TOOL_ORDER: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'trap'];
+export const TOOL_ORDER: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap'];
 
 export function isToolKind(kind: TowerKind): kind is ToolKind {
   return (TOOL_ORDER as readonly string[]).includes(kind);
 }
 
 export function isTrapKind(kind: TowerKind): boolean {
-  return kind === 'trap' || kind === 'permafrost';
+  return kind === 'trap' || kind === 'permafrost' || kind === 'razorgoo';
+}
+
+/** Floor plates critters walk over. Includes glue, ice glue, and spike floors. */
+export function isFloorKind(kind: TowerKind): boolean {
+  return isTrapKind(kind) || kind === 'spikebrick' || kind === 'megaspikes';
+}
+
+/** Tall spike walls that snag flyers. */
+export function isFlyerSnag(kind: TowerKind): boolean {
+  return kind === 'spike' || kind === 'thornfort';
+}
+
+export function isSpikeFloor(kind: TowerKind): boolean {
+  return kind === 'spikebrick' || kind === 'razorgoo' || kind === 'megaspikes';
 }
 
 export function isIceKind(kind: TowerKind): boolean {
@@ -376,6 +450,35 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     lava: true,
     blurb: 'Molten coat. Studs tickle it. Ice cools it.',
   },
+  bumble: {
+    label: 'Bumble Buzz',
+    hp: 58,
+    speed: 1.02,
+    dps: 9,
+    reward: 10,
+    armor: 1,
+    flying: true,
+    highFly: true,
+    blurb: 'Flies high. First hit makes it zip. Lobbers hit it.',
+  },
+  stink: {
+    label: 'Stink Bug',
+    hp: 118,
+    speed: 0.34,
+    dps: 18,
+    reward: 12,
+    armor: 1,
+    blurb: 'Puffs a stink cloud that slows nearby towers.',
+  },
+  flea: {
+    label: 'Zippy Flea',
+    hp: 36,
+    speed: 1.38,
+    dps: 8,
+    reward: 9,
+    armor: 1,
+    blurb: 'Hops walls. Floor spikes and glue catch it.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -392,6 +495,9 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'moth',
   'flyingAnt',
   'leech',
+  'bumble',
+  'stink',
+  'flea',
 ];
 
 /**
@@ -406,6 +512,8 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   5: 'moth',
   6: 'flyingAnt',
   7: 'leech',
+  8: 'bumble',
+  9: 'stink',
 };
 
 export interface WaveDef {
@@ -419,6 +527,9 @@ export interface WaveDef {
   moth?: number;
   flyingAnt?: number;
   leech?: number;
+  bumble?: number;
+  stink?: number;
+  flea?: number;
   gap: number;
 }
 
@@ -502,6 +613,15 @@ export const WAVES_L8: WaveDef[] = [
   { leech: 8, flyingAnt: 6, beetle: 3, crab: 3, gap: 1.4 },
 ];
 
+/** Garden swarm. Bumble, Stink, and Flea mixed with earlier critters. Spike Brick is the lesson. */
+export const WAVES_L9: WaveDef[] = [
+  { bumble: 3, flea: 2, blob: 3, gap: 3.2 },
+  { bumble: 3, stink: 2, flea: 3, roller: 2, gap: 2.6 },
+  { bumble: 4, stink: 2, flea: 4, beetle: 1, blob: 2, gap: 2.2 },
+  { bumble: 5, stink: 3, flea: 4, beetle: 2, flyingAnt: 2, gap: 1.9 },
+  { bumble: 5, stink: 3, flea: 5, beetle: 2, flyingAnt: 2, blob: 2, gap: 1.6 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -522,6 +642,9 @@ export function endlessWave(index: number): WaveDef {
     moth: n >= 4 ? Math.min(8, 1 + Math.floor((n - 4) * 0.4)) : 0,
     flyingAnt: n >= 6 ? Math.min(8, 1 + Math.floor((n - 6) * 0.4)) : 0,
     leech: n >= 7 ? Math.min(8, 1 + Math.floor((n - 7) * 0.4)) : 0,
+    bumble: n >= 8 ? Math.min(8, 1 + Math.floor((n - 8) * 0.4)) : 0,
+    stink: n >= 8 ? Math.min(6, 1 + Math.floor((n - 8) * 0.3)) : 0,
+    flea: n >= 8 ? Math.min(8, 1 + Math.floor((n - 8) * 0.45)) : 0,
     gap: Math.max(1.05, 3.7 - n * 0.16),
   };
 }
@@ -566,7 +689,7 @@ export interface LevelDef {
   rowStreak: number;
   /** How many of the final waves bunch critters into the middle lanes. 0 keeps level 1 even. */
   hotWaves: number;
-  /** Missiler, Sticky Barricade, Twin Shot, Spike Wall, and every Level 8 merge. Off on Level 1 so the lawn stays Bastion-only. */
+  /** Every merge except Bastion. Off on Level 1 so the lawn stays Bastion-only. */
   extraMerges: boolean;
   /** Wave 1 lane list. Defaults to the middle lanes. */
   openingRows?: readonly number[];
@@ -745,9 +868,34 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  9: {
+    id: 9,
+    name: 'Bug Swarm',
+    tagline: 'Bees fly. Fleas hop. Stink slows guns.',
+    intro: 'Bumble Buzz flies high. Zippy Fleas hop walls. Stink Bugs puff at towers.',
+    teach: 'Spike Brick pokes bugs that walk over it. Merge it with any tower!',
+    theme: 'garden',
+    tools: TOOL_ORDER,
+    waves: WAVES_L9,
+    startBricks: 360,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 82, speed: 0.48 },
+      beetle: { hp: 168, speed: 0.3, armor: 0.52 },
+      roller: { hp: 72, speed: 1.48 },
+      flyingAnt: { hp: 60, speed: 1.0 },
+      bumble: { hp: 52, speed: 0.92 },
+      stink: { hp: 108, speed: 0.32 },
+      flea: { hp: 34, speed: 1.22 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

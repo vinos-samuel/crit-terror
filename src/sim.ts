@@ -1,9 +1,14 @@
 import {
   COLS,
+  BUMBLE_ZIP,
+  BUMBLE_ZIP_DUR,
+  BURR_DAMAGE,
   CRASH_SHELL,
   CRASH_SOFT,
   ENDLESS_START_BRICKS,
   ENEMIES,
+  FLEA_HOP_DIST,
+  FLEA_HOP_DUR,
   FROST_PUNCH_LAVA,
   FROST_PUNCH_SHELL,
   FROST_PUNCH_SOFT,
@@ -17,13 +22,24 @@ import {
   ICE_COOLDOWN,
   ICE_DAMAGE,
   ICE_LAVA_DAMAGE,
+  ICICLE_DAMAGE,
+  ICICLE_LAVA_DAMAGE,
   MEGA_COOLDOWN,
   MEGA_SHELL,
   MEGA_SOFT,
+  MEGA_SPIKES_DPS,
   PERMAFROST_DPS,
   PERMAFROST_LAVA_DPS,
   PERMAFROST_SLOW,
+  QUILL_DAMAGE,
+  RAZOR_GOO_DPS,
+  SPIKE_BRICK_DPS,
   SPIKE_DPS,
+  SPIKED_FIST_SHELL,
+  SPIKED_FIST_SOFT,
+  STINK_DUR,
+  STINK_TICK,
+  THORN_FORT_DPS,
   carryBonus,
   GLUE_SLOW,
   HOP_DIST,
@@ -52,6 +68,9 @@ import {
   STUD_DAMAGE,
   STUD_SPEED,
   TOWERS,
+  isFloorKind,
+  isFlyerSnag,
+  isSpikeFloor,
   isToolKind,
   isTrapKind,
   TRICKLE_AMOUNT,
@@ -80,6 +99,8 @@ export interface Tower {
   placedT: number;
   /** Second timer for towers that both shoot and punch. */
   punchCd: number;
+  /** Seconds left on a Stink Bug puff. Floor traps ignore this. */
+  stinkT: number;
 }
 
 export interface Enemy {
@@ -111,6 +132,12 @@ export interface Enemy {
   poked: boolean;
   /** True after the first frost tick from the Glacier or Permafrost currently holding this critter. */
   frosted: boolean;
+  /** True after Bumble Buzz used its first-hit zip. */
+  buzzed: boolean;
+  /** Seconds left in the Bumble zip. */
+  buzzT: number;
+  /** True after the first floor-spike poke on the current plate. */
+  spiked: boolean;
 }
 
 export interface Stud {
@@ -128,6 +155,9 @@ export interface Stud {
   ice?: boolean;
   glue?: boolean;
   crash?: boolean;
+  quill?: boolean;
+  burr?: boolean;
+  icicle?: boolean;
 }
 
 export type GameEvent =
@@ -152,7 +182,10 @@ export type GameEvent =
   | { type: 'revive'; row: number; x: number }
   | { type: 'hop'; row: number; x: number; kind: EnemyKind }
   | { type: 'shrug'; row: number; x: number }
-  | { type: 'stab'; row: number; x: number };
+  | { type: 'stab'; row: number; x: number }
+  | { type: 'poke'; row: number; x: number }
+  | { type: 'buzz'; row: number; x: number }
+  | { type: 'puff'; row: number; x: number };
 
 export type Phase = 'ready' | 'wave' | 'intermission' | 'won' | 'lost';
 export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked';
@@ -166,8 +199,8 @@ interface Spawn {
 // Wave 1 teaches the game: critters stick to the middle lanes so a starter stash covers them.
 const FIRST_WAVE_ROWS = [2, 1, 3, 2, 1, 3];
 
-const LIGHT: EnemyKind[] = ['blob', 'roller', 'pogo', 'wisp', 'skitter', 'moth', 'flyingAnt'];
-const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech'];
+const LIGHT: EnemyKind[] = ['blob', 'roller', 'pogo', 'wisp', 'skitter', 'moth', 'flyingAnt', 'bumble', 'flea'];
+const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink'];
 
 export class Game {
   bricks: number;
@@ -262,6 +295,7 @@ export class Game {
       existing.maxHp = stats.hp;
       existing.cooldown = 0.25;
       existing.punchCd = 0.2;
+      existing.stinkT = 0;
       existing.recoil = 0;
       existing.hitT = 0;
       existing.placedT = 0;
@@ -279,6 +313,7 @@ export class Game {
       maxHp: stats.hp,
       cooldown: 0.3,
       punchCd: 0.25,
+      stinkT: 0,
       recoil: 0,
       hitT: 0,
       placedT: 0,
@@ -437,6 +472,9 @@ export class Game {
       shrugCol: -1,
       poked: false,
       frosted: false,
+      buzzed: false,
+      buzzT: 0,
+      spiked: false,
       ...extra,
     };
     this.enemies.push(enemy);
@@ -453,7 +491,9 @@ export class Game {
       kind === 'frostrepeater' ||
       kind === 'skyrepeater' ||
       kind === 'brawler' ||
-      kind === 'blizzard'
+      kind === 'blizzard' ||
+      kind === 'quillshooter' ||
+      kind === 'iciclespike'
     );
   }
 
@@ -465,7 +505,8 @@ export class Game {
       kind === 'skybastion' ||
       kind === 'skyrepeater' ||
       kind === 'goolobber' ||
-      kind === 'twinlobber'
+      kind === 'twinlobber' ||
+      kind === 'burrlobber'
     );
   }
 
@@ -476,7 +517,8 @@ export class Game {
       kind === 'fortfist' ||
       kind === 'brawler' ||
       kind === 'stickyslammer' ||
-      kind === 'megasmacker'
+      kind === 'megasmacker' ||
+      kind === 'spikedfist'
     );
   }
 
@@ -526,6 +568,7 @@ export class Game {
     target.hp -= damage;
     target.hitT = 0.18;
     this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash, steam });
+    this.onHurt(target);
     if (target.hp <= 0 && !this.tryRevive(target)) {
       this.bricks += stats.reward;
       this.events.push({ type: 'kill', row: target.row, x: target.x, reward: stats.reward, kind: target.kind });
@@ -560,6 +603,10 @@ export class Game {
     if (kind === 'megasmacker') {
       if (shell) return { damage: MEGA_SHELL, shell: true, steam: false };
       return { damage: MEGA_SOFT, shell: false, steam: false };
+    }
+    if (kind === 'spikedfist') {
+      if (shell) return { damage: SPIKED_FIST_SHELL, shell: true, steam: false };
+      return { damage: SPIKED_FIST_SOFT, shell: false, steam: false };
     }
     if (shell) return { damage: SMACK_SHELL, shell: true, steam: false };
     return { damage: SMACK_SOFT, shell: false, steam: false };
@@ -604,30 +651,46 @@ export class Game {
 
   private fireFlat(t: Tower) {
     const missile = t.kind === 'missiler';
-    const ice = t.kind === 'ice' || t.kind === 'frostrepeater' || t.kind === 'blizzard';
+    const ice = t.kind === 'ice' || t.kind === 'frostrepeater' || t.kind === 'blizzard' || t.kind === 'iciclespike';
+    const quill = t.kind === 'quillshooter';
+    const icicle = t.kind === 'iciclespike';
     const shots = t.kind === 'twin' || t.kind === 'blizzard' ? 2 : 1;
     for (let i = 0; i < shots; i++) {
-      this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.85 - i * 0.42, missile, ice });
+      this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.85 - i * 0.42, missile, ice, quill, icicle });
     }
   }
 
   private flatCooldown(kind: TowerKind) {
     if (kind === 'missiler') return MISSILE_COOLDOWN;
     if (kind === 'frostrepeater') return FROST_REPEATER_COOLDOWN;
-    if (kind === 'ice' || kind === 'blizzard') return ICE_COOLDOWN;
+    if (kind === 'ice' || kind === 'blizzard' || kind === 'iciclespike') return ICE_COOLDOWN;
     return SHOOTER_COOLDOWN;
+  }
+
+  private tickRate(t: Tower) {
+    return t.stinkT > 0 && !isFloorKind(t.kind) ? STINK_TICK : 1;
   }
 
   private updateTowers(dt: number) {
     for (const t of this.towers()) {
-      t.punchCd = Math.max(0, t.punchCd - dt);
+      t.stinkT = Math.max(0, t.stinkT - dt);
+      const rate = this.tickRate(t);
+      t.punchCd = Math.max(0, t.punchCd - dt * rate);
       if (this.punches(t.kind) && t.punchCd <= 0) this.firePunch(t);
 
       if (this.lobs(t.kind) && t.kind !== 'skyrepeater') {
-        t.cooldown -= dt;
+        t.cooldown -= dt * rate;
         if (t.cooldown > 0) continue;
         const extra: Partial<Stud> =
-          t.kind === 'haillobber' ? { ice: true } : t.kind === 'goolobber' ? { glue: true } : t.kind === 'crashlobber' ? { crash: true } : {};
+          t.kind === 'haillobber'
+            ? { ice: true }
+            : t.kind === 'goolobber'
+              ? { glue: true }
+              : t.kind === 'crashlobber'
+                ? { crash: true }
+                : t.kind === 'burrlobber'
+                  ? { burr: true }
+                  : {};
         const shots = t.kind === 'twinlobber' ? 2 : 1;
         let fired = false;
         for (let i = 0; i < shots; i++) {
@@ -640,7 +703,7 @@ export class Game {
       }
 
       if (t.kind === 'skyrepeater') {
-        t.cooldown -= dt;
+        t.cooldown -= dt * this.tickRate(t);
         if (t.cooldown > 0) continue;
         const ahead = this.laneAhead(t).length > 0;
         const lobbed = this.lobShot(t);
@@ -652,7 +715,7 @@ export class Game {
       }
 
       if (!this.shootsFlat(t.kind)) continue;
-      t.cooldown -= dt;
+      t.cooldown -= dt * this.tickRate(t);
       if (t.cooldown > 0) continue;
       const target = this.laneAhead(t).length > 0;
       if (target) {
@@ -709,6 +772,11 @@ export class Game {
       }
       return;
     }
+    if (s.burr) {
+      const armor = this.armorOf(target);
+      this.hurt(target, BURR_DAMAGE * armor, armor < 1, false, shell);
+      return;
+    }
     const armor = this.armorOf(target);
     this.hurt(target, LOB_DAMAGE * armor, armor < 1, false, shell);
     if (s.glue) this.glueHit(target);
@@ -743,12 +811,17 @@ export class Game {
         const stats = this.statsFor(target.kind);
         const armor = this.armorOf(target);
         const shell = !!stats.shell;
-        if (s.ice) {
+        if (s.icicle) {
+          if (this.lava(target)) this.hurt(target, ICICLE_LAVA_DAMAGE, false, false, shell, false, true);
+          else this.hurt(target, ICICLE_DAMAGE * armor, armor < 1, false, shell);
+          this.chill(target);
+        } else if (s.ice) {
           const ice = this.iceDamage(target, ICE_DAMAGE);
           this.hurt(target, ice.damage, ice.armored, false, shell, false, ice.steam);
           this.chill(target);
         } else {
-          const damage = s.missile ? (shell ? MISSILE_SHELL : MISSILE_SOFT * armor) : STUD_DAMAGE * armor;
+          const base = s.quill ? QUILL_DAMAGE : STUD_DAMAGE;
+          const damage = s.missile ? (shell ? MISSILE_SHELL : MISSILE_SOFT * armor) : base * armor;
           this.hurt(target, damage, !s.missile && armor < 1, !!s.missile, shell);
         }
         continue;
@@ -764,8 +837,8 @@ export class Game {
     const c0 = Math.floor(e.x - 0.3);
     for (let c = Math.min(COLS - 1, c0 + 1); c >= Math.max(0, c0 - 1); c--) {
       const t = this.grid[e.row][c];
-      if (!t || isTrapKind(t.kind)) continue;
-      if (flying && t.kind !== 'spike') continue;
+      if (!t || isFloorKind(t.kind)) continue;
+      if (flying && !isFlyerSnag(t.kind)) continue;
       if (e.x > c + 0.5 && e.x - 0.3 <= c + 0.95) return t;
     }
     return null;
@@ -805,13 +878,23 @@ export class Game {
     return t;
   }
 
+  private standingFloor(e: Enemy): Tower | null {
+    if (this.flies(e)) return null;
+    const col = Math.floor(e.x);
+    if (col < 0 || col >= COLS) return null;
+    const t = this.grid[e.row][col];
+    if (!t || !isFloorKind(t.kind)) return null;
+    if (Math.abs(e.x - (col + 0.5)) >= 0.45) return null;
+    return t;
+  }
+
   private canHop(e: Enemy, blocker: Tower) {
-    if (e.kind === 'pogo') return true;
+    if (e.kind === 'pogo' || e.kind === 'flea') return true;
     return e.kind === 'roller' && this.level.powers.rollerHopsWalls && blocker.kind === 'wall';
   }
 
   private beginHop(e: Enemy) {
-    const dur = e.kind === 'pogo' ? POGO_HOP_DUR : HOP_DUR;
+    const dur = e.kind === 'pogo' ? POGO_HOP_DUR : e.kind === 'flea' ? FLEA_HOP_DUR : HOP_DUR;
     e.hopT = dur;
     e.hopMax = dur;
     e.eating = false;
@@ -819,9 +902,53 @@ export class Game {
   }
 
   private hopSpeed(e: Enemy) {
-    const dist = e.kind === 'pogo' ? POGO_HOP_DIST : HOP_DIST;
-    const dur = e.kind === 'pogo' ? POGO_HOP_DUR : HOP_DUR;
+    const dist = e.kind === 'pogo' ? POGO_HOP_DIST : e.kind === 'flea' ? FLEA_HOP_DIST : HOP_DIST;
+    const dur = e.kind === 'pogo' ? POGO_HOP_DUR : e.kind === 'flea' ? FLEA_HOP_DUR : HOP_DUR;
     return dist / dur;
+  }
+
+  private onHurt(target: Enemy) {
+    if (target.kind === 'bumble' && !target.buzzed) {
+      target.buzzed = true;
+      target.buzzT = BUMBLE_ZIP_DUR;
+      this.events.push({ type: 'buzz', row: target.row, x: target.x });
+    }
+    if (target.kind === 'stink') this.stinkPuff(target);
+  }
+
+  private stinkPuff(e: Enemy) {
+    this.events.push({ type: 'puff', row: e.row, x: e.x });
+    let nearest: Tower | null = null;
+    let best = Infinity;
+    for (const t of this.towers()) {
+      if (t.row !== e.row || isFloorKind(t.kind)) continue;
+      const tx = t.col + 0.5;
+      if (tx >= e.x) continue;
+      const dist = e.x - tx;
+      if (dist < best) {
+        best = dist;
+        nearest = t;
+      }
+    }
+    if (nearest) nearest.stinkT = Math.max(nearest.stinkT, STINK_DUR);
+  }
+
+  private spikeFloorDps(kind: Tower['kind']) {
+    if (kind === 'megaspikes') return MEGA_SPIKES_DPS;
+    if (kind === 'razorgoo') return RAZOR_GOO_DPS;
+    if (kind === 'spikebrick') return SPIKE_BRICK_DPS;
+    return 0;
+  }
+
+  private spikeTick(e: Enemy, dps: number, dt: number) {
+    if (dps <= 0) return;
+    e.hp -= dps * dt;
+    e.hitT = Math.max(e.hitT, 0.1);
+    if (!e.spiked) {
+      e.spiked = true;
+      this.events.push({ type: 'poke', row: e.row, x: e.x });
+      this.onHurt(e);
+    }
   }
 
   private frostTick(e: Enemy, dps: number, lavaDps: number, dt: number) {
@@ -861,6 +988,7 @@ export class Game {
       e.hitT = Math.max(0, e.hitT - dt);
       e.slowT = Math.max(0, e.slowT - dt);
       e.chillT = Math.max(0, e.chillT - dt);
+      e.buzzT = Math.max(0, e.buzzT - dt);
 
       if (e.hopT > 0) {
         e.hopT = Math.max(0, e.hopT - dt);
@@ -871,6 +999,7 @@ export class Game {
         e.eating = false;
       } else {
         const trap = this.standingTrap(e);
+        const floor = this.standingFloor(e);
         if (trap && this.glueImmune(e) && trap.kind === 'trap') {
           const col = Math.floor(e.x);
           if (e.shrugCol !== col) {
@@ -886,6 +1015,8 @@ export class Game {
         } else if (!trap) {
           e.frosted = false;
         }
+        if (floor && isSpikeFloor(floor.kind)) this.spikeTick(e, this.spikeFloorDps(floor.kind), dt);
+        else e.spiked = false;
         const blocker = this.blockerFor(e);
         if (blocker && this.canHop(e, blocker)) {
           this.beginHop(e);
@@ -895,12 +1026,13 @@ export class Game {
           if (blocker) {
             blocker.hp -= stats.dps * dt;
             blocker.hitT = 0.12;
-            if (blocker.kind === 'spike') {
-              e.hp -= SPIKE_DPS * dt;
+            if (blocker.kind === 'spike' || blocker.kind === 'thornfort') {
+              e.hp -= (blocker.kind === 'thornfort' ? THORN_FORT_DPS : SPIKE_DPS) * dt;
               e.hitT = Math.max(e.hitT, 0.1);
               if (!e.poked) {
                 e.poked = true;
                 this.events.push({ type: 'stab', row: e.row, x: e.x });
+                this.onHurt(e);
               }
             } else {
               e.poked = false;
@@ -915,7 +1047,8 @@ export class Game {
             }
           } else {
             e.poked = false;
-            e.x -= stats.speed * e.rage * this.speedMul(e) * dt;
+            const zip = e.buzzT > 0 ? BUMBLE_ZIP : 1;
+            e.x -= stats.speed * e.rage * zip * this.speedMul(e) * dt;
           }
         }
       }
@@ -960,7 +1093,7 @@ function shuffle<T>(arr: T[], rng: () => number) {
  * A still scene for screenshots: towers down, powers mid-animation, sim not required to be running.
  * Bricks are topped up so the tableau can place a full lane of towers.
  */
-export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8): Game {
+export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9): Game {
   const g = new Game(() => 0.5, levelId);
   g.bricks = 4000;
   if (levelId === 2) {
@@ -1069,7 +1202,7 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8): Game {
       lobTarget: g.enemies.find((e) => e.kind === 'flyingAnt' && e.row === 2)?.id,
     });
     g.studs.push({ id: 9009, row: 3, x: 3.6 });
-  } else {
+  } else if (levelId === 8) {
     g.place('ice', 2, 1);
     g.place('ice', 0, 1);
     g.place('ice', 0, 1);
@@ -1106,11 +1239,51 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8): Game {
       lobTo: 6.1,
       lobTarget: g.enemies.find((e) => e.kind === 'flyingAnt' && e.row === 1)?.id,
     });
+  } else if (levelId === 9) {
+    g.place('spikebrick', 0, 5);
+    g.place('spikebrick', 2, 4);
+    g.place('wall', 1, 3);
+    g.place('spikebrick', 1, 3);
+    g.place('shooter', 3, 1);
+    g.place('spikebrick', 3, 1);
+    g.place('lobber', 4, 1);
+    g.place('spikebrick', 4, 1);
+    g.place('trap', 2, 6);
+    g.place('spikebrick', 2, 6);
+    g.place('spikebrick', 0, 6);
+    g.place('spikebrick', 0, 6);
+    g.place('smacker', 1, 1);
+    g.place('spikebrick', 1, 1);
+    const quill = g.grid[3][1];
+    if (quill) quill.recoil = 0.9;
+    const burr = g.grid[4][1];
+    if (burr) burr.recoil = 0.85;
+    const fist = g.grid[1][1];
+    if (fist) fist.recoil = 0.9;
+    g.insertEnemy('bumble', 4, 5.6, { age: 1.1 });
+    g.insertEnemy('stink', 1, 4.55, { age: 1.4, eating: true, hp: 80 });
+    g.insertEnemy('flea', 2, 4.5, { age: 0.7 });
+    g.insertEnemy('bumble', 0, 6.8, { age: 0.5, buzzed: true, buzzT: 0.4 });
+    g.insertEnemy('flea', 3, 7.4, { age: 0.4 });
+    g.insertEnemy('blob', 0, 5.45, { age: 0.9 });
+    g.studs.push({ id: 9013, row: 3, x: 3.4, quill: true });
+    g.studs.push({
+      id: 9014,
+      row: 4,
+      x: 3.5,
+      lob: true,
+      burr: true,
+      lobT: 0.5,
+      lobDur: 1,
+      lobFrom: 1.7,
+      lobTo: 5.6,
+      lobTarget: g.enemies.find((e) => e.kind === 'bumble' && e.row === 4)?.id,
+    });
   }
   for (const t of g.towers()) t.placedT = 8;
-  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : 110;
+  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : levelId === 9 ? 88 : 110;
   g.lives = 2;
-  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 ? 1 : 3;
+  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 ? 1 : 3;
   g.phase = 'wave';
   g.events = [];
   return g;

@@ -49,6 +49,19 @@ export const PAL = {
   crust: '#3a322e',
   crustHi: '#5a4a42',
   crustDark: '#241e1c',
+  steel: '#8b939c',
+  steelHi: '#c5ced6',
+  steelDark: '#5c656e',
+  crimson: '#c4453c',
+  bee: '#f2c43a',
+  beeHi: '#ffe27a',
+  beeDark: '#2a241c',
+  stink: '#7dbe4a',
+  stinkDark: '#5a8a32',
+  stinkPurp: '#8a62c4',
+  flea: '#b85a3a',
+  fleaHi: '#d98462',
+  fleaDark: '#7a3424',
 };
 
 export type SpriteName =
@@ -106,6 +119,22 @@ export type SpriteName =
   | 'megasmackerPunch'
   | 'leechA'
   | 'leechB'
+  | 'spikebrick'
+  | 'thornfort'
+  | 'quillshooter'
+  | 'burrlobber'
+  | 'spikedfist'
+  | 'spikedfistPunch'
+  | 'iciclespike'
+  | 'razorgoo'
+  | 'megaspikes'
+  | 'bumbleA'
+  | 'bumbleB'
+  | 'stink'
+  | 'fleaA'
+  | 'fleaB'
+  | 'quillStud'
+  | 'burrStud'
   | 'missile'
   | 'brickIcon'
   | 'heart'
@@ -1243,6 +1272,242 @@ function drawMegaSmacker(punch: boolean): Drawer {
   };
 }
 
+function spikeNub(ctx: CanvasRenderingContext2D, rng: Rng, x: number, y: number, h: number) {
+  shape(
+    ctx,
+    [
+      { x: x - 5, y },
+      { x, y: y - h },
+      { x: x + 5, y },
+    ],
+    rng,
+    { fill: PAL.steelHi, lw: 1.8, sketch: false },
+  );
+  shape(ctx, ellipsePts(x, y - h, 2.2, 2.2, 6), rng, { fill: PAL.crimson, lw: 1.2, sketch: false });
+}
+
+const drawSpikeBrick: Drawer = (ctx, rng) => {
+  const plate = rectPts(8, 58, 84, 28, 4);
+  shape(ctx, plate, rng, { fill: PAL.steel, lw: 3 });
+  hatch(ctx, rectPts(10, 72, 80, 12, 3), rng, PAL.steelDark, 4, 1, 0.28);
+  for (const x of [22, 38, 54, 70]) stud(ctx, rng, x, 62, 5, PAL.steelHi, PAL.steel);
+  spikeNub(ctx, rng, 24, 60, 22);
+  spikeNub(ctx, rng, 40, 58, 28);
+  spikeNub(ctx, rng, 56, 58, 26);
+  spikeNub(ctx, rng, 72, 60, 20);
+  eye(ctx, rng, 40, 74, 4.2, 0.3, 0, 0.5);
+  eye(ctx, rng, 56, 74, 4.2, 0.3, 0, 0.5);
+  shape(ctx, ellipsePts(78, 52, 3, 3, 6), rng, { fill: '#fffdf7', stroke: 'none' });
+};
+
+const drawThornFort: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 90, 42);
+  brickBlock(ctx, rng, 10, 30, 68, 54, 8, { front: PAL.steel, top: PAL.steelHi, side: PAL.steelDark }, 3);
+  mortar(ctx, rng, 10, 30, 68, 54, 3);
+  spikeNub(ctx, rng, 22, 32, 18);
+  spikeNub(ctx, rng, 40, 28, 22);
+  spikeNub(ctx, rng, 58, 30, 18);
+  const nail = (ny: number, len: number) => {
+    shape(
+      ctx,
+      [
+        { x: 76, y: ny - 6 },
+        { x: 76 + len, y: ny },
+        { x: 76, y: ny + 6 },
+      ],
+      rng,
+      { fill: PAL.steelHi, lw: 2.1, sketch: false },
+    );
+  };
+  nail(44, 18);
+  nail(60, 22);
+  nail(74, 16);
+  eye(ctx, rng, 34, 56, 6.2, 0.5, 0, 0.48);
+  eye(ctx, rng, 52, 56, 6.2, 0.5, 0, 0.48);
+};
+
+const drawQuillShooter: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.steel, top: PAL.steelHi, side: PAL.steelDark }, 4);
+  shape(ctx, rectPts(50, 36, 32, 14, 3), rng, { fill: PAL.crimson, lw: 2.6 });
+  shape(ctx, rectPts(78, 33, 10, 20, 2), rng, { fill: PAL.steelDark, lw: 2.4 });
+  spikeNub(ctx, rng, 86, 36, 12);
+  brickBlock(ctx, rng, 20, 30, 36, 28, 7, { front: PAL.steel, top: PAL.steelHi, side: PAL.steelDark }, 2);
+  eye(ctx, rng, 31, 49, 4.6, 0.6, 0, 0.55);
+  eye(ctx, rng, 44, 49, 4.6, 0.6, 0, 0.55);
+};
+
+const drawBurrLobber: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 58, 62, 28, 8, { front: PAL.steel, top: PAL.steelHi, side: PAL.steelDark }, 3);
+  shape(ctx, rectPts(28, 42, 10, 22, 2), rng, { fill: PAL.steelDark, lw: 2.4 });
+  const arm: Pt[] = [
+    { x: 30, y: 46 },
+    { x: 38, y: 18 },
+    { x: 52, y: 14 },
+    { x: 48, y: 28 },
+    { x: 40, y: 48 },
+  ];
+  shape(ctx, arm, rng, { fill: PAL.crimson, lw: 2.8 });
+  shape(ctx, ellipsePts(50, 16, 12, 10, 12), rng, { fill: PAL.steelHi, lw: 2.4, sketch: false });
+  spikeNub(ctx, rng, 50, 16, 10);
+  brickBlock(ctx, rng, 22, 34, 28, 22, 6, { front: PAL.crimson, top: PAL.redTop, side: PAL.redSide }, 2);
+  eye(ctx, rng, 30, 44, 4.2, 0.5, -0.2, 0.5);
+  eye(ctx, rng, 42, 44, 4.2, 0.5, -0.2, 0.5);
+};
+
+function drawSpikedFist(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 56, 58, 30, 8, { front: PAL.steel, top: PAL.steelHi, side: PAL.steelDark }, 3);
+    const gx = punch ? 90 : 70;
+    const gy = punch ? 38 : 46;
+    shape(ctx, ellipsePts(gx, gy, punch ? 18 : 13, punch ? 14 : 12, 14), rng, { fill: PAL.crimson, lw: 3 });
+    spikeNub(ctx, rng, gx, gy - 8, 12);
+    spikeNub(ctx, rng, gx + 8, gy, 10);
+    eye(ctx, rng, 26, 68, 4.4, 0.6, 0, 0.5);
+    eye(ctx, rng, 40, 68, 4.4, 0.6, 0, 0.5);
+  };
+}
+
+const drawIcicleSpike: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 4);
+  const shard: Pt[] = [
+    { x: 52, y: 48 },
+    { x: 60, y: 16 },
+    { x: 74, y: 12 },
+    { x: 84, y: 34 },
+    { x: 76, y: 50 },
+  ];
+  shape(ctx, shard, rng, { fill: PAL.iceTop, lw: 2.8 });
+  spikeNub(ctx, rng, 78, 22, 10);
+  brickBlock(ctx, rng, 20, 30, 36, 28, 7, { front: PAL.steel, top: PAL.steelHi, side: PAL.steelDark }, 2);
+  eye(ctx, rng, 31, 49, 4.6, 0.6, 0, 0.55);
+  eye(ctx, rng, 44, 49, 4.6, 0.6, 0, 0.55);
+};
+
+const drawRazorGoo: Drawer = (ctx, rng) => {
+  const splat = ellipsePts(50, 72, 44, 20, 26, rng, 0.35);
+  shape(ctx, splat, rng, { fill: PAL.yellow, lw: 3 });
+  shape(ctx, ellipsePts(50, 73, 28, 10, 18), rng, { fill: PAL.yellowHi, lw: 2, sketch: false });
+  spikeNub(ctx, rng, 32, 70, 16);
+  spikeNub(ctx, rng, 50, 66, 20);
+  spikeNub(ctx, rng, 68, 70, 16);
+  eye(ctx, rng, 42, 76, 3.6, 0.2, 0, 0.5);
+  eye(ctx, rng, 56, 76, 3.6, 0.2, 0, 0.5);
+};
+
+const drawMegaSpikes: Drawer = (ctx, rng) => {
+  const plate = rectPts(6, 56, 88, 32, 4);
+  shape(ctx, plate, rng, { fill: PAL.steelDark, lw: 3 });
+  hatch(ctx, rectPts(8, 72, 84, 14, 3), rng, INK, 4, 1, 0.22);
+  for (const [x, h] of [
+    [18, 20],
+    [30, 28],
+    [42, 32],
+    [54, 30],
+    [66, 26],
+    [78, 20],
+  ] as const) {
+    spikeNub(ctx, rng, x, 60, h);
+  }
+  eye(ctx, rng, 40, 76, 4, 0.2, 0, 0.5);
+  eye(ctx, rng, 56, 76, 4, 0.2, 0, 0.5);
+};
+
+function drawBumble(up: boolean): Drawer {
+  return (ctx, rng) => {
+    const wingY = up ? 16 : 38;
+    const wing = (side: number) => {
+      shape(
+        ctx,
+        [
+          { x: 50, y: 50 },
+          { x: 50 + side * 14, y: wingY },
+          { x: 50 + side * 40, y: wingY + 8 },
+          { x: 50 + side * 28, y: 60 },
+        ],
+        rng,
+        { fill: '#f4fbff', lw: 2.4, sketch: false, step: 6 },
+      );
+    };
+    wing(-1);
+    wing(1);
+    shape(ctx, ellipsePts(54, 58, 28, 22, 20), rng, { fill: PAL.bee, lw: 3.4 });
+    hatch(ctx, ellipsePts(58, 64, 18, 12, 12), rng, PAL.beeDark, 4, 1, 0.25);
+    line(ctx, [{ x: 36, y: 48 }, { x: 72, y: 48 }], rng, 5, PAL.beeDark, 0.2);
+    line(ctx, [{ x: 34, y: 62 }, { x: 74, y: 62 }], rng, 5, PAL.beeDark, 0.2);
+    shape(ctx, ellipsePts(30, 56, 14, 13, 14), rng, { fill: PAL.beeHi, lw: 3 });
+    eye(ctx, rng, 26, 54, 5, -0.5, 0, 0.55);
+    eye(ctx, rng, 36, 53, 4.4, -0.4, 0, 0.5);
+    line(ctx, [{ x: 24, y: 44 }, { x: 16, y: 26 }], rng, 2.2);
+    line(ctx, [{ x: 34, y: 43 }, { x: 40, y: 24 }], rng, 2.2);
+    shape(ctx, ellipsePts(16, 24, 3, 3, 6), rng, { fill: PAL.crimson, lw: 1.4, sketch: false });
+    shape(ctx, ellipsePts(40, 22, 3, 3, 6), rng, { fill: PAL.crimson, lw: 1.4, sketch: false });
+    shape(ctx, ellipsePts(78, 58, 6, 4, 8), rng, { fill: PAL.beeDark, lw: 1.6, sketch: false });
+  };
+}
+
+const drawStink: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 36);
+  for (const [lx, side] of [
+    [30, -1],
+    [44, -1],
+    [60, 1],
+    [74, 1],
+  ] as const) {
+    line(ctx, [{ x: lx, y: 66 }, { x: lx + side * 12, y: 78 }, { x: lx + side * 16, y: 88 }], rng, 2.8, INK);
+  }
+  shape(ctx, ellipsePts(52, 58, 32, 22, 20), rng, { fill: PAL.stink, lw: 3.4 });
+  hatch(ctx, ellipsePts(58, 64, 18, 12, 12), rng, PAL.stinkDark, 4, 1, 0.35);
+  shape(ctx, ellipsePts(52, 50, 22, 12, 14), rng, { fill: PAL.stinkPurp, lw: 2.6 });
+  shape(ctx, ellipsePts(28, 58, 12, 11, 12), rng, { fill: PAL.stink, lw: 3 });
+  eye(ctx, rng, 24, 56, 4.6, -0.5, 0, 0.55);
+  eye(ctx, rng, 34, 55, 4, -0.4, 0, 0.5);
+  shape(ctx, ellipsePts(70, 42, 8, 6, 10), rng, { fill: '#b6e08a', lw: 1.8, sketch: false });
+};
+
+function drawFlea(up: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 92, 22);
+    const hop = up ? -6 : 0;
+    line(ctx, [{ x: 38, y: 70 + hop }, { x: 28, y: 86 }], rng, 2.6, INK);
+    line(ctx, [{ x: 62, y: 70 + hop }, { x: 74, y: 86 }], rng, 2.6, INK);
+    shape(ctx, ellipsePts(50, 62 + hop, 18, 16, 16), rng, { fill: PAL.flea, lw: 3 });
+    hatch(ctx, ellipsePts(54, 66 + hop, 10, 8, 10), rng, PAL.fleaDark, 3.5, 1, 0.35);
+    shape(ctx, ellipsePts(36, 58 + hop, 10, 9, 12), rng, { fill: PAL.fleaHi, lw: 2.6 });
+    eye(ctx, rng, 32, 56 + hop, 3.8, -0.5, 0, 0.55);
+    eye(ctx, rng, 40, 55 + hop, 3.4, -0.4, 0, 0.5);
+    line(ctx, [{ x: 30, y: 50 + hop }, { x: 24, y: 40 + hop }], rng, 2);
+  };
+}
+
+const drawQuillStud: Drawer = (ctx, rng) => {
+  shape(
+    ctx,
+    [
+      { x: 18, y: 50 },
+      { x: 78, y: 38 },
+      { x: 86, y: 50 },
+      { x: 78, y: 62 },
+    ],
+    rng,
+    { fill: PAL.steelHi, lw: 3, sketch: false },
+  );
+  shape(ctx, ellipsePts(28, 50, 10, 10, 10), rng, { fill: PAL.crimson, lw: 2, sketch: false });
+};
+
+const drawBurrStud: Drawer = (ctx, rng) => {
+  shape(ctx, ellipsePts(50, 50, 28, 28, 16), rng, { fill: PAL.steel, lw: 3 });
+  spikeNub(ctx, rng, 50, 36, 16);
+  spikeNub(ctx, rng, 34, 50, 12);
+  spikeNub(ctx, rng, 66, 50, 12);
+  spikeNub(ctx, rng, 50, 68, 12);
+  eye(ctx, rng, 44, 50, 3.4, 0.2, 0, 0.5);
+  eye(ctx, rng, 56, 50, 3.4, 0.2, 0, 0.5);
+};
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -1298,6 +1563,22 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   megasmackerPunch: drawMegaSmacker(true),
   leechA: drawLeech(0),
   leechB: drawLeech(1),
+  spikebrick: drawSpikeBrick,
+  thornfort: drawThornFort,
+  quillshooter: drawQuillShooter,
+  burrlobber: drawBurrLobber,
+  spikedfist: drawSpikedFist(false),
+  spikedfistPunch: drawSpikedFist(true),
+  iciclespike: drawIcicleSpike,
+  razorgoo: drawRazorGoo,
+  megaspikes: drawMegaSpikes,
+  bumbleA: drawBumble(true),
+  bumbleB: drawBumble(false),
+  stink: drawStink,
+  fleaA: drawFlea(true),
+  fleaB: drawFlea(false),
+  quillStud: drawQuillStud,
+  burrStud: drawBurrStud,
   missile: drawMissile,
   brickIcon: drawBrickIcon,
   heart: drawHeart,

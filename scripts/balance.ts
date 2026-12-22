@@ -10,16 +10,26 @@ import {
   ICE_CHILL,
   ICE_DAMAGE,
   ICE_LAVA_DAMAGE,
+  ICICLE_DAMAGE,
+  ICICLE_LAVA_DAMAGE,
   LEVELS,
   LOB_DAMAGE,
   MEGA_SHELL,
+  MEGA_SPIKES_DPS,
   MISSILE_SHELL,
   MISSILE_SOFT,
   ROWS,
   SMACK_SHELL,
   SMACK_SOFT,
+  SPIKE_BRICK_DPS,
   SPIKE_DPS,
+  SPIKED_FIST_SHELL,
+  SPIKED_FIST_SOFT,
   STUD_DAMAGE,
+  BURR_DAMAGE,
+  QUILL_DAMAGE,
+  RAZOR_GOO_DPS,
+  THORN_FORT_DPS,
   TOWERS,
   carryBonus,
   endlessWave,
@@ -236,6 +246,17 @@ const PLAN_L8: ReadonlyArray<readonly [TowerKind, number, number]> = [
 ];
 const counterL8 = follow(PLAN_L8);
 
+/** Level 9: Spike Brick floors for fleas, Lobbers for bees, glue + spikes. */
+const PLAN_L9: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ...steps('lobber', 0, [2, 1, 3]),
+  ...steps('spikebrick', 5),
+  ...steps('lobber', 0, [0, 4]),
+  ...steps('trap', 6),
+  ...steps('lobber', 1),
+  ...merged('shooter', 'spikebrick', 2, [2, 1, 3]),
+];
+const counterL9 = follow(PLAN_L9);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -357,13 +378,15 @@ function assertRules() {
   if (into7.into !== 7 || into7.bricks !== 50) throw new Error('Level 6 leftover should carry 50 into Level 7');
   const into8 = bankCarry(into7.records, 7, 55);
   if (into8.into !== 8 || into8.bricks !== 55) throw new Error('Level 7 leftover should carry 55 into Level 8');
-  const noEndless = bankCarry(into8.records, 8, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[8] !== 55) {
-    throw new Error('Level 8 must not write a carry, and must keep the Level 8 bonus');
+  const into9 = bankCarry(into8.records, 8, 48);
+  if (into9.into !== 9 || into9.bricks !== 48) throw new Error('Level 8 leftover should carry 48 into Level 9');
+  const noEndless = bankCarry(into9.records, 9, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[9] !== 48) {
+    throw new Error('Level 9 must not write a carry, and must keep the Level 9 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
@@ -373,6 +396,8 @@ function assertRules() {
   const later = endlessWave(8);
   if (!later.flyingAnt) throw new Error('Endless should field Flying Ants');
   if (!later.leech) throw new Error('Endless should field Lava Leeches');
+  const swarm = endlessWave(9);
+  if (!swarm.bumble || !swarm.stink || !swarm.flea) throw new Error('Endless should field Bumble, Stink, and Flea');
 
   const air = new Game(() => 0.4, 7);
   air.bricks = 400;
@@ -473,8 +498,22 @@ function assertRules() {
   if (rec7.records.unlockedLevel !== 8) throw new Error('Clearing Level 7 should unlock Level 8');
   if (!rec7.records.critters.includes('leech')) throw new Error('Clearing Level 7 should reveal Lava Leech');
 
+  const rec8 = recordLevel(
+    {
+      levels: { 8: { score: 2400, stars: 2 } },
+      unlockedLevel: 8,
+      critters: ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth', 'flyingAnt', 'leech'],
+    },
+    8,
+    2500,
+    2,
+  );
+  if (rec8.records.unlockedLevel !== 9) throw new Error('Clearing Level 8 should unlock Level 9');
+  if (!rec8.records.critters.includes('bumble')) throw new Error('Clearing Level 8 should reveal Bumble Buzz');
+
   assertNewMerges();
   assertLavaAndIce();
+  assertSpikeAndBugs();
 
   const lawn = new Game(() => 0.2, 1);
   const stash = lawn.bricks;
@@ -534,6 +573,13 @@ function assertNewMerges() {
     ['ice', 'ice', 'blizzard'],
     ['lobber', 'lobber', 'twinlobber'],
     ['smacker', 'smacker', 'megasmacker'],
+    ['spikebrick', 'wall', 'thornfort'],
+    ['spikebrick', 'shooter', 'quillshooter'],
+    ['spikebrick', 'lobber', 'burrlobber'],
+    ['spikebrick', 'smacker', 'spikedfist'],
+    ['spikebrick', 'ice', 'iciclespike'],
+    ['spikebrick', 'trap', 'razorgoo'],
+    ['spikebrick', 'spikebrick', 'megaspikes'],
   ];
   for (const [a, b, into] of recipes) {
     if (mergeInto(a, b, true) !== into || mergeInto(b, a, true) !== into) {
@@ -547,6 +593,8 @@ function assertNewMerges() {
   if (lawn.place('wall', 0, 0) !== 'occupied') throw new Error('Level 1 should reject Glacier Wall');
   lawn.place('ice', 1, 1);
   if (lawn.place('ice', 1, 1) !== 'occupied') throw new Error('Level 1 should reject Blizzard Shot');
+  lawn.place('spikebrick', 2, 2);
+  if (lawn.place('wall', 2, 2) !== 'occupied') throw new Error('Level 1 should reject Thorn Fort');
 }
 
 function firstHit(g: Game, enemyHp: () => number, start: number, steps = 80) {
@@ -784,6 +832,184 @@ function assertLavaAndIce() {
   if (!(ICE_CHILL < 1 && ICE_CHILL > 0.6)) throw new Error('Ice chill should be a light slow');
 }
 
+function assertSpikeAndBugs() {
+  const floor = new Game(() => 0.4, 9);
+  floor.bricks = 400;
+  if (floor.place('spikebrick', 2, 4) !== 'ok') throw new Error('spike brick place');
+  if (floor.grid[2][4]?.hp !== Infinity) throw new Error('Spike Brick should be a floor plate');
+  const walker = floor.insertEnemy('blob', 2, 4.5);
+  const wallHp = 0;
+  void wallHp;
+  for (let i = 0; i < 20; i++) floor.update(0.05);
+  const poked = walker.maxHp - walker.hp;
+  if (poked < SPIKE_BRICK_DPS * 0.6) throw new Error(`Spike Brick floor poke ${poked.toFixed(1)}`);
+  if (walker.x > 4.9) {
+    // still walking; floor does not block
+  }
+  if (walker.eating) throw new Error('Spike Brick should not block walkers');
+
+  const fly = new Game(() => 0.4, 9);
+  fly.bricks = 400;
+  fly.place('spikebrick', 1, 4);
+  const bee = fly.insertEnemy('bumble', 1, 4.5);
+  for (let i = 0; i < 16; i++) fly.update(0.05);
+  if (bee.hp < bee.maxHp) throw new Error('Bumble Buzz should fly over Spike Brick');
+
+  const antFly = new Game(() => 0.4, 9);
+  antFly.bricks = 400;
+  antFly.place('spikebrick', 0, 4);
+  const ant = antFly.insertEnemy('flyingAnt', 0, 4.5);
+  for (let i = 0; i < 16; i++) antFly.update(0.05);
+  if (ant.hp < ant.maxHp) throw new Error('Flying Ant should fly over Spike Brick');
+
+  const thorn = new Game(() => 0.4, 9);
+  thorn.bricks = 400;
+  thorn.place('wall', 4, 4);
+  thorn.place('spikebrick', 4, 4);
+  if (thorn.grid[4][4]?.kind !== 'thornfort' || thorn.grid[4][4]?.hp !== TOWERS.thornfort.hp) {
+    throw new Error('Thorn Fort merge');
+  }
+  const moth = thorn.insertEnemy('bumble', 4, 6.4);
+  for (let i = 0; i < 160; i++) thorn.update(0.05);
+  if (moth.x < 4.6 || moth.x > 5.6) throw new Error(`Thorn Fort should snag Bumble Buzz (x ${moth.x.toFixed(2)})`);
+  const chewed = moth.maxHp - moth.hp;
+  if (chewed < THORN_FORT_DPS * 2) throw new Error(`Thorn Fort poke ${chewed.toFixed(1)}`);
+
+  const quill = new Game(() => 0.4, 9);
+  quill.bricks = 400;
+  quill.place('shooter', 2, 1);
+  quill.place('spikebrick', 2, 1);
+  const blobQ = quill.insertEnemy('blob', 2, 5.2);
+  const qHit = firstHit(quill, () => blobQ.hp, blobQ.hp);
+  if (qHit < QUILL_DAMAGE - 1) throw new Error(`Quill Shooter hit ${qHit}, want ${QUILL_DAMAGE}`);
+  const quillAnt = new Game(() => 0.4, 9);
+  quillAnt.bricks = 400;
+  quillAnt.place('spikebrick', 0, 1);
+  quillAnt.place('shooter', 0, 1);
+  const beeQ = quillAnt.insertEnemy('bumble', 0, 5.2);
+  for (let i = 0; i < 50; i++) quillAnt.update(0.05);
+  if (beeQ.hp !== beeQ.maxHp) throw new Error('Quill Shooter should miss Bumble Buzz');
+
+  const burr = new Game(() => 0.4, 9);
+  burr.bricks = 400;
+  burr.place('lobber', 2, 1);
+  burr.place('spikebrick', 2, 1);
+  const beeB = burr.insertEnemy('bumble', 2, 5.4);
+  const bHit = firstHit(burr, () => beeB.hp, beeB.hp, 160);
+  if (bHit < BURR_DAMAGE - 1) throw new Error(`Burr Lobber hit ${bHit}, want ${BURR_DAMAGE}`);
+
+  const fist = new Game(() => 0.4, 9);
+  fist.bricks = 400;
+  fist.place('smacker', 2, 2);
+  fist.place('spikebrick', 2, 2);
+  const soft = fist.insertEnemy('blob', 2, 3.5);
+  const sHit = firstHit(fist, () => soft.hp, soft.hp, 30);
+  if (sHit < SPIKED_FIST_SOFT - 1) throw new Error(`Spiked Fist soft hit ${sHit}`);
+  const fistShell = new Game(() => 0.4, 9);
+  fistShell.bricks = 400;
+  fistShell.place('spikebrick', 1, 2);
+  fistShell.place('smacker', 1, 2);
+  const shell = fistShell.insertEnemy('beetle', 1, 3.4);
+  const shHit = firstHit(fistShell, () => shell.hp, shell.hp, 30);
+  if (shHit < SPIKED_FIST_SHELL - 1) throw new Error(`Spiked Fist shell hit ${shHit}`);
+
+  const icicle = new Game(() => 0.4, 9);
+  icicle.bricks = 400;
+  icicle.place('ice', 2, 1);
+  icicle.place('spikebrick', 2, 1);
+  const blobI = icicle.insertEnemy('blob', 2, 5.2);
+  const iHit = firstHit(icicle, () => blobI.hp, blobI.hp);
+  if (iHit < ICICLE_DAMAGE - 1) throw new Error(`Icicle Spike hit ${iHit}, want ${ICICLE_DAMAGE}`);
+  if (blobI.chillT <= 0 && blobI.hp > 0) throw new Error('Icicle Spike should chill ground bugs');
+  const icicleLava = new Game(() => 0.4, 9);
+  icicleLava.bricks = 400;
+  icicleLava.place('spikebrick', 3, 1);
+  icicleLava.place('ice', 3, 1);
+  const leechI = icicleLava.insertEnemy('leech', 3, 5.2);
+  const lavaHit = firstHit(icicleLava, () => leechI.hp, leechI.hp);
+  if (lavaHit < ICICLE_LAVA_DAMAGE - 1) throw new Error(`Icicle Spike lava hit ${lavaHit}`);
+  const icicleBee = new Game(() => 0.4, 9);
+  icicleBee.bricks = 400;
+  icicleBee.place('ice', 0, 1);
+  icicleBee.place('spikebrick', 0, 1);
+  const beeI = icicleBee.insertEnemy('bumble', 0, 5.2);
+  for (let i = 0; i < 50; i++) icicleBee.update(0.05);
+  if (beeI.hp !== beeI.maxHp) throw new Error('Icicle Spike should miss Bumble Buzz');
+
+  const razor = new Game(() => 0.4, 9);
+  razor.bricks = 400;
+  razor.place('trap', 2, 4);
+  razor.place('spikebrick', 2, 4);
+  if (razor.grid[2][4]?.kind !== 'razorgoo') throw new Error('Razor Goo merge');
+  const gooWalk = razor.insertEnemy('blob', 2, 4.5);
+  for (let i = 0; i < 16; i++) razor.update(0.05);
+  if (gooWalk.slowT <= 0) throw new Error('Razor Goo should slow');
+  if (gooWalk.maxHp - gooWalk.hp < RAZOR_GOO_DPS * 0.4) throw new Error('Razor Goo should shred');
+
+  const mega = new Game(() => 0.4, 9);
+  mega.bricks = 400;
+  mega.place('spikebrick', 1, 4);
+  mega.place('spikebrick', 1, 4);
+  if (mega.grid[1][4]?.kind !== 'megaspikes') throw new Error('Mega Spikes merge');
+  const megaWalk = mega.insertEnemy('blob', 1, 4.5);
+  for (let i = 0; i < 12; i++) mega.update(0.05);
+  if (megaWalk.maxHp - megaWalk.hp < MEGA_SPIKES_DPS * 0.35) throw new Error('Mega Spikes should shred hard');
+
+  const buzz = new Game(() => 0.4, 9);
+  buzz.bricks = 400;
+  buzz.place('lobber', 2, 1);
+  const beeZ = buzz.insertEnemy('bumble', 2, 5.4);
+  let zipped = false;
+  for (let i = 0; i < 160; i++) {
+    buzz.update(0.05);
+    if (beeZ.buzzed || beeZ.buzzT > 0) zipped = true;
+    if (zipped) break;
+  }
+  if (!zipped) throw new Error('Bumble Buzz should zip after the first hit');
+
+  const stink = new Game(() => 0.4, 9);
+  stink.bricks = 400;
+  stink.place('shooter', 2, 2);
+  const bug = stink.insertEnemy('stink', 2, 4.4);
+  bug.hp = bug.maxHp;
+  stink.insertEnemy('stink', 2, 4.4);
+  // Force a hit from the shooter.
+  let stunk = false;
+  for (let i = 0; i < 80; i++) {
+    stink.update(0.05);
+    if ((stink.grid[2][2]?.stinkT ?? 0) > 0) stunk = true;
+    if (stunk) break;
+  }
+  if (!stunk) throw new Error('Stink Bug should slow the nearest tower in front');
+
+  const stinkFloor = new Game(() => 0.4, 9);
+  stinkFloor.bricks = 400;
+  stinkFloor.place('spikebrick', 3, 3);
+  const stinkOnFloor = stinkFloor.insertEnemy('stink', 3, 3.5);
+  for (let i = 0; i < 20; i++) stinkFloor.update(0.05);
+  if ((stinkFloor.grid[3][3]?.stinkT ?? 0) > 0) throw new Error('Stink should not slow floor Spike Brick');
+  if (stinkOnFloor.hp >= stinkOnFloor.maxHp) throw new Error('Spike Brick should still poke a Stink Bug');
+
+  const flea = new Game(() => 0.4, 9);
+  flea.bricks = 400;
+  flea.place('wall', 2, 4);
+  const hopper = flea.insertEnemy('flea', 2, 4.95);
+  let hopped = false;
+  for (let i = 0; i < 40; i++) {
+    flea.update(0.05);
+    if (hopper.hopT > 0) hopped = true;
+    if (hopped) break;
+  }
+  if (!hopped) throw new Error('Zippy Flea should hop a wall');
+
+  const fleaFloor = new Game(() => 0.4, 9);
+  fleaFloor.bricks = 400;
+  fleaFloor.place('spikebrick', 2, 4);
+  const fleaWalk = fleaFloor.insertEnemy('flea', 2, 4.5);
+  for (let i = 0; i < 16; i++) fleaFloor.update(0.05);
+  if (fleaWalk.hp >= fleaWalk.maxHp) throw new Error('Spike Brick should poke a Zippy Flea');
+}
+
 assertRules();
 
 const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -841,6 +1067,10 @@ console.log('— Level 8 Lava Pit —');
 const l8shoot = report('L8 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 8)));
 const l8 = report('L8 ice + lobber + smacker', seeds.map((s) => run(counterL8, s, 8)));
 
+console.log('— Level 9 Bug Swarm —');
+const l9shoot = report('L9 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 9)));
+const l9 = report('L9 spike brick plan', seeds.map((s) => run(counterL9, s, 9)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -872,16 +1102,19 @@ check(l7shoot.wins <= 8, `Level 7 shooters alone should not clear Flying Ants ($
 check(l7.wins >= 12, `Level 7 lobber + smacker plan can win (${l7.wins}/60)`);
 check(l8shoot.wins <= 10, `Level 8 shooters alone should struggle with Lava Leeches (${l8shoot.wins}/60)`);
 check(l8.wins >= 10, `Level 8 ice + lobber + smacker plan can win (${l8.wins}/60)`);
-const six = 'wall,shooter,lobber,smacker,ice,trap';
-check(LEVELS[1].tools.join() === six, 'Level 1 toolbar is Wall, Shooter, Lobber, Smacker, Ice Shock, Trap');
-check(LEVELS[2].tools.join() === six, 'Level 2 toolbar is the six base pieces');
-check(LEVELS[3].tools.join() === six, 'Level 3 toolbar has no Bastion button');
-check(LEVELS[4].tools.join() === six, 'Level 4 toolbar stays the six base pieces');
-check(LEVELS[6].tools.join() === six, 'Level 6 toolbar stays the six base pieces');
-check(LEVELS[7].tools.join() === six, 'Level 7 toolbar stays the six base pieces');
-check(LEVELS[8].tools.join() === six, 'Level 8 toolbar stays the six base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 6 && LEVELS[8].tools.length === 6, 'Merges are not toolbar picks');
+check(l9shoot.wins <= 12, `Level 9 shooters alone should struggle with the swarm (${l9shoot.wins}/60)`);
+check(l9.wins >= 10, `Level 9 spike brick plan can win (${l9.wins}/60)`);
+const seven = 'wall,shooter,lobber,smacker,ice,spikebrick,trap';
+check(LEVELS[1].tools.join() === seven, 'Level 1 toolbar is Wall, Shooter, Lobber, Smacker, Ice Shock, Spike Brick, Trap');
+check(LEVELS[2].tools.join() === seven, 'Level 2 toolbar is the seven base pieces');
+check(LEVELS[3].tools.join() === seven, 'Level 3 toolbar has no Bastion button');
+check(LEVELS[4].tools.join() === seven, 'Level 4 toolbar stays the seven base pieces');
+check(LEVELS[6].tools.join() === seven, 'Level 6 toolbar stays the seven base pieces');
+check(LEVELS[7].tools.join() === seven, 'Level 7 toolbar stays the seven base pieces');
+check(LEVELS[8].tools.join() === seven, 'Level 8 toolbar stays the seven base pieces');
+check(LEVELS[9].tools.join() === seven, 'Level 9 toolbar stays the seven base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 7 && LEVELS[9].tools.length === 7, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))
