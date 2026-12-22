@@ -1656,11 +1656,13 @@ export class Renderer {
         } else cur = next;
       }
       if (cur) lines.push(cur);
+      const cardColor = colors[i] ?? PAL.green;
+      const blurbFill = cardColor === PAL.yellow ? INK : '#fffdf7';
       lines.slice(0, 4).forEach((lineText, li) => {
         inkText(ctx, lineText, card.x + card.w / 2, card.y + (L.portrait ? 130 : 112) + li * 26, {
           size: L.portrait ? 20 : 18,
           font: 'hand',
-          fill: '#fffdf7',
+          fill: blurbFill,
           outline: 'none',
           maxWidth: card.w - 24,
         });
