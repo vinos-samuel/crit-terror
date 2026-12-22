@@ -78,7 +78,11 @@ export type EnemyKind =
   | 'leech'
   | 'bumble'
   | 'stink'
-  | 'flea';
+  | 'flea'
+  | 'kingCrab'
+  | 'skyHornet'
+  | 'magmaQueen'
+  | 'sapBeetle';
 export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden';
 
@@ -479,6 +483,47 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     armor: 1,
     blurb: 'Hops walls. Floor spikes and glue catch it.',
   },
+  kingCrab: {
+    label: 'King Crab',
+    hp: 780,
+    speed: 0.26,
+    dps: 78,
+    reward: 42,
+    armor: 0.28,
+    moveArmor: 0.22,
+    shell: true,
+    blurb: 'Giant armored crab. Missiles and punches crack the crown shell.',
+  },
+  skyHornet: {
+    label: 'Sky Hornet',
+    hp: 460,
+    speed: 0.92,
+    dps: 16,
+    reward: 36,
+    armor: 1,
+    flying: true,
+    highFly: true,
+    blurb: 'Giant flying hornet. Flat studs miss. Lobbers and spikes hit it.',
+  },
+  magmaQueen: {
+    label: 'Magma Queen',
+    hp: 640,
+    speed: 0.3,
+    dps: 34,
+    reward: 38,
+    armor: 0.32,
+    lava: true,
+    blurb: 'Molten queen. Studs tickle her. Ice cools her. She spawns leeches.',
+  },
+  sapBeetle: {
+    label: 'Sap Beetle',
+    hp: 92,
+    speed: 0.7,
+    dps: 10,
+    reward: 14,
+    armor: 1,
+    blurb: 'Zaps a tower offline for 4 seconds. Floor traps ignore the zap.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -530,6 +575,10 @@ export interface WaveDef {
   bumble?: number;
   stink?: number;
   flea?: number;
+  kingCrab?: number;
+  skyHornet?: number;
+  magmaQueen?: number;
+  sapBeetle?: number;
   gap: number;
 }
 
@@ -631,20 +680,29 @@ export const ENDLESS_START_BRICKS = 280;
  */
 export function endlessWave(index: number): WaveDef {
   const n = Math.max(0, index);
+  const wave = n + 1;
+  const boss = wave % 5 === 0;
+  const light = boss ? 0.55 : 1;
+  const cut = (v: number) => Math.max(0, Math.round(v * light));
+  const cycle = boss ? Math.floor(wave / 5 - 1) % 3 : -1;
   return {
-    blob: Math.min(14, 4 + n),
-    pogo: Math.min(10, 1 + Math.floor(n * 0.55)),
-    roller: n >= 1 ? Math.min(8, Math.floor(n * 0.6)) : 0,
-    beetle: n >= 2 ? Math.min(7, Math.floor((n - 1) * 0.45)) : 0,
-    crab: n >= 3 ? Math.min(6, Math.floor((n - 2) * 0.35)) : 0,
-    wisp: n >= 2 ? Math.min(6, 1 + Math.floor((n - 2) * 0.35)) : 0,
-    skitter: n >= 5 ? Math.min(8, 1 + Math.floor((n - 5) * 0.45)) : 0,
-    moth: n >= 4 ? Math.min(8, 1 + Math.floor((n - 4) * 0.4)) : 0,
-    flyingAnt: n >= 6 ? Math.min(8, 1 + Math.floor((n - 6) * 0.4)) : 0,
-    leech: n >= 7 ? Math.min(8, 1 + Math.floor((n - 7) * 0.4)) : 0,
-    bumble: n >= 8 ? Math.min(8, 1 + Math.floor((n - 8) * 0.4)) : 0,
-    stink: n >= 8 ? Math.min(6, 1 + Math.floor((n - 8) * 0.3)) : 0,
-    flea: n >= 8 ? Math.min(8, 1 + Math.floor((n - 8) * 0.45)) : 0,
+    blob: cut(Math.min(14, 4 + n)),
+    pogo: cut(Math.min(10, 1 + Math.floor(n * 0.55))),
+    roller: n >= 1 ? cut(Math.min(8, Math.floor(n * 0.6))) : 0,
+    beetle: n >= 2 ? cut(Math.min(7, Math.floor((n - 1) * 0.45))) : 0,
+    crab: n >= 3 ? cut(Math.min(6, Math.floor((n - 2) * 0.35))) : 0,
+    wisp: n >= 2 ? cut(Math.min(6, 1 + Math.floor((n - 2) * 0.35))) : 0,
+    skitter: n >= 5 ? cut(Math.min(8, 1 + Math.floor((n - 5) * 0.45))) : 0,
+    moth: n >= 4 ? cut(Math.min(8, 1 + Math.floor((n - 4) * 0.4))) : 0,
+    flyingAnt: n >= 6 ? cut(Math.min(8, 1 + Math.floor((n - 6) * 0.4))) : 0,
+    leech: n >= 7 ? cut(Math.min(8, 1 + Math.floor((n - 7) * 0.4))) : 0,
+    bumble: n >= 8 ? cut(Math.min(8, 1 + Math.floor((n - 8) * 0.4))) : 0,
+    stink: n >= 8 ? cut(Math.min(6, 1 + Math.floor((n - 8) * 0.3))) : 0,
+    flea: n >= 8 ? cut(Math.min(8, 1 + Math.floor((n - 8) * 0.45))) : 0,
+    sapBeetle: n >= 5 ? Math.min(6, 1 + Math.floor((n - 5) * 0.35)) : 0,
+    kingCrab: cycle === 0 ? 1 : 0,
+    skyHornet: cycle === 1 ? 1 : 0,
+    magmaQueen: cycle === 2 ? 1 : 0,
     gap: Math.max(1.05, 3.7 - n * 0.16),
   };
 }

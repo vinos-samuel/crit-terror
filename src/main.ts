@@ -4,7 +4,8 @@ import './style.css';
 import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, type LevelId, type TowerKind } from './config';
 import { mulberry32 } from './ink';
 import { cellAt, hit } from './layout';
-import { overlayExtra, overlayLayout, Renderer, titleLayout, type Effect, type ViewState } from './render';
+import { overlayExtra, overlayLayout, perkCardLayout, Renderer, titleLayout, type Effect, type ViewState } from './render';
+import { PERKS } from './endless';
 import {
   bankCarry,
   campaignScore,
@@ -15,7 +16,7 @@ import {
   recordLevel,
   type RunOutcome,
 } from './score';
-import { Game, makeShowcase, type GameEvent } from './sim';
+import { Game, makeEndlessBossShowcase, makeEndlessPerksShowcase, makeShowcase, type GameEvent } from './sim';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new Renderer(canvas);
@@ -84,6 +85,7 @@ function tryPlace(row: number, col: number) {
   }
   const res = g.place(kind, row, col);
   if (res === 'occupied') toast('That spot is taken');
+  else if (res === 'scorched') toast('SCORCHED! Wait until the wave ends');
   else if (res === 'bricks') {
     view.denyTool = { kind, t: 0.4 };
     toast(`Need ${TOWERS[kind].cost - g.bricks} more bricks`);
@@ -92,7 +94,25 @@ function tryPlace(row: number, col: number) {
 
 function startWave() {
   const g = view.game;
+  if (g.awaitingPerk) return;
   if (g.phase === 'ready' || g.phase === 'intermission') g.startWave();
+}
+
+function pickPerk(index: number) {
+  const g = view.game;
+  const id = g.perkChoices[index];
+  if (!g.pickPerk(index) || !id) return;
+  toast(`${PERKS[id].name}!`, 1.8);
+  addEffect({
+    kind: 'word',
+    text: PERKS[id].name.toUpperCase() + '!',
+    x: renderer.L.lawn.x + renderer.L.lawn.w / 2,
+    y: renderer.L.lawn.y + renderer.L.lawn.h / 2,
+    dur: 1.4,
+    size: renderer.L.portrait ? 48 : 56,
+    rot: -0.05,
+    color: '#fff3a6',
+  });
 }
 
 function handleEvents(events: GameEvent[]) {
@@ -410,6 +430,90 @@ function handleEvents(events: GameEvent[]) {
           color: '#f2c43a',
         });
         break;
+      case 'crush':
+        addEffect({
+          kind: 'word',
+          text: 'CRUSH!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.35) * L.cellH,
+          dur: 0.7,
+          size: size * 0.28,
+          rot: 0.1,
+          color: '#f4a19a',
+        });
+        break;
+      case 'swoop':
+        addEffect({
+          kind: 'word',
+          text: 'SWOOP!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.95,
+          dur: 0.55,
+          size: size * 0.24,
+          rot: -0.08,
+          color: '#f2c43a',
+        });
+        break;
+      case 'spawn':
+        addEffect({
+          kind: 'word',
+          text: 'SPAWN!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.9,
+          dur: 0.7,
+          size: size * 0.26,
+          rot: 0.08,
+          color: '#ffb15a',
+        });
+        break;
+      case 'zap':
+        addEffect({
+          kind: 'word',
+          text: 'ZAP!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.3) * L.cellH,
+          dur: 0.7,
+          size: size * 0.26,
+          rot: -0.1,
+          color: '#cbb8f0',
+        });
+        break;
+      case 'scorch':
+        addEffect({
+          kind: 'word',
+          text: 'SCORCHED!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.35) * L.cellH,
+          dur: 0.9,
+          size: size * 0.2,
+          rot: 0.06,
+          color: '#ffb15a',
+        });
+        break;
+      case 'bossDown':
+        addEffect({
+          kind: 'word',
+          text: 'BOSS DOWN! +100',
+          x: L.lawn.x + L.lawn.w / 2,
+          y: L.lawn.y + L.lawn.h / 2,
+          dur: 1.8,
+          size: L.portrait ? 42 : 52,
+          rot: -0.05,
+          color: '#fff3a6',
+        });
+        break;
+      case 'sell':
+        addEffect({
+          kind: 'float',
+          text: `+${e.refund}`,
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.3) * L.cellH,
+          dur: 1,
+          size: size * 0.28,
+        });
+        break;
+      case 'perk':
+        break;
       case 'puff':
         addEffect({
           kind: 'word',
@@ -431,6 +535,8 @@ function handleEvents(events: GameEvent[]) {
         break;
       case 'waveStart':
         if (e.wave === 0 && view.game.endless) toast('Endless! Every critter can show up. How far can you go?');
+        else if (view.game.endless && (e.wave + 1) % 5 === 0) toast('Boss wave! Crack the giant bug.');
+        else if (view.game.endless && e.wave === 5) toast('Hot waves! Tiles can scorch, and Sap Beetles zap towers.');
         else if (e.wave === 0 && view.game.levelId > 1) toast(view.game.level.intro);
         addEffect({
           kind: 'word',
@@ -544,7 +650,13 @@ function uiTargetAt(x: number, y: number): string | null {
     for (const b of overlayLayout(L, kind, overlayExtra(g)).buttons) if (hit(b.rect, x, y, 6)) return b.id;
     return null;
   }
+  if (g.awaitingPerk) {
+    const cards = perkCardLayout(L).cards;
+    for (let i = 0; i < cards.length; i++) if (hit(cards[i], x, y, 6)) return `perk${i}`;
+    return null;
+  }
   if (hit(L.pauseBtn, x, y, 6)) return 'pause';
+  if (g.endless && hit(L.sellBtn, x, y, 6)) return 'sell';
   if (hit(L.startBtn, x, y, 6)) return 'start';
   for (const k of g.toolOrder) if (hit(L.tools[k], x, y, 8)) return k;
   return null;
@@ -577,6 +689,19 @@ function onPointerDown(ev: PointerEvent) {
     case 'start':
       startWave();
       return;
+    case 'sell':
+      view.game.toggleSell();
+      view.selected = null;
+      return;
+    case 'perk0':
+      pickPerk(0);
+      return;
+    case 'perk1':
+      pickPerk(1);
+      return;
+    case 'perk2':
+      pickPerk(2);
+      return;
     default:
       if (target?.startsWith('level')) {
         const id = Number(target.slice(5)) as LevelId;
@@ -590,10 +715,14 @@ function onPointerDown(ev: PointerEvent) {
   }
   if (view.screen !== 'play' || view.paused) return;
   const g = view.game;
-  if (g.phase === 'won' || g.phase === 'lost') return;
+  if (g.phase === 'won' || g.phase === 'lost' || g.awaitingPerk) return;
   const cell = cellAt(renderer.L, x, y);
   if (cell) {
     view.hover = ev.pointerType === 'mouse' ? cell : null;
+    if (g.sellMode) {
+      if (!g.sell(cell.row, cell.col)) toast('Tap a tower to sell it');
+      return;
+    }
     tryPlace(cell.row, cell.col);
   }
 }
@@ -612,7 +741,15 @@ canvas.addEventListener('pointerleave', () => {
   view.hover = null;
   view.hoverUi = null;
 });
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (view.screen !== 'play' || view.paused || view.game.awaitingPerk) return;
+  const { x, y } = renderer.toDesign(e.clientX, e.clientY);
+  const cell = cellAt(renderer.L, x, y);
+  if (!cell || !view.game.endless) return;
+  if (!view.game.sellMode) view.game.toggleSell();
+  if (!view.game.sell(cell.row, cell.col)) view.game.sellMode = false;
+});
 
 window.addEventListener('keydown', (e) => {
   if (view.screen === 'title') {
@@ -632,6 +769,23 @@ window.addEventListener('keydown', (e) => {
       return;
     }
     if (e.key === 'Enter' || e.key === 'r' || e.key === 'R') newGame();
+    return;
+  }
+  if (g.awaitingPerk) {
+    if (e.key === '1') pickPerk(0);
+    else if (e.key === '2') pickPerk(1);
+    else if (e.key === '3') pickPerk(2);
+    return;
+  }
+  if (e.key === 'Escape' && g.sellMode) {
+    g.sellMode = false;
+    return;
+  }
+  if (e.key === 'x' || e.key === 'X') {
+    if (g.endless) {
+      g.toggleSell();
+      view.selected = null;
+    }
     return;
   }
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
@@ -726,8 +880,30 @@ async function boot() {
   ]).catch(() => undefined);
   await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
   renderer.resize();
-  const shot = new URLSearchParams(location.search).get('shot');
-  if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9') {
+  const params = new URLSearchParams(location.search);
+  const shot = params.get('shot');
+  const scene = params.get('scene');
+  if (scene === 'endless-boss' || shot === 'endless-boss') {
+    view.game = makeEndlessBossShowcase();
+    view.screen = 'play';
+    view.hold = true;
+    view.paused = false;
+    renderer.setTheme('quarry');
+    handleEvents([
+      { type: 'swoop', row: 2, x: 6.1 },
+      { type: 'zap', row: 3, col: 4 },
+      { type: 'scorch', row: 0, col: 3 },
+      { type: 'scorch', row: 4, col: 6 },
+    ]);
+    for (const fx of view.effects) fx.t = Math.min(0.22, fx.dur * 0.18);
+    view.freezeFx = true;
+  } else if (scene === 'endless-perks' || shot === 'endless-perks') {
+    view.game = makeEndlessPerksShowcase();
+    view.screen = 'play';
+    view.hold = true;
+    view.paused = false;
+    renderer.setTheme('quarry');
+  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9') {
     const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
     view.game = makeShowcase(level);
     view.screen = 'play';
