@@ -1,11 +1,21 @@
 export const GAME_TITLE = 'Crit-terror';
 
-export type TowerKind = 'wall' | 'shooter' | 'trap' | 'bastion' | 'missiler' | 'sticky' | 'twin' | 'spike';
+export type TowerKind =
+  | 'wall'
+  | 'shooter'
+  | 'trap'
+  | 'bastion'
+  | 'missiler'
+  | 'sticky'
+  | 'twin'
+  | 'spike'
+  | 'lobber'
+  | 'smacker';
 /** Toolbar pieces. Merges are never buttons. */
-export type ToolKind = 'wall' | 'shooter' | 'trap';
+export type ToolKind = 'wall' | 'shooter' | 'lobber' | 'smacker' | 'trap';
 export type MergeKind = 'bastion' | 'missiler' | 'sticky' | 'twin' | 'spike';
-export type EnemyKind = 'blob' | 'beetle' | 'roller' | 'pogo' | 'crab' | 'wisp' | 'skitter' | 'moth';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6;
+export type EnemyKind = 'blob' | 'beetle' | 'roller' | 'pogo' | 'crab' | 'wisp' | 'skitter' | 'moth' | 'flyingAnt';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky';
 
 export const ROWS = 5;
@@ -37,6 +47,16 @@ export const SPIKE_DPS = 4;
 export const SHOOTER_COOLDOWN = 1.1;
 export const STUD_DAMAGE = 20;
 export const STUD_SPEED = 7;
+/** Lobber is slower than a Shooter, and the stud is a little heavier. */
+export const LOBBER_COOLDOWN = 1.5;
+export const LOB_DAMAGE = 23;
+export const LOB_SPEED = 4.2;
+/** Close-range punch. Shells take the heavy crack; flyers are out of reach. */
+export const SMACKER_COOLDOWN = 1.2;
+export const SMACK_SOFT = 28;
+export const SMACK_SHELL = 58;
+/** Tiles ahead of the Smacker's center that the fist can still reach. */
+export const SMACK_AHEAD = 1.2;
 /** Missiles are slower and easier to see than studs. */
 export const MISSILE_COOLDOWN = 1.28;
 export const MISSILE_SPEED = 4.6;
@@ -89,6 +109,10 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
    * Blocks flyers. Spikes poke whoever is chewing it (SPIKE_DPS). Missiles still crack shells.
    */
   spike: { label: 'Spike Wall', cost: 80, hp: 480, blurb: 'Stops flyers. Spikes poke' },
+  /** Standalone attack tower. No merge in this pass. */
+  lobber: { label: 'Lobber', cost: 50, hp: 120, blurb: 'Lobs studs at flyers and bugs' },
+  /** Standalone attack tower. No merge in this pass. */
+  smacker: { label: 'Smacker', cost: 50, hp: 240, blurb: 'Punches bugs up close. Cracks shells' },
 };
 
 /**
@@ -119,8 +143,12 @@ export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
   spike: ['SPIKES!', 'SNAG!'],
 };
 
-/** Level 1 toolbar. Higher levels pick their own set — still only the three base pieces. */
-export const TOOL_ORDER: ToolKind[] = ['wall', 'shooter', 'trap'];
+/** Toolbar on every level and in Endless. Merges stay off the buttons. */
+export const TOOL_ORDER: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'trap'];
+
+export function isToolKind(kind: TowerKind): kind is ToolKind {
+  return (TOOL_ORDER as readonly string[]).includes(kind);
+}
 
 export interface EnemyStats {
   label: string;
@@ -139,6 +167,11 @@ export interface EnemyStats {
   shell?: boolean;
   /** Flies over every tower except a Spike Wall. Glue does nothing. Shoot it, or snag it. */
   flying?: boolean;
+  /**
+   * Flat studs from a Shooter, Bastion, or Twin Shot pass underneath.
+   * A Lobber still hits. Missiles miss too — the flyer is above that lane of fire.
+   */
+  highFly?: boolean;
   blurb: string;
 }
 
@@ -180,12 +213,33 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     flying: true,
     blurb: 'Flies over plain walls. Spikes snag it. Missiles crack the shell.',
   },
+  flyingAnt: {
+    label: 'Flying Ant',
+    hp: 60,
+    speed: 1.0,
+    dps: 10,
+    reward: 11,
+    armor: 1,
+    flying: true,
+    highFly: true,
+    blurb: 'Flies high. Flat studs miss. Lobbers hit it. Spikes snag it.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
 export const BASE_CRITTERS: EnemyKind[] = ['blob', 'beetle', 'roller'];
 
-export const CRITTER_ORDER: EnemyKind[] = ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth'];
+export const CRITTER_ORDER: EnemyKind[] = [
+  'blob',
+  'beetle',
+  'roller',
+  'pogo',
+  'crab',
+  'wisp',
+  'skitter',
+  'moth',
+  'flyingAnt',
+];
 
 /**
  * Clearing a level reveals one critter for later levels (title gallery).
@@ -197,6 +251,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   3: 'wisp',
   4: 'skitter',
   5: 'moth',
+  6: 'flyingAnt',
 };
 
 export interface WaveDef {
@@ -208,6 +263,7 @@ export interface WaveDef {
   wisp?: number;
   skitter?: number;
   moth?: number;
+  flyingAnt?: number;
   gap: number;
 }
 
@@ -273,6 +329,15 @@ export const WAVES_L6: WaveDef[] = [
   { moth: 14, gap: 1.15 },
 ];
 
+/** Flying Ants mixed with shells and soft bugs, so Lobber and Smacker both matter. */
+export const WAVES_L7: WaveDef[] = [
+  { flyingAnt: 4, blob: 4, gap: 3.1 },
+  { flyingAnt: 5, beetle: 2, blob: 3, gap: 2.5 },
+  { flyingAnt: 6, beetle: 3, crab: 1, roller: 2, gap: 2.15 },
+  { flyingAnt: 7, beetle: 4, crab: 2, blob: 3, gap: 1.8 },
+  { flyingAnt: 8, beetle: 4, crab: 3, roller: 3, blob: 3, gap: 1.5 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -291,6 +356,7 @@ export function endlessWave(index: number): WaveDef {
     wisp: n >= 2 ? Math.min(6, 1 + Math.floor((n - 2) * 0.35)) : 0,
     skitter: n >= 5 ? Math.min(8, 1 + Math.floor((n - 5) * 0.45)) : 0,
     moth: n >= 4 ? Math.min(8, 1 + Math.floor((n - 4) * 0.4)) : 0,
+    flyingAnt: n >= 6 ? Math.min(8, 1 + Math.floor((n - 6) * 0.4)) : 0,
     gap: Math.max(1.05, 3.7 - n * 0.16),
   };
 }
@@ -353,7 +419,7 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     tagline: 'The classic lawn',
     intro: 'Pick a tower below, then tap the lawn to snap it down!',
     theme: 'lawn',
-    tools: ['wall', 'shooter', 'trap'],
+    tools: TOOL_ORDER,
     waves: WAVES,
     startBricks: START_BRICKS,
     rowStreak: 2,
@@ -367,7 +433,7 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     tagline: 'Same lawn, trickier bugs',
     intro: 'Beetles skip glue, rollers hop walls, blobs bounce back once!',
     theme: 'lawn',
-    tools: ['wall', 'shooter', 'trap'],
+    tools: TOOL_ORDER,
     waves: WAVES_L2,
     startBricks: START_BRICKS,
     rowStreak: 4,
@@ -388,7 +454,7 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     intro: 'Pogos spring, crabs chomp, and beetles ignore glue.',
     teach: 'Shooter on a Wall, or Wall on a Shooter, makes a Bastion. Pay only that piece.',
     theme: 'quarry',
-    tools: ['wall', 'shooter', 'trap'],
+    tools: TOOL_ORDER,
     waves: WAVES_L3,
     // Three merged Bastions (3 × 90). Same opener shape as the old three 70-brick Bastions.
     startBricks: 270,
@@ -410,7 +476,7 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     tagline: 'The sides disappear',
     intro: 'Fog hides the side lanes. Traps still slow what you cannot see.',
     theme: 'fog',
-    tools: ['wall', 'shooter', 'trap'],
+    tools: TOOL_ORDER,
     waves: WAVES_L4,
     startBricks: 180,
     rowStreak: 3,
@@ -431,7 +497,7 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     tagline: 'The far lawn goes dark',
     intro: 'Night hides the far lawn. Skitters zip out of the dark!',
     theme: 'night',
-    tools: ['wall', 'shooter', 'trap'],
+    tools: TOOL_ORDER,
     waves: WAVES_L5,
     startBricks: 160,
     rowStreak: 3,
@@ -453,7 +519,7 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     intro: 'Shell moths fly over plain walls.',
     teach: 'Wall on a Wall snags moths. Shooter on a Trap cracks shells.',
     theme: 'sky',
-    tools: ['wall', 'shooter', 'trap'],
+    tools: TOOL_ORDER,
     waves: WAVES_L6,
     // Three Missilers from scratch (3 × 80) is the idea; 200 forces a mix of shooters and one merge.
     startBricks: 200,
@@ -468,9 +534,32 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  7: {
+    id: 7,
+    name: 'Ant Airspace',
+    tagline: 'Ants fly high. Shells walk low.',
+    intro: 'Flying Ants zip over the lawn. Shell bugs still chew towers.',
+    teach: 'Stud Lobber hits Flying Ants. Stud Smacker smacks shell bugs.',
+    theme: 'lawn',
+    tools: TOOL_ORDER,
+    waves: WAVES_L7,
+    startBricks: 250,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 78, speed: 0.48 },
+      beetle: { hp: 168, speed: 0.3, armor: 0.52 },
+      crab: { hp: 160, speed: 0.3, dps: 42 },
+      roller: { hp: 70, speed: 1.45 },
+      flyingAnt: { hp: 60, speed: 1.0 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

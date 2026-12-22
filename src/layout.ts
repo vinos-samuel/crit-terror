@@ -46,12 +46,14 @@ function landscape(): Layout {
     cellW,
     cellH,
     tools: {
-      wall: r(160, 574, 278, 126),
-      shooter: r(470, 574, 302, 126),
-      trap: r(804, 574, 278, 126),
+      wall: r(16, 578, 196, 118),
+      shooter: r(224, 578, 196, 118),
+      lobber: r(432, 578, 196, 118),
+      smacker: r(640, 578, 196, 118),
+      trap: r(848, 578, 196, 118),
     },
-    startBtn: r(1104, 586, 164, 104),
-    hint: { x: 658, y: 553, w: 820 },
+    startBtn: r(1060, 586, 204, 104),
+    hint: { x: 640, y: 556, w: 900 },
   };
 }
 
@@ -86,9 +88,11 @@ function portrait(aspect: number): Layout {
     cellW,
     cellH,
     tools: {
-      wall: r(16, toolsY, 222, toolH),
-      shooter: r(249, toolsY, 222, toolH),
-      trap: r(482, toolsY, 222, toolH),
+      wall: r(10, toolsY, 132, toolH),
+      shooter: r(150, toolsY, 132, toolH),
+      lobber: r(290, toolsY, 132, toolH),
+      smacker: r(430, toolsY, 132, toolH),
+      trap: r(570, toolsY, 140, toolH),
     },
     startBtn: r(150, startY, 420, 104),
     hint: { x: 360, y: lawnY + lawnH + 36, w: 680 },

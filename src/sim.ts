@@ -10,6 +10,9 @@ import {
   HOP_DUR,
   INTERMISSION,
   LEVELS,
+  LOB_DAMAGE,
+  LOB_SPEED,
+  LOBBER_COOLDOWN,
   MISSILE_COOLDOWN,
   MISSILE_SHELL,
   MISSILE_SOFT,
@@ -21,10 +24,15 @@ import {
   REVIVE_SPEED,
   ROWS,
   SHOOTER_COOLDOWN,
+  SMACK_AHEAD,
+  SMACK_SHELL,
+  SMACK_SOFT,
+  SMACKER_COOLDOWN,
   START_LIVES,
   STUD_DAMAGE,
   STUD_SPEED,
   TOWERS,
+  isToolKind,
   TRICKLE_AMOUNT,
   TRICKLE_EVERY,
   WAVE_BONUS,
@@ -34,6 +42,7 @@ import {
   type LevelId,
   type MergeKind,
   type Theme,
+  type ToolKind,
   type TowerKind,
 } from './config';
 
@@ -82,10 +91,17 @@ export interface Stud {
   row: number;
   x: number;
   missile?: boolean;
+  /** Lobbed stud. Flies a high arc and can hit Flying Ants. */
+  lob?: boolean;
+  lobT?: number;
+  lobDur?: number;
+  lobFrom?: number;
+  lobTo?: number;
+  lobTarget?: number;
 }
 
 export type GameEvent =
-  | { type: 'hit'; row: number; x: number; armored: boolean; missile: boolean; shell: boolean }
+  | { type: 'hit'; row: number; x: number; armored: boolean; missile: boolean; shell: boolean; smash?: boolean }
   | { type: 'kill'; row: number; x: number; reward: number; kind: EnemyKind }
   | { type: 'leak'; row: number }
   | { type: 'place'; row: number; col: number; kind: TowerKind }
@@ -111,7 +127,7 @@ interface Spawn {
 // Wave 1 teaches the game: critters stick to the middle lanes so a starter stash covers them.
 const FIRST_WAVE_ROWS = [2, 1, 3, 2, 1, 3];
 
-const LIGHT: EnemyKind[] = ['blob', 'roller', 'pogo', 'wisp', 'skitter', 'moth'];
+const LIGHT: EnemyKind[] = ['blob', 'roller', 'pogo', 'wisp', 'skitter', 'moth', 'flyingAnt'];
 const HEAVY: EnemyKind[] = ['beetle', 'crab'];
 
 export class Game {
@@ -164,7 +180,7 @@ export class Game {
     return this.level.theme;
   }
 
-  get toolOrder() {
+  get toolOrder(): ToolKind[] {
     return this.level.tools;
   }
 
@@ -184,7 +200,7 @@ export class Game {
 
   canPlace(kind: TowerKind, row: number, col: number): PlaceCheck {
     if (this.phase === 'won' || this.phase === 'lost') return 'blocked';
-    if (kind !== 'wall' && kind !== 'shooter' && kind !== 'trap') return 'blocked';
+    if (!isToolKind(kind)) return 'blocked';
     if (!this.toolOrder.includes(kind)) return 'blocked';
     if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return 'blocked';
     const existing = this.grid[row][col];
@@ -385,15 +401,89 @@ export class Game {
   }
 
   private shoots(kind: TowerKind) {
-    return kind === 'shooter' || kind === 'bastion' || kind === 'missiler' || kind === 'twin';
+    return kind === 'shooter' || kind === 'bastion' || kind === 'missiler' || kind === 'twin' || kind === 'lobber';
+  }
+
+  private flies(e: Enemy) {
+    return !!this.statsFor(e.kind).flying;
+  }
+
+  private highFly(e: Enemy) {
+    return !!this.statsFor(e.kind).highFly;
+  }
+
+  /** Closest living critter in this lane ahead of the tower. */
+  private laneAhead(t: Tower) {
+    return this.enemies.filter((e) => e.row === t.row && e.hp > 0 && e.x > t.col + 0.3 && e.x < COLS - 0.05);
+  }
+
+  private lobTarget(t: Tower): Enemy | null {
+    const ahead = this.laneAhead(t);
+    const flyers = ahead.filter((e) => this.flies(e)).sort((a, b) => a.x - b.x);
+    if (flyers[0]) return flyers[0];
+    const ground = ahead.filter((e) => !this.flies(e)).sort((a, b) => a.x - b.x);
+    return ground[0] ?? null;
+  }
+
+  private smackTarget(t: Tower): Enemy | null {
+    const reach = t.col + 0.5 + SMACK_AHEAD;
+    const hits = this.enemies
+      .filter((e) => e.row === t.row && e.hp > 0 && !this.flies(e) && e.x >= t.col - 0.05 && e.x <= reach)
+      .sort((a, b) => a.x - b.x);
+    return hits[0] ?? null;
+  }
+
+  private hurt(target: Enemy, damage: number, armored: boolean, missile: boolean, shell: boolean, smash = false) {
+    const stats = this.statsFor(target.kind);
+    target.hp -= damage;
+    target.hitT = 0.18;
+    this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash });
+    if (target.hp <= 0 && !this.tryRevive(target)) {
+      this.bricks += stats.reward;
+      this.events.push({ type: 'kill', row: target.row, x: target.x, reward: stats.reward, kind: target.kind });
+    }
   }
 
   private updateTowers(dt: number) {
     for (const t of this.towers()) {
+      if (t.kind === 'smacker') {
+        t.cooldown -= dt;
+        if (t.cooldown > 0) continue;
+        const target = this.smackTarget(t);
+        if (!target) continue;
+        const stats = this.statsFor(target.kind);
+        const shell = !!stats.shell;
+        const damage = shell ? SMACK_SHELL : SMACK_SOFT;
+        this.hurt(target, damage, false, false, shell, true);
+        t.cooldown = SMACKER_COOLDOWN;
+        t.recoil = 1;
+        continue;
+      }
       if (!this.shoots(t.kind)) continue;
       t.cooldown -= dt;
       if (t.cooldown > 0) continue;
-      const target = this.enemies.some((e) => e.row === t.row && e.x > t.col + 0.3 && e.x < COLS - 0.05);
+      if (t.kind === 'lobber') {
+        const target = this.lobTarget(t);
+        if (!target) continue;
+        const from = t.col + 0.7;
+        const to = target.x;
+        const dist = Math.max(0.6, to - from);
+        this.studs.push({
+          id: this.nextId++,
+          row: t.row,
+          x: from,
+          lob: true,
+          lobT: 0,
+          lobDur: dist / LOB_SPEED,
+          lobFrom: from,
+          lobTo: to,
+          lobTarget: target.id,
+        });
+        t.cooldown = LOBBER_COOLDOWN;
+        t.recoil = 1;
+        continue;
+      }
+      const target = this.laneAhead(t).length > 0;
       if (target) {
         const missile = t.kind === 'missiler';
         const shots = t.kind === 'twin' ? 2 : 1;
@@ -429,10 +519,39 @@ export class Game {
   private updateStuds(dt: number) {
     const keep: Stud[] = [];
     for (const s of this.studs) {
+      if (s.lob) {
+        const dur = s.lobDur ?? 0.4;
+        s.lobT = (s.lobT ?? 0) + dt / dur;
+        const from = s.lobFrom ?? s.x;
+        const to = s.lobTo ?? s.x;
+        const p = Math.min(1, s.lobT);
+        s.x = from + (to - from) * p;
+        if (p < 1) {
+          keep.push(s);
+          continue;
+        }
+        let target: Enemy | null = null;
+        if (s.lobTarget) target = this.enemies.find((e) => e.id === s.lobTarget && e.hp > 0 && e.row === s.row) ?? null;
+        if (!target) {
+          for (const e of this.enemies) {
+            if (e.row !== s.row || e.hp <= 0) continue;
+            if (Math.abs(e.x - s.x) < 0.42 && (!target || e.x < target.x)) target = e;
+          }
+        }
+        if (target) {
+          const stats = this.statsFor(target.kind);
+          const armor = this.armorOf(target);
+          const shell = !!stats.shell;
+          this.hurt(target, LOB_DAMAGE * armor, armor < 1, false, shell);
+        }
+        continue;
+      }
       s.x += (s.missile ? MISSILE_SPEED : STUD_SPEED) * dt;
       let target: Enemy | null = null;
       for (const e of this.enemies) {
         if (e.row !== s.row || e.hp <= 0) continue;
+        // Flat studs and missiles pass under a high flyer. Lobbed studs are handled above.
+        if (this.highFly(e)) continue;
         if (Math.abs(e.x - s.x) < 0.32 && (!target || e.x < target.x)) target = e;
       }
       if (target) {
@@ -440,23 +559,13 @@ export class Game {
         const armor = this.armorOf(target);
         const shell = !!stats.shell;
         const damage = s.missile ? (shell ? MISSILE_SHELL : MISSILE_SOFT * armor) : STUD_DAMAGE * armor;
-        target.hp -= damage;
-        target.hitT = 0.18;
-        this.events.push({ type: 'hit', row: s.row, x: target.x, armored: !s.missile && armor < 1, missile: !!s.missile, shell });
-        if (target.hp <= 0 && !this.tryRevive(target)) {
-          this.bricks += stats.reward;
-          this.events.push({ type: 'kill', row: target.row, x: target.x, reward: stats.reward, kind: target.kind });
-        }
+        this.hurt(target, damage, !s.missile && armor < 1, !!s.missile, shell);
         continue;
       }
       if (s.x < COLS + 0.2) keep.push(s);
     }
     this.studs = keep;
     this.enemies = this.enemies.filter((e) => e.hp > 0);
-  }
-
-  private flies(e: Enemy) {
-    return !!this.statsFor(e.kind).flying;
   }
 
   private blockerFor(e: Enemy): Tower | null {
@@ -613,7 +722,7 @@ function shuffle<T>(arr: T[], rng: () => number) {
  * A still scene for screenshots: towers down, powers mid-animation, sim not required to be running.
  * Bricks are topped up so the tableau can place a full lane of towers.
  */
-export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6): Game {
+export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7): Game {
   const g = new Game(() => 0.5, levelId);
   g.bricks = 4000;
   if (levelId === 2) {
@@ -678,7 +787,7 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6): Game {
     g.insertEnemy('blob', 0, 6.2, { age: 1.2 });
     g.insertEnemy('beetle', 4, 7.4, { age: 0.9 });
     g.studs.push({ id: 9005, row: 2, x: 3.1 });
-  } else {
+  } else if (levelId === 6) {
     for (const row of [1, 2, 3]) {
       g.place('trap', row, 2);
       g.place('shooter', row, 2);
@@ -694,11 +803,39 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6): Game {
     g.insertEnemy('moth', 0, 8.1, { age: 0.4 });
     g.studs.push({ id: 9006, row: 2, x: 4.2, missile: true });
     g.studs.push({ id: 9007, row: 1, x: 3.4, missile: true });
+  } else {
+    g.place('lobber', 2, 1);
+    g.place('smacker', 1, 2);
+    g.place('shooter', 3, 1);
+    g.place('lobber', 0, 1);
+    g.place('smacker', 4, 2);
+    g.place('wall', 3, 4);
+    const lob = g.grid[2][1];
+    if (lob) lob.recoil = 0.85;
+    const punch = g.grid[1][2];
+    if (punch) punch.recoil = 0.9;
+    g.insertEnemy('flyingAnt', 2, 5.4, { age: 1.1 });
+    g.insertEnemy('flyingAnt', 0, 6.8, { age: 0.6 });
+    g.insertEnemy('beetle', 1, 3.35, { age: 1.4, hp: 90 });
+    g.insertEnemy('crab', 4, 3.4, { age: 1.2, eating: true, hp: 80 });
+    g.insertEnemy('blob', 3, 6.2, { age: 0.9 });
+    g.studs.push({
+      id: 9008,
+      row: 2,
+      x: 3.4,
+      lob: true,
+      lobT: 0.5,
+      lobDur: 1,
+      lobFrom: 1.7,
+      lobTo: 5.4,
+      lobTarget: g.enemies.find((e) => e.kind === 'flyingAnt' && e.row === 2)?.id,
+    });
+    g.studs.push({ id: 9009, row: 3, x: 3.6 });
   }
   for (const t of g.towers()) t.placedT = 8;
-  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : 110;
+  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : 110;
   g.lives = 2;
-  g.waveIndex = levelId === 2 ? 2 : 3;
+  g.waveIndex = levelId === 2 ? 2 : levelId === 7 ? 1 : 3;
   g.phase = 'wave';
   g.events = [];
   return g;
