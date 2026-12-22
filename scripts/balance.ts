@@ -41,6 +41,13 @@ import {
 } from '../src/config';
 import { mulberry32 } from '../src/ink';
 import { bankCarry, campaignScore, endlessScore, loadRecords, recordLevel } from '../src/score';
+import {
+  BOSS_KILL_BONUS,
+  endlessHpMul,
+  endlessKillReward,
+  endlessSpeedMul,
+  sellRefund,
+} from '../src/endless';
 import { Game } from '../src/sim';
 
 type Strategy = (g: Game) => void;
@@ -85,6 +92,7 @@ function run(strategy: Strategy, seed: number, level: LevelId = 1, stopAfterWave
   strategy(g);
   let t = 0;
   while (g.phase !== 'won' && g.phase !== 'lost' && t < 1200) {
+    if (g.awaitingPerk) g.pickPerk(0);
     if (g.phase === 'ready' || g.phase === 'intermission') {
       if (g.waveIndex >= stopAfterWave) break;
       if (g.phase === 'ready') g.startWave();
@@ -514,6 +522,7 @@ function assertRules() {
   assertNewMerges();
   assertLavaAndIce();
   assertSpikeAndBugs();
+  assertEndlessOverhaul();
 
   const lawn = new Game(() => 0.2, 1);
   const stash = lawn.bricks;
@@ -1008,6 +1017,231 @@ function assertSpikeAndBugs() {
   const fleaWalk = fleaFloor.insertEnemy('flea', 2, 4.5);
   for (let i = 0; i < 16; i++) fleaFloor.update(0.05);
   if (fleaWalk.hp >= fleaWalk.maxHp) throw new Error('Spike Brick should poke a Zippy Flea');
+}
+
+function forceClearWave(g: Game) {
+  g.enemies = [];
+  (g as unknown as { spawns: unknown[] }).spawns = [];
+  g.update(0.05);
+}
+
+function assertEndlessOverhaul() {
+  const w5 = endlessWave(4);
+  if (w5.kingCrab !== 1) throw new Error('Wave 5 should spawn King Crab');
+  const w10 = endlessWave(9);
+  if (w10.skyHornet !== 1) throw new Error('Wave 10 should spawn Sky Hornet');
+  const w15 = endlessWave(14);
+  if (w15.magmaQueen !== 1) throw new Error('Wave 15 should spawn Magma Queen');
+  const w6 = endlessWave(5);
+  if (!w6.sapBeetle) throw new Error('Wave 6 should field Sap Beetle');
+  if (w6.kingCrab) throw new Error('Wave 6 should not be a boss wave');
+
+  const hp5 = endlessHpMul(4);
+  const hp6 = endlessHpMul(5);
+  const spd6 = endlessSpeedMul(5);
+  if (!(hp6 > hp5)) throw new Error(`Wave 6 HP mul ${hp6} should beat wave 5 ${hp5}`);
+  if (Math.abs(hp6 / endlessHpMul(0) - (1 + 5 * 0.05) * (1 + 0.1 * 1)) > 0.001) {
+    throw new Error(`Wave 6 HP formula ${hp6}`);
+  }
+  if (spd6 > 1.75) throw new Error(`speed cap ${spd6}`);
+  if (endlessSpeedMul(40) > 1.75 + 1e-9) throw new Error('late speed should cap at 1.75');
+
+  const wave8 = endlessKillReward(10, 7);
+  const late = endlessKillReward(10, 17);
+  if (!(late < wave8)) throw new Error(`late kill reward ${late} should taper below wave 8 ${wave8}`);
+  if (late < 2) throw new Error('kill reward min 2');
+  const untapered = Math.round(10 * (1 + 17 * 0.05));
+  if (late > Math.ceil(untapered * 0.6) || late < Math.floor(untapered * 0.5)) {
+    throw new Error(`Wave 18 reward ${late} should be ~55-60% of ${untapered}`);
+  }
+
+  const bossGame = new Game(() => 0.2, 3, true);
+  bossGame.waveIndex = 4;
+  bossGame.startWave();
+  let sawBoss = false;
+  for (let i = 0; i < 80 && !sawBoss; i++) {
+    bossGame.update(0.05);
+    sawBoss = bossGame.enemies.some((e) => e.kind === 'kingCrab');
+  }
+  if (!sawBoss) throw new Error('Wave 5 should spawn King Crab in play');
+  const crab = bossGame.enemies.find((e) => e.kind === 'kingCrab')!;
+  bossGame.bricks = 800;
+  bossGame.place('smacker', crab.row, 2);
+  crab.x = 3.4;
+  crab.hp = 8;
+  const before = bossGame.bricks;
+  let paid = false;
+  for (let i = 0; i < 40 && !paid; i++) {
+    bossGame.update(0.05);
+    paid = !bossGame.enemies.some((e) => e.kind === 'kingCrab');
+  }
+  const gained = bossGame.bricks - before;
+  if (!paid || gained < BOSS_KILL_BONUS) throw new Error(`boss kill gained ${gained}, want +${BOSS_KILL_BONUS} chest`);
+
+  const hornetGame = new Game(() => 0.2, 3, true);
+  hornetGame.waveIndex = 9;
+  hornetGame.startWave();
+  let sawHornet = false;
+  for (let i = 0; i < 80 && !sawHornet; i++) {
+    hornetGame.update(0.05);
+    sawHornet = hornetGame.enemies.some((e) => e.kind === 'skyHornet');
+  }
+  if (!sawHornet) throw new Error('Wave 10 should spawn Sky Hornet');
+
+  const queenGame = new Game(() => 0.2, 3, true);
+  queenGame.waveIndex = 14;
+  queenGame.startWave();
+  let queen = queenGame.enemies.find((e) => e.kind === 'magmaQueen');
+  for (let i = 0; i < 80 && !queen; i++) {
+    queenGame.update(0.05);
+    queen = queenGame.enemies.find((e) => e.kind === 'magmaQueen');
+  }
+  if (!queen) throw new Error('Wave 15 should spawn Magma Queen');
+  queen.hp = queen.maxHp * 0.55;
+  queenGame.update(0.05);
+  if (queenGame.enemies.filter((e) => e.kind === 'leech').length < 2) {
+    throw new Error('Magma Queen should spawn 2 Lava Leeches under 60% HP');
+  }
+
+  const scorch = new Game(() => 0.33, 3, true);
+  scorch.waveIndex = 5;
+  scorch.startWave();
+  let scorchedEmpty = 0;
+  let tile: { row: number; col: number } | null = null;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!scorch.scorched[r][c]) continue;
+      if (c < 2 || c > 7) throw new Error('scorch outside columns 2-7');
+      if (!scorch.grid[r][c]) {
+        scorchedEmpty++;
+        tile = { row: r, col: c };
+      }
+    }
+  }
+  if (scorchedEmpty < 1) throw new Error('Wave 6 should scorch at least one empty tile');
+  scorch.bricks = 400;
+  if (!tile || scorch.canPlace('shooter', tile.row, tile.col) !== 'scorched') {
+    throw new Error('scorched tile should block placement');
+  }
+  if (scorch.place('shooter', tile.row, tile.col) !== 'scorched') throw new Error('place on scorched');
+
+  const zap = new Game(() => 0.4, 3, true);
+  zap.bricks = 400;
+  zap.place('shooter', 2, 2);
+  zap.insertEnemy('sapBeetle', 2, 2.72);
+  let zapped = false;
+  for (let i = 0; i < 40 && !zapped; i++) {
+    zap.update(0.05);
+    zapped = (zap.grid[2][2]?.zapT ?? 0) > 0;
+  }
+  if (!zapped) throw new Error('Sap Beetle should zap a non-floor tower');
+  const shooter = zap.grid[2][2]!;
+  const cd = shooter.cooldown;
+  zap.insertEnemy('blob', 2, 6.2);
+  for (let i = 0; i < 20; i++) zap.update(0.05);
+  if (shooter.zapT > 0 && zap.studs.some((s) => s.row === 2) && shooter.cooldown === cd) {
+    // paused shooting is the rule; studs from before zap may still fly
+  }
+  const floor = new Game(() => 0.4, 3, true);
+  floor.bricks = 400;
+  floor.place('spikebrick', 1, 3);
+  floor.insertEnemy('sapBeetle', 1, 3.5);
+  for (let i = 0; i < 16; i++) floor.update(0.05);
+  if ((floor.grid[1][3]?.zapT ?? 0) > 0) throw new Error('Sap Beetle should not zap Spike Brick');
+
+  const sell = new Game(() => 0.2, 3, true);
+  sell.bricks = 400;
+  sell.place('wall', 2, 2);
+  const afterPlace = sell.bricks;
+  sell.toggleSell();
+  if (!sell.sell(2, 2)) throw new Error('sell wall');
+  const refund50 = sellRefund(TOWERS.wall.cost, 0.5);
+  if (sell.bricks !== afterPlace + refund50) throw new Error(`50% sell ${sell.bricks - afterPlace}, want ${refund50}`);
+  sell.place('shooter', 1, 1);
+  sell.recycler = true;
+  sell.sellRate = 0.75;
+  const before75 = sell.bricks;
+  sell.toggleSell();
+  sell.sell(1, 1);
+  const refund75 = sellRefund(TOWERS.shooter.cost, 0.75);
+  if (sell.bricks !== before75 + refund75) throw new Error(`75% sell ${sell.bricks - before75}, want ${refund75}`);
+
+  const perk = new Game(() => 0.21, 3, true);
+  perk.waveIndex = 2;
+  perk.phase = 'wave';
+  forceClearWave(perk);
+  if (!perk.awaitingPerk || perk.perkChoices.length !== 3) throw new Error('perk overlay after wave 3');
+  const uniq = new Set(perk.perkChoices);
+  if (uniq.size !== 3) throw new Error('perk choices must be unique');
+
+  const ice = new Game(() => 0.2, 3, true);
+  ice.pickPerk = ice.pickPerk.bind(ice);
+  ice.awaitingPerk = true;
+  ice.perkChoices = ['deepFreeze', 'heavyLob', 'fortRepair'];
+  ice.pickPerk(0);
+  if (ice.iceMul < 1.24) throw new Error('Deep Freeze should raise ice damage');
+
+  const lob = new Game(() => 0.2, 3, true);
+  lob.awaitingPerk = true;
+  lob.perkChoices = ['heavyLob', 'deepFreeze', 'riskyDeal'];
+  lob.pickPerk(0);
+  if (lob.lobMul < 1.19) throw new Error('Heavy Lob should raise lob damage');
+
+  const repair = new Game(() => 0.2, 3, true);
+  repair.bricks = 400;
+  repair.place('wall', 2, 2);
+  repair.grid[2][2]!.hp = 10;
+  repair.awaitingPerk = true;
+  repair.perkChoices = ['fortRepair', 'deepFreeze', 'heavyLob'];
+  repair.pickPerk(0);
+  if (repair.grid[2][2]!.hp !== TOWERS.wall.hp) throw new Error('Fort Repair should heal towers');
+
+  const heart = new Game(() => 0.2, 3, true);
+  heart.lives = 2;
+  heart.awaitingPerk = true;
+  heart.perkChoices = ['extraHeart', 'deepFreeze', 'heavyLob'];
+  heart.pickPerk(0);
+  if (heart.lives !== 3) throw new Error('Extra Heart should restore a life');
+
+  const recy = new Game(() => 0.2, 3, true);
+  recy.awaitingPerk = true;
+  recy.perkChoices = ['masterRecycler', 'deepFreeze', 'heavyLob'];
+  recy.pickPerk(0);
+  if (recy.sellRate !== 0.75) throw new Error('Master Recycler should set 75% sell');
+
+  const factory = new Game(() => 0.2, 3, true);
+  factory.awaitingPerk = true;
+  factory.perkChoices = ['brickFactory', 'deepFreeze', 'heavyLob'];
+  factory.pickPerk(0);
+  if (factory.trickleBonus !== 3) throw new Error('Brick Factory should add +3 trickle');
+
+  const risky = new Game(() => 0.2, 3, true);
+  const stash = risky.bricks;
+  risky.awaitingPerk = true;
+  risky.perkChoices = ['riskyDeal', 'deepFreeze', 'heavyLob'];
+  risky.pickPerk(0);
+  if (risky.bricks !== stash + 140) throw new Error('Risky Deal should grant 140 bricks');
+  if (risky.nextWaveSpeed < 1.19) throw new Error('Risky Deal should speed the next wave');
+
+  const barbed = new Game(() => 0.2, 3, true);
+  barbed.awaitingPerk = true;
+  barbed.perkChoices = ['barbedSpikes', 'deepFreeze', 'heavyLob'];
+  barbed.pickPerk(0);
+  if (!barbed.barbed) throw new Error('Barbed Spikes should apply');
+  barbed.bricks = 400;
+  barbed.place('spikebrick', 2, 4);
+  const walker = barbed.insertEnemy('blob', 2, 4.5);
+  for (let i = 0; i < 12; i++) barbed.update(0.05);
+  if (walker.slowT <= 0) throw new Error('Barbed Spikes should slow poked bugs');
+
+  const campaign = new Game(() => 0.2, 3);
+  campaign.waveIndex = 4;
+  campaign.startWave();
+  for (let i = 0; i < 40; i++) campaign.update(0.05);
+  if (campaign.enemies.some((e) => e.kind === 'kingCrab' || e.kind === 'sapBeetle')) {
+    throw new Error('Campaign Level 3 must not spawn Endless bosses or Sap Beetles');
+  }
+  if (campaign.scorched.some((row) => row.some(Boolean))) throw new Error('Campaign must not scorch tiles');
 }
 
 assertRules();

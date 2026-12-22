@@ -141,7 +141,15 @@ export type SpriteName =
   | 'heartEmpty'
   | 'flag'
   | 'stud'
-  | 'iceStud';
+  | 'iceStud'
+  | 'kingCrabWalk'
+  | 'kingCrabChomp'
+  | 'skyHornetA'
+  | 'skyHornetB'
+  | 'magmaQueenA'
+  | 'magmaQueenB'
+  | 'sapBeetleA'
+  | 'sapBeetleB';
 
 export const BOIL_FRAMES = 3;
 
@@ -1508,6 +1516,164 @@ const drawBurrStud: Drawer = (ctx, rng) => {
   eye(ctx, rng, 56, 50, 3.4, 0.2, 0, 0.5);
 };
 
+function drawKingCrab(chomp: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 94, 44);
+    const claw = (side: number) => {
+      const open = chomp ? 16 : 5;
+      const cx = 50 + side * 36;
+      const cy = 60;
+      const shell: Pt[] = [
+        { x: cx, y: cy - 8 },
+        { x: cx + side * 18, y: cy - 20 - open * 0.3 },
+        { x: cx + side * 32, y: cy - 10 - open },
+        { x: cx + side * 26, y: cy + 4 },
+        { x: cx + side * 34, y: cy + 12 + open },
+        { x: cx + side * 16, y: cy + 18 },
+        { x: cx + side * 4, y: cy + 8 },
+      ];
+      shape(ctx, shell, rng, { fill: PAL.crimson, lw: 3.2, sketch: false, step: 7 });
+    };
+    claw(-1);
+    claw(1);
+    for (const lx of [26, 40, 58, 74]) {
+      const swing = chomp ? 0 : lx % 20 === 0 ? 5 : -4;
+      line(ctx, [{ x: lx, y: 74 }, { x: lx + swing, y: 88 }, { x: lx + swing - 4, y: 94 }], rng, 3.4);
+    }
+    shape(ctx, ellipsePts(50, 60, 36, 26, 24), rng, { fill: PAL.crimson, lw: 3.6 });
+    hatch(ctx, ellipsePts(50, 68, 30, 14, 16), rng, PAL.crabDark, 5, 1.2, 0.42);
+    line(ctx, [{ x: 28, y: 52 }, { x: 40, y: 70 }, { x: 52, y: 50 }, { x: 66, y: 72 }], rng, 2.4, PAL.lavaHi, 0.45);
+    shape(ctx, ellipsePts(40, 48, 16, 8, 12), rng, { fill: PAL.crabHi, stroke: 'none' });
+    const crown: Pt[] = [
+      { x: 36, y: 34 },
+      { x: 40, y: 18 },
+      { x: 46, y: 30 },
+      { x: 50, y: 12 },
+      { x: 54, y: 30 },
+      { x: 60, y: 18 },
+      { x: 64, y: 34 },
+    ];
+    shape(ctx, crown, rng, { fill: PAL.yellow, lw: 2.4, sketch: false, step: 5 });
+    shape(ctx, ellipsePts(50, 16, 3.2, 3.2, 8), rng, { fill: PAL.iceTop, lw: 1.4, sketch: false });
+    const stalk = (x: number) => {
+      line(ctx, [{ x, y: 44 }, { x: x - 2, y: 32 }], rng, 3);
+      eye(ctx, rng, x - 3, 28, 5.6, -0.6, 0, 0.55);
+    };
+    stalk(38);
+    stalk(64);
+    if (chomp) {
+      shape(
+        ctx,
+        [
+          { x: 38, y: 66 },
+          { x: 62, y: 66 },
+          { x: 56, y: 78 },
+          { x: 44, y: 78 },
+        ],
+        rng,
+        { fill: PAL.mouth, lw: 2.2, sketch: false, step: 5 },
+      );
+    } else {
+      line(ctx, [{ x: 38, y: 68 }, { x: 62, y: 68 }], rng, 2.6);
+    }
+  };
+}
+
+function drawSkyHornet(up: boolean): Drawer {
+  return (ctx, rng) => {
+    const wingY = up ? 10 : 34;
+    const wing = (side: number) => {
+      shape(
+        ctx,
+        [
+          { x: 50, y: 48 },
+          { x: 50 + side * 16, y: wingY },
+          { x: 50 + side * 46, y: wingY + 10 },
+          { x: 50 + side * 30, y: 62 },
+        ],
+        rng,
+        { fill: '#f4fbff', lw: 2.4, sketch: false, step: 6 },
+      );
+    };
+    wing(-1);
+    wing(1);
+    shape(ctx, ellipsePts(56, 58, 32, 22, 20), rng, { fill: PAL.bee, lw: 3.4 });
+    line(ctx, [{ x: 34, y: 48 }, { x: 78, y: 48 }], rng, 6, PAL.beeDark, 0.2);
+    line(ctx, [{ x: 32, y: 62 }, { x: 80, y: 62 }], rng, 6, PAL.beeDark, 0.2);
+    shape(ctx, ellipsePts(28, 56, 16, 14, 14), rng, { fill: PAL.beeHi, lw: 3 });
+    eye(ctx, rng, 24, 54, 5.2, -0.5, 0, 0.55);
+    eye(ctx, rng, 36, 53, 4.6, -0.4, 0, 0.5);
+    line(ctx, [{ x: 22, y: 44 }, { x: 12, y: 22 }], rng, 2.4);
+    line(ctx, [{ x: 34, y: 42 }, { x: 42, y: 20 }], rng, 2.4);
+    shape(ctx, ellipsePts(12, 20, 3.4, 3.4, 6), rng, { fill: PAL.crimson, lw: 1.4, sketch: false });
+    shape(ctx, ellipsePts(42, 18, 3.4, 3.4, 6), rng, { fill: PAL.crimson, lw: 1.4, sketch: false });
+    const horn: Pt[] = [
+      { x: 70, y: 40 },
+      { x: 92, y: 28 },
+      { x: 78, y: 50 },
+    ];
+    shape(ctx, horn, rng, { fill: PAL.orange, lw: 2.2, sketch: false });
+    line(ctx, [{ x: 84, y: 58 }, { x: 96, y: 64 }], rng, 2.6, PAL.beeDark);
+  };
+}
+
+function drawMagmaQueen(step: number): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 52, 92, 42);
+    const legs = [30, 48, 66];
+    legs.forEach((lx, i) => {
+      const swing = (i % 2 === step ? 1 : -1) * 5;
+      line(ctx, [{ x: lx, y: 70 }, { x: lx - 3 + swing, y: 82 }, { x: lx - 8 + swing, y: 90 }], rng, 3.4, INK);
+    });
+    shape(ctx, ellipsePts(58, 56, 38, 24, 24), rng, { fill: PAL.crust, lw: 3.6 });
+    hatch(ctx, ellipsePts(64, 64, 24, 13, 14), rng, PAL.crustDark, 4.5, 1.1, 0.35);
+    line(ctx, [{ x: 30, y: 48 }, { x: 50, y: 44 }, { x: 74, y: 52 }, { x: 88, y: 46 }], rng, 3.4, PAL.lava, 0.4);
+    line(ctx, [{ x: 34, y: 62 }, { x: 56, y: 68 }, { x: 80, y: 60 }], rng, 3, PAL.lavaHi, 0.4);
+    const crown: Pt[] = [
+      { x: 40, y: 34 },
+      { x: 44, y: 16 },
+      { x: 52, y: 30 },
+      { x: 58, y: 10 },
+      { x: 64, y: 30 },
+      { x: 72, y: 16 },
+      { x: 76, y: 34 },
+    ];
+    shape(ctx, crown, rng, { fill: PAL.lavaHi, lw: 2.4, sketch: false, step: 5 });
+    const head = ellipsePts(22, 60, 16, 14, 16);
+    shape(ctx, head, rng, { fill: PAL.crustHi, lw: 3.2 });
+    eye(ctx, rng, 18, 57, 5.4, -0.6, 0.15, 0.55);
+    eye(ctx, rng, 28, 56, 4.6, -0.4, 0.1, 0.5);
+    line(ctx, [{ x: 12, y: 68 }, { x: 4, y: 76 }], rng, 2.6, PAL.lava);
+    shape(ctx, ellipsePts(82, 38, 5, 7, 8), rng, { fill: PAL.lava, lw: 1.6, sketch: false });
+  };
+}
+
+function drawSapBeetle(step: number): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 92, 34);
+    for (const [lx, side] of [
+      [32, -1],
+      [46, -1],
+      [58, 1],
+      [72, 1],
+    ] as const) {
+      const swing = step === 0 ? side * 3 : -side * 3;
+      line(ctx, [{ x: lx, y: 66 }, { x: lx + swing, y: 80 }, { x: lx + swing - 3, y: 88 }], rng, 2.8, INK);
+    }
+    shape(ctx, ellipsePts(52, 56, 30, 22, 20), rng, { fill: PAL.purple, lw: 3.4 });
+    hatch(ctx, ellipsePts(58, 62, 18, 12, 12), rng, PAL.purpleDark, 4, 1, 0.35);
+    shape(ctx, ellipsePts(50, 48, 20, 10, 12), rng, { fill: PAL.purpleHi, stroke: 'none' });
+    line(ctx, [{ x: 36, y: 50 }, { x: 68, y: 52 }], rng, 2.2, PAL.iceTop, 0.5);
+    shape(ctx, ellipsePts(28, 56, 12, 11, 12), rng, { fill: PAL.purpleDark, lw: 3 });
+    eye(ctx, rng, 24, 54, 4.4, -0.5, 0, 0.55);
+    eye(ctx, rng, 34, 53, 3.8, -0.4, 0, 0.5);
+    line(ctx, [{ x: 22, y: 46 }, { x: 14, y: 30 }], rng, 2.2, PAL.ice);
+    line(ctx, [{ x: 32, y: 44 }, { x: 38, y: 28 }], rng, 2.2, PAL.ice);
+    shape(ctx, ellipsePts(14, 28, 3, 3, 6), rng, { fill: PAL.iceTop, lw: 1.3, sketch: false });
+    shape(ctx, ellipsePts(38, 26, 3, 3, 6), rng, { fill: PAL.iceTop, lw: 1.3, sketch: false });
+  };
+}
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -1586,4 +1752,12 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   flag: drawFlag,
   stud: drawStud,
   iceStud: drawIceStud,
+  kingCrabWalk: drawKingCrab(false),
+  kingCrabChomp: drawKingCrab(true),
+  skyHornetA: drawSkyHornet(true),
+  skyHornetB: drawSkyHornet(false),
+  magmaQueenA: drawMagmaQueen(0),
+  magmaQueenB: drawMagmaQueen(1),
+  sapBeetleA: drawSapBeetle(0),
+  sapBeetleB: drawSapBeetle(1),
 };

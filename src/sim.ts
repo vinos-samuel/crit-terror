@@ -85,6 +85,29 @@ import {
   type ToolKind,
   type TowerKind,
 } from './config';
+import {
+  BARBED_SLOW,
+  BARBED_SLOW_DUR,
+  BOSS_KILL_BONUS,
+  BRICK_FACTORY_BONUS,
+  ICE_PERK_MUL,
+  LOB_PERK_MUL,
+  MAX_HEARTS,
+  RISKY_BRICKS,
+  RISKY_SPEED,
+  SAP_ZAP_DUR,
+  SELL_RATE,
+  SELL_RATE_RECYCLER,
+  drawPerks,
+  endlessDpsMul,
+  endlessHpMul,
+  endlessKillReward,
+  endlessSpeedMul,
+  isBossKind,
+  perkWaveDue,
+  sellRefund,
+  type PerkId,
+} from './endless';
 
 export interface Tower {
   id: number;
@@ -101,6 +124,8 @@ export interface Tower {
   punchCd: number;
   /** Seconds left on a Stink Bug puff. Floor traps ignore this. */
   stinkT: number;
+  /** Seconds left on a Sap Beetle zap. Floor traps ignore this. */
+  zapT: number;
 }
 
 export interface Enemy {
@@ -138,6 +163,15 @@ export interface Enemy {
   buzzT: number;
   /** True after the first floor-spike poke on the current plate. */
   spiked: boolean;
+  /** Magma Queen spawn flags. */
+  spawned60: boolean;
+  spawned30: boolean;
+  /** Seconds left in a Sky Hornet dive burst. */
+  swoopT: number;
+  /** Seconds until the next Sky Hornet swoop. */
+  swoopCd: number;
+  /** True after a Sap Beetle zapped the tower it is chewing. */
+  zapped: boolean;
 }
 
 export interface Stud {
@@ -185,10 +219,18 @@ export type GameEvent =
   | { type: 'stab'; row: number; x: number }
   | { type: 'poke'; row: number; x: number }
   | { type: 'buzz'; row: number; x: number }
-  | { type: 'puff'; row: number; x: number };
+  | { type: 'puff'; row: number; x: number }
+  | { type: 'crush'; row: number; col: number }
+  | { type: 'swoop'; row: number; x: number }
+  | { type: 'spawn'; row: number; x: number }
+  | { type: 'zap'; row: number; col: number }
+  | { type: 'scorch'; row: number; col: number }
+  | { type: 'bossDown'; reward: number }
+  | { type: 'sell'; row: number; col: number; refund: number }
+  | { type: 'perk'; id: PerkId };
 
 export type Phase = 'ready' | 'wave' | 'intermission' | 'won' | 'lost';
-export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked';
+export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked' | 'scorched';
 
 interface Spawn {
   t: number;
@@ -199,8 +241,9 @@ interface Spawn {
 // Wave 1 teaches the game: critters stick to the middle lanes so a starter stash covers them.
 const FIRST_WAVE_ROWS = [2, 1, 3, 2, 1, 3];
 
-const LIGHT: EnemyKind[] = ['blob', 'roller', 'pogo', 'wisp', 'skitter', 'moth', 'flyingAnt', 'bumble', 'flea'];
+const LIGHT: EnemyKind[] = ['blob', 'roller', 'pogo', 'wisp', 'skitter', 'moth', 'flyingAnt', 'bumble', 'flea', 'sapBeetle'];
 const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink'];
+const BOSSES: EnemyKind[] = ['kingCrab', 'skyHornet', 'magmaQueen'];
 
 export class Game {
   bricks: number;
@@ -229,11 +272,27 @@ export class Game {
   bastionsBuilt = 0;
   /** Campaign carry added on top of this level's stash. Endless is always 0. */
   readonly carried: number;
+  /** Endless scorched tiles for the current wave. Campaign stays all false. */
+  scorched: boolean[][];
+  sellMode = false;
+  awaitingPerk = false;
+  perkChoices: PerkId[] = [];
+  iceMul = 1;
+  lobMul = 1;
+  sellRate = SELL_RATE;
+  trickleBonus = 0;
+  barbed = false;
+  recycler = false;
+  nextWaveSpeed = 1;
+  perkIceStacks = 0;
+  perkLobStacks = 0;
+  perkFactoryStacks = 0;
   private spawns: Spawn[] = [];
   private waveTime = 0;
   private trickleT = 0;
   private nextId = 1;
   private rng: () => number;
+  private crushToast = 0;
 
   constructor(rng: () => number = Math.random, levelId: LevelId = 1, endless = false, carryIn = 0) {
     this.rng = rng;
@@ -242,6 +301,7 @@ export class Game {
     this.carried = endless ? 0 : carryBonus(carryIn);
     this.bricks = (endless ? ENDLESS_START_BRICKS : LEVELS[this.levelId].startBricks) + this.carried;
     this.grid = Array.from({ length: ROWS }, () => Array<Tower | null>(COLS).fill(null));
+    this.scorched = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
   }
 
   get level() {
@@ -276,6 +336,7 @@ export class Game {
     if (!this.toolOrder.includes(kind)) return 'blocked';
     if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return 'blocked';
     const existing = this.grid[row][col];
+    if (!existing && this.scorched[row][col]) return 'scorched';
     if (existing && !mergeInto(kind, existing.kind, this.level.extraMerges)) return 'occupied';
     if (this.bricks < TOWERS[kind].cost) return 'bricks';
     return 'ok';
@@ -296,6 +357,7 @@ export class Game {
       existing.cooldown = 0.25;
       existing.punchCd = 0.2;
       existing.stinkT = 0;
+      existing.zapT = 0;
       existing.recoil = 0;
       existing.hitT = 0;
       existing.placedT = 0;
@@ -314,6 +376,7 @@ export class Game {
       cooldown: 0.3,
       punchCd: 0.25,
       stinkT: 0,
+      zapT: 0,
       recoil: 0,
       hitT: 0,
       placedT: 0,
@@ -324,12 +387,97 @@ export class Game {
   }
 
   startWave() {
+    if (this.awaitingPerk) return;
     if (this.phase !== 'ready' && this.phase !== 'intermission') return;
     this.phase = 'wave';
     this.waveTime = 0;
     this.trickleT = 0;
+    this.sellMode = false;
+    this.applyScorch();
     this.spawns = this.buildWave(this.waveIndex);
     this.events.push({ type: 'waveStart', wave: this.waveIndex });
+  }
+
+  toggleSell() {
+    if (!this.endless) return;
+    if (this.phase === 'won' || this.phase === 'lost') return;
+    this.sellMode = !this.sellMode;
+  }
+
+  sell(row: number, col: number): boolean {
+    if (!this.endless || !this.sellMode) return false;
+    if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return false;
+    const tw = this.grid[row][col];
+    if (!tw) return false;
+    const refund = sellRefund(TOWERS[tw.kind].cost, this.sellRate);
+    this.grid[row][col] = null;
+    this.bricks += refund;
+    this.sellMode = false;
+    this.events.push({ type: 'sell', row, col, refund });
+    return true;
+  }
+
+  pickPerk(index: number): boolean {
+    if (!this.awaitingPerk) return false;
+    const id = this.perkChoices[index];
+    if (!id) return false;
+    this.applyPerk(id);
+    this.awaitingPerk = false;
+    this.perkChoices = [];
+    this.events.push({ type: 'perk', id });
+    return true;
+  }
+
+  livingBoss(): Enemy | null {
+    return this.enemies.find((e) => isBossKind(e.kind) && e.hp > 0) ?? null;
+  }
+
+  private applyPerk(id: PerkId) {
+    if (id === 'deepFreeze') {
+      this.perkIceStacks++;
+      this.iceMul = ICE_PERK_MUL ** this.perkIceStacks;
+    } else if (id === 'heavyLob') {
+      this.perkLobStacks++;
+      this.lobMul = LOB_PERK_MUL ** this.perkLobStacks;
+    } else if (id === 'barbedSpikes') {
+      this.barbed = true;
+    } else if (id === 'fortRepair') {
+      for (const t of this.towers()) t.hp = t.maxHp;
+    } else if (id === 'extraHeart') {
+      this.lives = Math.min(MAX_HEARTS, this.lives + 1);
+    } else if (id === 'masterRecycler') {
+      this.recycler = true;
+      this.sellRate = SELL_RATE_RECYCLER;
+    } else if (id === 'brickFactory') {
+      this.perkFactoryStacks++;
+      this.trickleBonus = BRICK_FACTORY_BONUS * this.perkFactoryStacks;
+    } else if (id === 'riskyDeal') {
+      this.bricks += RISKY_BRICKS;
+      this.nextWaveSpeed = RISKY_SPEED;
+    }
+  }
+
+  private applyScorch() {
+    this.scorched = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
+    if (!this.endless || this.waveIndex < 5) return;
+    const empty: Array<{ row: number; col: number }> = [];
+    const occupied: Array<{ row: number; col: number }> = [];
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 2; col <= 7; col++) {
+        if (this.grid[row][col]) occupied.push({ row, col });
+        else empty.push({ row, col });
+      }
+    }
+    const want = empty.length >= 2 ? 1 + Math.floor(this.rng() * 2) : empty.length === 1 ? 1 : 1;
+    const pool = empty.length ? empty : occupied;
+    const picks = Math.min(want, pool.length);
+    for (let i = 0; i < picks; i++) {
+      const j = i + Math.floor(this.rng() * (pool.length - i));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+      const tile = pool[i];
+      this.scorched[tile.row][tile.col] = true;
+      this.events.push({ type: 'scorch', row: tile.row, col: tile.col });
+    }
   }
 
   private countOf(def: { [K in EnemyKind]?: number }, kind: EnemyKind) {
@@ -352,8 +500,15 @@ export class Game {
         kinds.splice(pos, 0, kind);
       }
     }
+    const bosses: EnemyKind[] = [];
+    for (const kind of BOSSES) {
+      for (let i = 0; i < this.countOf(def, kind); i++) bosses.push(kind);
+    }
     const out: Spawn[] = [];
     let t = 2;
+    if (bosses.length) {
+      out.push({ t: 1.15, kind: bosses[0], row: 2 });
+    }
     let lastRow = -1;
     let repeat = 0;
     const streakCap = this.level.rowStreak - 1;
@@ -393,7 +548,7 @@ export class Game {
       t.placedT += dt;
     }
 
-    if (this.phase === 'intermission') {
+    if (this.phase === 'intermission' && !this.awaitingPerk) {
       this.intermissionT -= dt;
       if (this.intermissionT <= 0) this.startWave();
     }
@@ -403,8 +558,9 @@ export class Game {
       this.trickleT += dt;
       while (this.trickleT >= TRICKLE_EVERY) {
         this.trickleT -= TRICKLE_EVERY;
-        this.bricks += TRICKLE_AMOUNT;
-        this.events.push({ type: 'bricks', amount: TRICKLE_AMOUNT });
+        const drip = TRICKLE_AMOUNT + this.trickleBonus;
+        this.bricks += drip;
+        this.events.push({ type: 'bricks', amount: drip });
       }
       while (this.spawns.length && this.spawns[0].t <= this.waveTime) {
         const s = this.spawns.shift()!;
@@ -423,9 +579,16 @@ export class Game {
       } else {
         this.bricks += bonus;
         this.events.push({ type: 'waveClear', wave: this.waveIndex, bonus });
+        const cleared = this.waveIndex;
         this.waveIndex++;
         this.phase = 'intermission';
         this.intermissionT = INTERMISSION;
+        this.scorched = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
+        this.nextWaveSpeed = 1;
+        if (this.endless && perkWaveDue(cleared)) {
+          this.awaitingPerk = true;
+          this.perkChoices = drawPerks(this.rng, { lives: this.lives, recycler: this.recycler });
+        }
       }
     }
   }
@@ -439,14 +602,14 @@ export class Game {
     const base = ENEMIES[kind];
     const mod = this.level.enemyMods?.[kind];
     const stats = mod ? { ...base, ...mod } : base;
-    if (!this.endless || this.waveIndex === 0) return stats;
+    if (!this.endless) return stats;
     const n = this.waveIndex;
     return {
       ...stats,
-      hp: Math.round(stats.hp * (1 + n * 0.05)),
-      speed: stats.speed * (1 + Math.min(0.22, n * 0.012)),
-      dps: Math.round(stats.dps * (1 + n * 0.03)),
-      reward: Math.round(stats.reward * (1 + n * 0.05)),
+      hp: Math.round(stats.hp * endlessHpMul(n)),
+      speed: stats.speed * endlessSpeedMul(n) * this.nextWaveSpeed,
+      dps: Math.round(stats.dps * endlessDpsMul(n)),
+      reward: endlessKillReward(stats.reward, n),
     };
   }
 
@@ -475,6 +638,11 @@ export class Game {
       buzzed: false,
       buzzT: 0,
       spiked: false,
+      spawned60: false,
+      spawned30: false,
+      swoopT: 0,
+      swoopCd: kind === 'skyHornet' ? 1.6 : 0,
+      zapped: false,
       ...extra,
     };
     this.enemies.push(enemy);
@@ -570,8 +738,16 @@ export class Game {
     this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash, steam });
     this.onHurt(target);
     if (target.hp <= 0 && !this.tryRevive(target)) {
-      this.bricks += stats.reward;
-      this.events.push({ type: 'kill', row: target.row, x: target.x, reward: stats.reward, kind: target.kind });
+      this.payKill(target, stats.reward);
+    }
+  }
+
+  private payKill(target: Enemy, reward: number) {
+    this.bricks += reward;
+    this.events.push({ type: 'kill', row: target.row, x: target.x, reward, kind: target.kind });
+    if (isBossKind(target.kind)) {
+      this.bricks += BOSS_KILL_BONUS;
+      this.events.push({ type: 'bossDown', reward: BOSS_KILL_BONUS });
     }
   }
 
@@ -586,9 +762,9 @@ export class Game {
   }
 
   private iceDamage(target: Enemy, base: number) {
-    if (this.lava(target)) return { damage: ICE_LAVA_DAMAGE, steam: true, armored: false };
+    if (this.lava(target)) return { damage: ICE_LAVA_DAMAGE * this.iceMul, steam: true, armored: false };
     const armor = this.armorOf(target);
-    return { damage: base * armor, steam: false, armored: armor < 1 };
+    return { damage: base * armor * this.iceMul, steam: false, armored: armor < 1 };
   }
 
   private punchDamage(kind: TowerKind, target: Enemy) {
@@ -596,9 +772,9 @@ export class Game {
     const shell = !!stats.shell;
     const lava = !!stats.lava;
     if (kind === 'frostfist') {
-      if (lava) return { damage: FROST_PUNCH_LAVA, shell: false, steam: true };
-      if (shell) return { damage: FROST_PUNCH_SHELL, shell: true, steam: false };
-      return { damage: FROST_PUNCH_SOFT, shell: false, steam: false };
+      if (lava) return { damage: FROST_PUNCH_LAVA * this.iceMul, shell: false, steam: true };
+      if (shell) return { damage: FROST_PUNCH_SHELL * this.iceMul, shell: true, steam: false };
+      return { damage: FROST_PUNCH_SOFT * this.iceMul, shell: false, steam: false };
     }
     if (kind === 'megasmacker') {
       if (shell) return { damage: MEGA_SHELL, shell: true, steam: false };
@@ -674,6 +850,8 @@ export class Game {
   private updateTowers(dt: number) {
     for (const t of this.towers()) {
       t.stinkT = Math.max(0, t.stinkT - dt);
+      t.zapT = Math.max(0, t.zapT - dt);
+      if (t.zapT > 0 && !isFloorKind(t.kind)) continue;
       const rate = this.tickRate(t);
       t.punchCd = Math.max(0, t.punchCd - dt * rate);
       if (this.punches(t.kind) && t.punchCd <= 0) this.firePunch(t);
@@ -760,25 +938,25 @@ export class Game {
     const shell = !!stats.shell;
     if (s.ice) {
       const ice = this.iceDamage(target, HAIL_LOB_DAMAGE);
-      this.hurt(target, ice.damage, ice.armored, false, shell, false, ice.steam);
+      this.hurt(target, ice.damage * this.lobMul, ice.armored, false, shell, false, ice.steam);
       this.chill(target);
       return;
     }
     if (s.crash) {
-      if (shell) this.hurt(target, CRASH_SHELL, false, false, true);
+      if (shell) this.hurt(target, CRASH_SHELL * this.lobMul, false, false, true);
       else {
         const armor = this.armorOf(target);
-        this.hurt(target, CRASH_SOFT * armor, armor < 1, false, false);
+        this.hurt(target, CRASH_SOFT * armor * this.lobMul, armor < 1, false, false);
       }
       return;
     }
     if (s.burr) {
       const armor = this.armorOf(target);
-      this.hurt(target, BURR_DAMAGE * armor, armor < 1, false, shell);
+      this.hurt(target, BURR_DAMAGE * armor * this.lobMul, armor < 1, false, shell);
       return;
     }
     const armor = this.armorOf(target);
-    this.hurt(target, LOB_DAMAGE * armor, armor < 1, false, shell);
+    this.hurt(target, LOB_DAMAGE * armor * this.lobMul, armor < 1, false, shell);
     if (s.glue) this.glueHit(target);
   }
 
@@ -812,8 +990,8 @@ export class Game {
         const armor = this.armorOf(target);
         const shell = !!stats.shell;
         if (s.icicle) {
-          if (this.lava(target)) this.hurt(target, ICICLE_LAVA_DAMAGE, false, false, shell, false, true);
-          else this.hurt(target, ICICLE_DAMAGE * armor, armor < 1, false, shell);
+          if (this.lava(target)) this.hurt(target, ICICLE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
+          else this.hurt(target, ICICLE_DAMAGE * armor * this.iceMul, armor < 1, false, shell);
           this.chill(target);
         } else if (s.ice) {
           const ice = this.iceDamage(target, ICE_DAMAGE);
@@ -914,6 +1092,21 @@ export class Game {
       this.events.push({ type: 'buzz', row: target.row, x: target.x });
     }
     if (target.kind === 'stink') this.stinkPuff(target);
+    if (target.kind === 'magmaQueen') this.queenSpawn(target);
+  }
+
+  private queenSpawn(e: Enemy) {
+    const ratio = e.hp / e.maxHp;
+    const drop = (flag: 'spawned60' | 'spawned30') => {
+      if (e[flag]) return;
+      e[flag] = true;
+      this.events.push({ type: 'spawn', row: e.row, x: e.x });
+      const rows = [e.row, Math.max(0, e.row - 1), Math.min(ROWS - 1, e.row + 1)];
+      this.spawn('leech', rows[0], Math.min(COLS + 0.2, e.x + 0.35));
+      this.spawn('leech', rows[1] === rows[0] ? rows[2] : rows[1], Math.min(COLS + 0.2, e.x + 0.55));
+    };
+    if (ratio <= 0.6) drop('spawned60');
+    if (ratio <= 0.3) drop('spawned30');
   }
 
   private stinkPuff(e: Enemy) {
@@ -949,11 +1142,12 @@ export class Game {
       this.events.push({ type: 'poke', row: e.row, x: e.x });
       this.onHurt(e);
     }
+    if (this.barbed) e.slowT = Math.max(e.slowT, BARBED_SLOW_DUR);
   }
 
   private frostTick(e: Enemy, dps: number, lavaDps: number, dt: number) {
     const lava = this.lava(e);
-    const amount = (lava ? lavaDps : dps) * dt;
+    const amount = (lava ? lavaDps : dps) * this.iceMul * dt;
     e.hp -= amount;
     e.hitT = Math.max(e.hitT, 0.1);
     if (!e.frosted) {
@@ -974,7 +1168,8 @@ export class Game {
     let mul = 1;
     if (e.slowT > 0) {
       const trap = this.standingTrap(e);
-      mul = Math.min(mul, trap?.kind === 'permafrost' ? PERMAFROST_SLOW : GLUE_SLOW);
+      const glued = trap || this.nearSticky(e);
+      mul = Math.min(mul, trap?.kind === 'permafrost' ? PERMAFROST_SLOW : glued ? GLUE_SLOW : this.barbed ? BARBED_SLOW : GLUE_SLOW);
     }
     if (e.chillT > 0) mul = Math.min(mul, ICE_CHILL);
     return mul;
@@ -989,6 +1184,13 @@ export class Game {
       e.slowT = Math.max(0, e.slowT - dt);
       e.chillT = Math.max(0, e.chillT - dt);
       e.buzzT = Math.max(0, e.buzzT - dt);
+      e.swoopT = Math.max(0, e.swoopT - dt);
+      e.swoopCd = Math.max(0, e.swoopCd - dt);
+      if (e.kind === 'skyHornet' && e.swoopCd <= 0 && e.swoopT <= 0 && e.hopT <= 0) {
+        e.swoopT = 0.55;
+        e.swoopCd = 2.4;
+        this.events.push({ type: 'swoop', row: e.row, x: e.x });
+      }
 
       if (e.hopT > 0) {
         e.hopT = Math.max(0, e.hopT - dt);
@@ -1024,11 +1226,25 @@ export class Game {
         } else {
           e.eating = !!blocker;
           if (blocker) {
-            blocker.hp -= stats.dps * dt;
+            if (e.kind === 'sapBeetle' && !e.zapped && !isFloorKind(blocker.kind)) {
+              e.zapped = true;
+              blocker.zapT = SAP_ZAP_DUR;
+              this.events.push({ type: 'zap', row: blocker.row, col: blocker.col });
+            }
+            const crush = e.kind === 'kingCrab' ? 2.15 : 1;
+            blocker.hp -= stats.dps * crush * dt;
             blocker.hitT = 0.12;
+            if (e.kind === 'kingCrab') {
+              this.crushToast -= dt;
+              if (this.crushToast <= 0) {
+                this.crushToast = 1.1;
+                this.events.push({ type: 'crush', row: blocker.row, col: blocker.col });
+              }
+            }
             if (blocker.kind === 'spike' || blocker.kind === 'thornfort') {
               e.hp -= (blocker.kind === 'thornfort' ? THORN_FORT_DPS : SPIKE_DPS) * dt;
               e.hitT = Math.max(e.hitT, 0.1);
+              if (this.barbed) e.slowT = Math.max(e.slowT, BARBED_SLOW_DUR);
               if (!e.poked) {
                 e.poked = true;
                 this.events.push({ type: 'stab', row: e.row, x: e.x });
@@ -1047,16 +1263,19 @@ export class Game {
             }
           } else {
             e.poked = false;
+            e.zapped = false;
             const zip = e.buzzT > 0 ? BUMBLE_ZIP : 1;
-            e.x -= stats.speed * e.rage * zip * this.speedMul(e) * dt;
+            const swoop = e.swoopT > 0 ? 1.85 : 1;
+            e.x -= stats.speed * e.rage * zip * swoop * this.speedMul(e) * dt;
           }
         }
       }
 
+      if (e.kind === 'magmaQueen' && e.hp > 0) this.queenSpawn(e);
+
       if (e.hp <= 0) {
         if (!this.tryRevive(e)) {
-          this.bricks += stats.reward;
-          this.events.push({ type: 'kill', row: e.row, x: e.x, reward: stats.reward, kind: e.kind });
+          this.payKill(e, stats.reward);
           continue;
         }
       }
@@ -1285,6 +1504,68 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9): Game {
   g.lives = 2;
   g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 ? 1 : 3;
   g.phase = 'wave';
+  g.events = [];
+  return g;
+}
+
+/** Still Endless tableau: Wave 10 Sky Hornet, scorched tiles, Sap Beetle zap, Sell. */
+export function makeEndlessBossShowcase(): Game {
+  const g = new Game(() => 0.42, 3, true);
+  g.bricks = 800;
+  g.waveIndex = 9;
+  g.lives = 2;
+  g.place('wall', 2, 2);
+  g.place('shooter', 2, 2);
+  g.place('lobber', 1, 1);
+  g.place('ice', 3, 1);
+  g.place('smacker', 0, 2);
+  g.place('spikebrick', 4, 4);
+  g.place('trap', 1, 5);
+  g.place('wall', 3, 4);
+  const zapped = g.grid[3][4];
+  if (zapped) zapped.zapT = 3.2;
+  g.scorched[0][3] = true;
+  g.scorched[4][6] = true;
+  g.insertEnemy('skyHornet', 2, 6.1, { age: 1.4, hp: 280, swoopT: 0.35 });
+  g.insertEnemy('sapBeetle', 3, 4.72, { age: 1.1, eating: true, zapped: true });
+  g.insertEnemy('blob', 0, 6.6, { age: 0.8 });
+  g.insertEnemy('leech', 1, 5.4, { age: 1.2, chillT: 0.6 });
+  g.insertEnemy('crab', 4, 7.1, { age: 0.6 });
+  g.studs.push({
+    id: 9201,
+    row: 1,
+    x: 3.4,
+    lob: true,
+    lobT: 0.48,
+    lobDur: 1,
+    lobFrom: 1.7,
+    lobTo: 5.4,
+    lobTarget: g.enemies.find((e) => e.kind === 'leech' && e.row === 1)?.id,
+  });
+  for (const t of g.towers()) t.placedT = 8;
+  g.bricks = 86;
+  g.phase = 'wave';
+  g.sellMode = false;
+  g.events = [];
+  return g;
+}
+
+/** Still Endless tableau: Pick a Perk overlay after wave 3. */
+export function makeEndlessPerksShowcase(): Game {
+  const g = new Game(() => 0.37, 3, true);
+  g.bricks = 160;
+  g.waveIndex = 3;
+  g.lives = 2;
+  g.place('shooter', 2, 1);
+  g.place('wall', 2, 3);
+  g.place('lobber', 1, 1);
+  g.place('ice', 3, 1);
+  g.place('trap', 0, 5);
+  for (const t of g.towers()) t.placedT = 8;
+  g.phase = 'intermission';
+  g.intermissionT = 12;
+  g.awaitingPerk = true;
+  g.perkChoices = ['deepFreeze', 'heavyLob', 'riskyDeal'];
   g.events = [];
   return g;
 }

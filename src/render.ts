@@ -15,6 +15,7 @@ import {
   type Theme,
   type TowerKind,
 } from './config';
+import { BOSS_LABEL, PERKS, endlessScalingActive, isBossKind } from './endless';
 import {
   ellipsePts,
   hatch,
@@ -251,6 +252,23 @@ export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: 
   return { panel, buttons };
 }
 
+export function perkCardLayout(L: Layout): { panel: Rect; cards: Rect[] } {
+  const pw = Math.min(L.portrait ? 680 : 980, L.W - 32);
+  const ph = L.portrait ? 520 : 340;
+  const panel: Rect = { x: (L.W - pw) / 2, y: Math.max(16, (L.H - ph) / 2), w: pw, h: ph };
+  const gap = L.portrait ? 12 : 18;
+  const cw = (pw - 48 - gap * 2) / 3;
+  const ch = L.portrait ? 280 : 210;
+  const y = panel.y + (L.portrait ? 120 : 96);
+  const cards = [0, 1, 2].map((i) => ({
+    x: panel.x + 24 + i * (cw + gap),
+    y,
+    w: cw,
+    h: ch,
+  }));
+  return { panel, cards };
+}
+
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
@@ -372,6 +390,7 @@ export class Renderer {
     const g = v.game;
     if (g.phase === 'won' || g.phase === 'lost') this.drawOverlay(v, g.phase);
     else if (v.paused) this.drawOverlay(v, 'pause');
+    else if (g.awaitingPerk) this.drawPerkOverlay(v);
   }
 
   // ---------- scene ----------
@@ -419,6 +438,14 @@ export class Renderer {
       this.drawSprite('stink', cx, bottom, size * 1.02, frame);
     } else if (kind === 'flea') {
       this.drawSprite(Math.floor(time * 8) % 2 ? 'fleaA' : 'fleaB', cx, bottom, size * 0.78, frame);
+    } else if (kind === 'kingCrab') {
+      this.drawSprite(Math.floor(time * 4) % 2 ? 'kingCrabWalk' : 'kingCrabChomp', cx, bottom, size * 1.28, frame);
+    } else if (kind === 'skyHornet') {
+      this.drawSprite(Math.floor(time * 10) % 2 ? 'skyHornetA' : 'skyHornetB', cx, bottom - 12, size * 1.32, frame);
+    } else if (kind === 'magmaQueen') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'magmaQueenA' : 'magmaQueenB', cx, bottom, size * 1.28, frame);
+    } else if (kind === 'sapBeetle') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'sapBeetleA' : 'sapBeetleB', cx, bottom, size * 1.02, frame);
     } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
@@ -453,8 +480,9 @@ export class Renderer {
     const frame = this.boil(t);
 
     this.drawRiftArrows(t, g.theme);
+    this.drawScorched(g, t);
 
-    if (v.selected && g.phase !== 'won' && g.phase !== 'lost') {
+    if (v.selected && g.phase !== 'won' && g.phase !== 'lost' && !g.sellMode) {
       ctx.save();
       ctx.setLineDash([7, 7]);
       ctx.lineDashOffset = -t * 20;
@@ -471,7 +499,7 @@ export class Renderer {
       ctx.restore();
     }
 
-    if (v.hover && v.selected && !v.paused) {
+    if (v.hover && v.selected && !v.paused && !g.sellMode) {
       const { row, col } = v.hover;
       const check = g.canPlace(v.selected, row, col);
       const x = L.lawn.x + col * L.cellW;
@@ -563,7 +591,7 @@ export class Renderer {
       }
     }
 
-    if (v.hover && v.selected && !v.paused) {
+    if (v.hover && v.selected && !v.paused && !g.sellMode) {
       const tile = g.grid[v.hover.row][v.hover.col];
       const into = tile ? mergeInto(v.selected, tile.kind, g.level.extraMerges) : null;
       if (into && g.canPlace(v.selected, v.hover.row, v.hover.col) === 'ok') {
@@ -725,6 +753,69 @@ export class Renderer {
       }
     }
     if (tw.kind !== 'trap' && tw.kind !== 'permafrost' && ratio < 1) this.hpBar(cx, bottom - size * 0.9, size * 0.6, ratio);
+    if (tw.zapT > 0 && !isFloorKind(tw.kind)) this.drawZap(tw, size);
+  }
+
+  private drawZap(tw: Tower, size: number) {
+    const L = this.L;
+    const cx = L.lawn.x + (tw.col + 0.5) * L.cellW;
+    const cy = L.lawn.y + (tw.row + 0.42) * L.cellH;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    const rng = mulberry32(tw.id + Math.floor(tw.zapT * 20));
+    for (let i = 0; i < 4; i++) {
+      const x1 = cx + (rng() - 0.5) * size * 0.7;
+      const y1 = cy + (rng() - 0.5) * size * 0.6;
+      line(
+        ctx,
+        [
+          { x: x1, y: y1 },
+          { x: x1 + 8, y: y1 - 10 },
+          { x: x1 + 2, y: y1 - 4 },
+          { x: x1 + 12, y: y1 - 16 },
+        ],
+        rng,
+        2.2,
+        PAL.iceTop,
+        0.4,
+      );
+    }
+    ctx.restore();
+    this.comicTag('ZAP!', cx, cy - size * 0.55, '#cbb8f0', 16);
+  }
+
+  private drawScorched(g: Game, t: number) {
+    if (!g.endless) return;
+    const L = this.L;
+    const ctx = this.ctx;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!g.scorched[r]?.[c]) continue;
+        const x = L.lawn.x + c * L.cellW;
+        const y = L.lawn.y + r * L.cellH;
+        ctx.save();
+        ctx.globalAlpha = 0.55 + Math.sin(t * 4 + r + c) * 0.08;
+        ctx.fillStyle = 'rgba(196, 74, 18, 0.38)';
+        ctx.fillRect(x + 4, y + 4, L.cellW - 8, L.cellH - 8);
+        ctx.restore();
+        const rng = mulberry32(7000 + r * 13 + c);
+        line(
+          ctx,
+          [
+            { x: x + 14, y: y + L.cellH * 0.62 },
+            { x: x + L.cellW * 0.38, y: y + L.cellH * 0.4 },
+            { x: x + L.cellW * 0.62, y: y + L.cellH * 0.7 },
+            { x: x + L.cellW - 16, y: y + L.cellH * 0.46 },
+          ],
+          rng,
+          3.2,
+          '#ff8a2a',
+          0.5,
+        );
+        this.comicTag('SCORCHED!', x + L.cellW / 2, y + 16, '#ffb15a', 11);
+      }
+    }
   }
 
   private drawGoo(e: Enemy, size: number) {
@@ -870,6 +961,30 @@ export class Renderer {
     } else if (e.kind === 'flea') {
       const sprung = lift > size * 0.16 || Math.floor(a * 9) % 2 === 0;
       this.drawSprite(sprung ? 'fleaA' : 'fleaB', cx, bottom, size * 0.78, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'kingCrab') {
+      if (e.eating) rot += Math.sin(a * 14) * 0.05;
+      const bob = e.eating ? 0 : Math.abs(Math.sin(a * 6)) * 2;
+      this.drawSprite(e.eating ? 'kingCrabChomp' : 'kingCrabWalk', cx, bottom + bob, size * 1.42, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'skyHornet') {
+      const flap = Math.floor(a * 12) % 2 === 0;
+      lift = size * 0.4 + Math.sin(a * 7) * size * 0.05;
+      bottom = ground - lift;
+      this.ctx.save();
+      this.ctx.globalAlpha = 0.4 * alpha;
+      shape(this.ctx, ellipsePts(cx, ground - 2, size * 0.38, size * 0.1, 12), mulberry32(e.id + 5), {
+        fill: INK,
+        stroke: 'none',
+      });
+      this.ctx.restore();
+      this.drawSprite(flap ? 'skyHornetA' : 'skyHornetB', cx, bottom, size * 1.46, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'magmaQueen') {
+      if (e.eating) rot += Math.sin(a * 10) * 0.05;
+      const step = Math.floor(a * 6) % 2 === 0 ? 'magmaQueenA' : 'magmaQueenB';
+      this.drawSprite(step, cx, bottom, size * 1.4, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'sapBeetle') {
+      if (e.eating) rot += Math.sin(a * 10) * 0.06;
+      const step = Math.floor(a * 6) % 2 === 0 ? 'sapBeetleA' : 'sapBeetleB';
+      this.drawSprite(step, cx, bottom, size * 1.04, frame, { sx, sy, rot, alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -894,9 +1009,13 @@ export class Renderer {
               ? 0.95
               : e.kind === 'crab' || e.kind === 'leech' || e.kind === 'stink'
                 ? 0.78
-                : e.kind === 'flea'
-                  ? 0.7
-                  : 0.78;
+          : e.kind === 'flea'
+            ? 0.7
+            : e.kind === 'kingCrab' || e.kind === 'magmaQueen' || e.kind === 'skyHornet'
+              ? 1.12
+              : e.kind === 'sapBeetle'
+                ? 0.82
+                : 0.78;
     if (e.hp < e.maxHp) this.hpBar(cx, bottom - size * barH, size * 0.5, e.hp / e.maxHp);
     this.drawPowerCue(e, g, cx, bottom, size);
   }
@@ -938,6 +1057,15 @@ export class Renderer {
     }
     if (ENEMIES[e.kind].lava) {
       this.comicTag('LAVA', cx, bottom - size * 0.95, '#ffb15a', 16);
+    }
+    if (e.kind === 'skyHornet' && e.swoopT > 0) {
+      this.comicTag('SWOOP!', cx, bottom - size * 1.05, '#f2c43a', 18);
+    }
+    if (e.kind === 'sapBeetle' && e.eating) {
+      this.comicTag('ZAP!', cx, bottom - size * 0.95, '#cbb8f0', 16);
+    }
+    if (isBossKind(e.kind)) {
+      this.comicTag('BOSS', cx, bottom - size * 1.18, '#f4a19a', 14);
     }
   }
 
@@ -1096,8 +1224,9 @@ export class Renderer {
     const wp = L.wavePill;
     this.pill(wp, 103);
     const shown = g.waveIndex + 1;
-    inkText(this.ctx, g.endless ? 'ENDLESS' : `L${g.levelId} WAVE`, wp.x + 16, wp.y + wp.h * 0.32, {
-      size: wp.h * 0.3,
+    const hot = g.endless && endlessScalingActive(g.waveIndex);
+    inkText(this.ctx, g.endless ? (hot ? 'ENDLESS · HOT' : 'ENDLESS') : `L${g.levelId} WAVE`, wp.x + 16, wp.y + wp.h * 0.32, {
+      size: wp.h * (hot ? 0.26 : 0.3),
       fill: '#fffdf7',
       align: 'left',
       shadow: false,
@@ -1141,6 +1270,33 @@ export class Renderer {
         });
       }
     }
+
+    const boss = g.livingBoss();
+    if (boss && isBossKind(boss.kind)) this.drawBossBar(boss, L);
+  }
+
+  private drawBossBar(boss: { kind: EnemyKind; hp: number; maxHp: number }, L: Layout) {
+    const ctx = this.ctx;
+    const w = L.portrait ? 420 : 520;
+    const h = L.portrait ? 28 : 24;
+    const x = (L.W - w) / 2;
+    const y = L.portrait ? L.lawn.y - 34 : L.lawn.y + 4;
+    const name = isBossKind(boss.kind) ? BOSS_LABEL[boss.kind as keyof typeof BOSS_LABEL] : 'Boss';
+    const rng = mulberry32(808);
+    shape(ctx, rectPts(x + 3, y + 3, w, h, 10), rng, { fill: 'rgba(42,38,34,0.35)', stroke: 'none' });
+    shape(ctx, rectPts(x, y, w, h, 10), rng, { fill: '#3a3835', lw: 3 });
+    const ratio = Math.max(0, boss.hp / boss.maxHp);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 6, y + 6, (w - 12) * ratio, h - 12, 6);
+    ctx.fillStyle = ratio > 0.5 ? '#ee6358' : '#f5c745';
+    ctx.fill();
+    ctx.restore();
+    inkText(ctx, `${name}  ${Math.ceil(boss.hp)}/${Math.ceil(boss.maxHp)}`, x + w / 2, y + h / 2, {
+      size: L.portrait ? 16 : 15,
+      fill: '#fffdf7',
+      maxWidth: w - 20,
+    });
   }
 
   private button(
@@ -1277,14 +1433,31 @@ export class Renderer {
       inkText(this.ctx, bottom, cx, y + sb.h * 0.67, { size: 28, fill: '#fffdf7', maxWidth: sb.w - 20 });
     }
 
+    if (g.endless) {
+      const sell = L.sellBtn;
+      const pct = Math.round(g.sellRate * 100);
+      const sy = this.button(sell, g.sellMode ? PAL.orange : PAL.red, 510, {
+        lift: v.hoverUi === 'sell' ? 2 : 0,
+        selected: g.sellMode,
+        radius: 14,
+      });
+      inkText(this.ctx, g.sellMode ? `SELL ${pct}%` : `SELL ${pct}%`, sell.x + sell.w / 2, sy + sell.h / 2, {
+        size: L.portrait ? 22 : 16,
+        fill: '#fffdf7',
+        maxWidth: sell.w - 12,
+      });
+    }
+
     const hint = this.hintText(v);
     if (hint) {
       const ctx = this.ctx;
       ctx.font = `24px ${HAND_FONT}`;
-      const w = Math.min(L.hint.w, ctx.measureText(hint).width + 36);
-      const hr: Rect = { x: L.hint.x - w / 2, y: L.hint.y - 17, w, h: 34 };
+      const maxHint = g.endless && !L.portrait ? Math.min(L.hint.w, 820) : L.hint.w;
+      const w = Math.min(maxHint, ctx.measureText(hint).width + 36);
+      const hx = g.endless && !L.portrait ? Math.min(L.hint.x, 560) : L.hint.x;
+      const hr: Rect = { x: hx - w / 2, y: L.hint.y - 17, w, h: 34 };
       shape(ctx, rectPts(hr.x, hr.y, hr.w, hr.h, 6), mulberry32(600), { fill: '#fffdf7', lw: 2.6 });
-      inkText(ctx, hint, L.hint.x, L.hint.y + 1, {
+      inkText(ctx, hint, hx, L.hint.y + 1, {
         size: 24,
         font: 'hand',
         fill: INK,
@@ -1297,9 +1470,14 @@ export class Renderer {
   private hintText(v: ViewState): string {
     const g = v.game;
     if (g.phase === 'won' || g.phase === 'lost') return '';
+    if (g.awaitingPerk) return '';
+    if (g.sellMode) return `Sell mode: tap a tower for ${Math.round(g.sellRate * 100)}% bricks. Esc cancels.`;
     const teachBastion = g.endless || g.levelId === 3;
     const teachMissile = g.levelId === 6;
     if (v.selected && v.hover) {
+      if (g.scorched[v.hover.row]?.[v.hover.col] && !g.grid[v.hover.row][v.hover.col]) {
+        return 'SCORCHED! Wait until the wave ends to build here.';
+      }
       const tile = g.grid[v.hover.row]?.[v.hover.col];
       const into = tile ? mergeInto(v.selected, tile.kind, g.level.extraMerges) : null;
       if (into) {
@@ -1431,6 +1609,64 @@ export class Renderer {
   }
 
   // ---------- overlays ----------
+
+  private drawPerkOverlay(v: ViewState) {
+    const L = this.L;
+    const g = v.game;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = 'rgba(42,38,34,0.45)';
+    ctx.fillRect(0, 0, L.W, L.H);
+    ctx.restore();
+    const { panel, cards } = perkCardLayout(L);
+    const rng = mulberry32(909);
+    shape(ctx, rectPts(panel.x + 6, panel.y + 8, panel.w, panel.h, 22), rng, { fill: 'rgba(42,38,34,0.35)', stroke: 'none' });
+    shape(ctx, rectPts(panel.x, panel.y, panel.w, panel.h, 22), rng, { fill: '#fff6e4', lw: 4 });
+    inkText(ctx, 'PICK A PERK', panel.x + panel.w / 2, panel.y + (L.portrait ? 48 : 40), {
+      size: L.portrait ? 42 : 40,
+      fill: INK,
+    });
+    inkText(ctx, 'Tap a card, or press 1  2  3', panel.x + panel.w / 2, panel.y + (L.portrait ? 86 : 72), {
+      size: L.portrait ? 22 : 20,
+      font: 'hand',
+      fill: '#6b655c',
+      outline: 'none',
+    });
+    const colors = [PAL.ice, PAL.orange, PAL.yellow];
+    g.perkChoices.forEach((id, i) => {
+      const card = cards[i];
+      if (!card) return;
+      const def = PERKS[id];
+      const hover = v.hoverUi === `perk${i}`;
+      this.button(card, colors[i] ?? PAL.green, 920 + i, { lift: hover ? 4 : 0, radius: 18 });
+      inkText(ctx, `${i + 1}`, card.x + 22, card.y + 24, { size: 22, fill: '#fffdf7' });
+      inkText(ctx, def.name, card.x + card.w / 2, card.y + (L.portrait ? 78 : 64), {
+        size: L.portrait ? 26 : 24,
+        fill: '#fffdf7',
+        maxWidth: card.w - 20,
+      });
+      const words = def.blurb.split(' ');
+      const lines: string[] = [];
+      let cur = '';
+      for (const word of words) {
+        const next = cur ? `${cur} ${word}` : word;
+        if (next.length > (L.portrait ? 16 : 18) && cur) {
+          lines.push(cur);
+          cur = word;
+        } else cur = next;
+      }
+      if (cur) lines.push(cur);
+      lines.slice(0, 4).forEach((lineText, li) => {
+        inkText(ctx, lineText, card.x + card.w / 2, card.y + (L.portrait ? 130 : 112) + li * 26, {
+          size: L.portrait ? 20 : 18,
+          font: 'hand',
+          fill: '#fffdf7',
+          outline: 'none',
+          maxWidth: card.w - 24,
+        });
+      });
+    });
+  }
 
   private drawOverlay(v: ViewState, kind: 'pause' | 'won' | 'lost') {
     const ctx = this.ctx;

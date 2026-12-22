@@ -217,7 +217,7 @@ An older save that already has a Level 3 best starts with Level 4 unlocked and P
 
 ### Endless roster
 
-Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, shell moths, flying ants, lava leeches, bumble bees, stink bugs, and fleas; the first waves stay close to the old quarry opener so a Bastion plan can still get going.
+Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, shell moths, flying ants, lava leeches, bumble bees, stink bugs, and fleas; the first waves stay close to the old quarry opener so a Bastion plan can still get going. From Wave 6, Sap Beetles join, some tiles scorch for that wave, and bugs pick up extra health and speed. Every 5th wave is a boss wave: King Crab, Sky Hornet, or Magma Queen. After waves 3, 6, 9, and so on, pick 1 of 3 perks. Endless also has a Sell button (50% refund, 75% with Master Recycler). Campaign levels 1–9 stay the same.
 
 ### Stars and personal bests
 
@@ -242,7 +242,7 @@ Three lives and a brick stockpile with the whole lawn paved is style 1750, which
 
 ### Endless
 
-**Endless** is one button on the title screen, and again after you beat Level 9. It is the quarry map with the full critter roster and Level 3 powers, and the waves do not stop. Starting stash: **280** bricks (three merged Bastions). Each wave adds more critters, tightens the gap, and slowly raises health, speed, bite, and brick rewards. You pay the same merge rule. When the fort falls, the screen shows the wave you reached and your score:
+**Endless** is one button on the title screen, and again after you beat Level 9. It is the quarry map with the full critter roster and Level 3 powers, and the waves do not stop. Starting stash: **280** bricks (three merged Bastions). Each wave adds more critters, tightens the gap, and slowly raises health, speed, bite, and brick rewards. From Wave 6 the HUD marks the wave **HOT**, health climbs faster, and speed stays capped so bugs remain hittable. After Wave 8, kill bricks taper so a long run cannot bank infinite bricks. Every 5th wave sends a named boss with a lighter escort and a **+100** brick chest. You pay the same merge rule. When the fort falls, the screen shows the wave you reached and your score:
 
 ```
 score = waves cleared × 500 + lives × 150 + min(bricks, 200)

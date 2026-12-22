@@ -23,6 +23,7 @@ export interface Layout {
   cellH: number;
   tools: Record<ToolKind, Rect>;
   startBtn: Rect;
+  sellBtn: Rect;
   hint: { x: number; y: number; w: number };
 }
 
@@ -56,6 +57,7 @@ function landscape(): Layout {
     cellH,
     tools: sevenTools(8, 578, 148, 118, 6),
     startBtn: r(1088, 586, 184, 104),
+    sellBtn: r(1088, 546, 184, 36),
     hint: { x: 640, y: 556, w: 900 },
   };
 }
@@ -92,6 +94,7 @@ function portrait(aspect: number): Layout {
     cellH,
     tools: sevenTools(6, toolsY, 96, toolH, 5),
     startBtn: r(150, startY, 420, 104),
+    sellBtn: r(16, startY, 124, 104),
     hint: { x: 360, y: lawnY + lawnH + 36, w: 680 },
   };
 }
