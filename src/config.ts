@@ -34,9 +34,49 @@ export type TowerKind =
   | 'spikedfist'
   | 'iciclespike'
   | 'razorgoo'
-  | 'megaspikes';
+  | 'megaspikes'
+  | 'gatherer'
+  | 'blaster'
+  | 'spring'
+  | 'vaultwall'
+  | 'coinshooter'
+  | 'skyharvester'
+  | 'goldknuckle'
+  | 'frostbank'
+  | 'spikemint'
+  | 'stickymint'
+  | 'turbogatherer'
+  | 'jackpotmine'
+  | 'skybank'
+  | 'blastwall'
+  | 'boomshooter'
+  | 'mortarlobber'
+  | 'boomfist'
+  | 'cryomine'
+  | 'shrapnelmine'
+  | 'stickybomb'
+  | 'megablaster'
+  | 'flakspring'
+  | 'bouncerfort'
+  | 'antiairturret'
+  | 'springlobber'
+  | 'doublepuncher'
+  | 'frostspring'
+  | 'spikespring'
+  | 'snarespring'
+  | 'superspring';
 /** Toolbar pieces. Merges are never buttons. */
-export type ToolKind = 'wall' | 'shooter' | 'lobber' | 'smacker' | 'ice' | 'spikebrick' | 'trap';
+export type ToolKind =
+  | 'wall'
+  | 'shooter'
+  | 'lobber'
+  | 'smacker'
+  | 'ice'
+  | 'spikebrick'
+  | 'trap'
+  | 'gatherer'
+  | 'blaster'
+  | 'spring';
 export type MergeKind =
   | 'bastion'
   | 'missiler'
@@ -64,7 +104,34 @@ export type MergeKind =
   | 'spikedfist'
   | 'iciclespike'
   | 'razorgoo'
-  | 'megaspikes';
+  | 'megaspikes'
+  | 'vaultwall'
+  | 'coinshooter'
+  | 'skyharvester'
+  | 'goldknuckle'
+  | 'frostbank'
+  | 'spikemint'
+  | 'stickymint'
+  | 'turbogatherer'
+  | 'jackpotmine'
+  | 'skybank'
+  | 'blastwall'
+  | 'boomshooter'
+  | 'mortarlobber'
+  | 'boomfist'
+  | 'cryomine'
+  | 'shrapnelmine'
+  | 'stickybomb'
+  | 'megablaster'
+  | 'flakspring'
+  | 'bouncerfort'
+  | 'antiairturret'
+  | 'springlobber'
+  | 'doublepuncher'
+  | 'frostspring'
+  | 'spikespring'
+  | 'snarespring'
+  | 'superspring';
 export type EnemyKind =
   | 'blob'
   | 'beetle'
@@ -82,9 +149,15 @@ export type EnemyKind =
   | 'kingCrab'
   | 'skyHornet'
   | 'magmaQueen'
-  | 'sapBeetle';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden';
+  | 'sapBeetle'
+  | 'ironHornet'
+  | 'shellTank'
+  | 'thief'
+  | 'hopper'
+  | 'splitMite'
+  | 'miniMite';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden' | 'finale';
 
 export const ROWS = 5;
 export const COLS = 9;
@@ -177,6 +250,49 @@ export const STINK_TICK = 0.45;
 export const FLEA_HOP_DUR = 0.36;
 export const FLEA_HOP_DIST = 1.18;
 
+/** Brick-Gatherer pulls this many bricks on each tick during an active wave. */
+export const GATHER_AMOUNT = 10;
+export const GATHER_EVERY = 10;
+export const TURBO_GATHER_AMOUNT = 20;
+export const TURBO_GATHER_EVERY = 8;
+/** Brick Blaster floor mine. Soft bugs take BLAST_SOFT; shells take BLAST_SHELL. */
+export const BLAST_AOE = 0.9;
+export const BLAST_SOFT = 70;
+export const BLAST_SHELL = 150;
+export const JACKPOT_BRICKS = 45;
+export const MEGA_BLAST_AOE = 1.55;
+export const MEGA_BLAST_SOFT = 110;
+export const MEGA_BLAST_SHELL = 220;
+export const STICKY_BOMB_AOE = 1.25;
+export const BLAST_WALL_AOE = 1.7;
+export const BLAST_WALL_SOFT = 90;
+export const BLAST_WALL_SHELL = 180;
+export const CRYO_MINE_LAVA = 160;
+export const SHRAPNEL_POKE_DUR = 0.45;
+export const STICKY_BOMB_ARM = 0.7;
+/** Spring Hitter. Punches flyers about this far ahead. */
+export const SPRING_AHEAD = 1.6;
+export const SPRING_COOLDOWN = 1.12;
+export const SPRING_SOFT = 36;
+export const SPRING_SHELL = 65;
+export const SUPER_SPRING_COOLDOWN = 0.72;
+export const SUPER_SPRING_SOFT = 52;
+export const SUPER_SPRING_SHELL = 92;
+export const SPIKE_SPRING_SHELL = 78;
+export const FLAK_SPRING_SOFT = 48;
+export const FLAK_SPRING_SHELL = 88;
+export const BOOM_SHOT_SOFT = 22;
+export const BOOM_SHOT_SHELL = 58;
+export const MORTAR_SOFT = 30;
+export const MORTAR_SHELL = 72;
+export const BOOM_FIST_SOFT = 40;
+export const BOOM_FIST_SHELL = 96;
+export const THIEF_STEAL = 5;
+export const THIEF_STEAL_EVERY = 2;
+export const HOPPER_HOP_DUR = 0.4;
+export const HOPPER_HOP_DIST = 1.5;
+export const MINI_MITE_HP = 22;
+
 /** Fixed-distance hop used by rollers (walls only) and pogo punks (any tower). */
 export const HOP_DUR = 0.42;
 export const HOP_DIST = 1.22;
@@ -245,6 +361,36 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
   iciclespike: { label: 'Icicle Spike', cost: 90, hp: 140, blurb: 'Icy shards chill bugs. Cools lava' },
   razorgoo: { label: 'Razor Goo', cost: 70, hp: Infinity, blurb: 'Sticky spikes. Slows and shreds' },
   megaspikes: { label: 'Mega Spikes', cost: 80, hp: Infinity, blurb: 'Dense spike bed. Heavy floor damage' },
+  gatherer: { label: 'Gatherer', cost: 30, hp: 60, blurb: 'Catches +10 bricks every 10 seconds' },
+  blaster: { label: 'Blaster', cost: 40, hp: Infinity, blurb: 'Floor bomb. Explodes on walkers. Cracks shells' },
+  spring: { label: 'Spring', cost: 50, hp: 180, blurb: 'Spring-punches flyers. Cracks flying shells' },
+  vaultwall: { label: 'Vault Wall', cost: 70, hp: 440, blurb: 'Sturdy wall that gathers +10 bricks' },
+  coinshooter: { label: 'Coin Shooter', cost: 80, hp: 130, blurb: 'Shoots studs and gathers +10 bricks' },
+  skyharvester: { label: 'Sky Harvester', cost: 80, hp: 130, blurb: 'Lobs studs and gathers +10 bricks' },
+  goldknuckle: { label: 'Gold Knuckle', cost: 80, hp: 220, blurb: 'Punches shells and gathers +10 bricks' },
+  frostbank: { label: 'Frost Bank', cost: 80, hp: 130, blurb: 'Icy studs that cool lava. Gathers bricks' },
+  spikemint: { label: 'Spike Mint', cost: 70, hp: Infinity, blurb: 'Floor spikes that also gather bricks' },
+  stickymint: { label: 'Sticky Mint', cost: 60, hp: Infinity, blurb: 'Floor glue that also gathers bricks' },
+  turbogatherer: { label: 'Turbo Gatherer', cost: 60, hp: 90, blurb: 'Pulls +20 bricks every 8 seconds' },
+  jackpotmine: { label: 'Jackpot Mine', cost: 70, hp: Infinity, blurb: 'Explodes on walkers and drops +45 bricks' },
+  skybank: { label: 'Sky Bank', cost: 80, hp: 190, blurb: 'Spring-punches flyers and gathers bricks' },
+  blastwall: { label: 'Blast Wall', cost: 80, hp: 420, blurb: 'Tough wall. Explodes when chewed down' },
+  boomshooter: { label: 'Boom Shooter', cost: 90, hp: 140, blurb: 'Fires explosive mini-blasts down the lane' },
+  mortarlobber: { label: 'Mortar Lobber', cost: 90, hp: 140, blurb: 'Lobs explosive shells at flyers and bugs' },
+  boomfist: { label: 'Boom Fist', cost: 90, hp: 260, blurb: 'Explosive punch. Massive shell damage' },
+  cryomine: { label: 'Cryo Mine', cost: 90, hp: Infinity, blurb: 'Icy mine. Blasts shells and Lava Leeches' },
+  shrapnelmine: { label: 'Shrapnel Mine', cost: 80, hp: Infinity, blurb: 'Pokes walkers, then explodes' },
+  stickybomb: { label: 'Sticky Bomb', cost: 70, hp: Infinity, blurb: 'Slows bugs, then detonates a wide blast' },
+  megablaster: { label: 'Mega Blaster', cost: 80, hp: Infinity, blurb: 'Giant floor bomb. Huge shell-cracking blast' },
+  flakspring: { label: 'Flak Spring', cost: 90, hp: 190, blurb: 'Explosive spring punch for flyers' },
+  bouncerfort: { label: 'Bouncer Fort', cost: 90, hp: 450, blurb: 'Blocks ground and flyers. Spring-punches air' },
+  antiairturret: { label: 'Anti-Air Turret', cost: 100, hp: 160, blurb: 'Shoots the lane and spring-punches flyers' },
+  springlobber: { label: 'Spring Lobber', cost: 100, hp: 160, blurb: 'Lobs studs and spring-punches nearby flyers' },
+  doublepuncher: { label: 'Double Puncher', cost: 100, hp: 260, blurb: 'Punches ground shells and flying shells' },
+  frostspring: { label: 'Frost Spring', cost: 100, hp: 160, blurb: 'Icy studs plus a spring punch for flyers' },
+  spikespring: { label: 'Spike Spring', cost: 90, hp: 190, blurb: 'Spiked springs. Extra crack on flying shells' },
+  snarespring: { label: 'Snare Spring', cost: 80, hp: 180, blurb: 'Slows ground bugs and spring-punches flyers' },
+  superspring: { label: 'Super Spring', cost: 100, hp: 230, blurb: 'Twin springs. Fast, heavy hits on flyers' },
 };
 
 const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
@@ -275,6 +421,33 @@ const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
   ['spikebrick', 'ice', 'iciclespike'],
   ['spikebrick', 'trap', 'razorgoo'],
   ['spikebrick', 'spikebrick', 'megaspikes'],
+  ['gatherer', 'wall', 'vaultwall'],
+  ['gatherer', 'shooter', 'coinshooter'],
+  ['gatherer', 'lobber', 'skyharvester'],
+  ['gatherer', 'smacker', 'goldknuckle'],
+  ['gatherer', 'ice', 'frostbank'],
+  ['gatherer', 'spikebrick', 'spikemint'],
+  ['gatherer', 'trap', 'stickymint'],
+  ['gatherer', 'gatherer', 'turbogatherer'],
+  ['gatherer', 'blaster', 'jackpotmine'],
+  ['gatherer', 'spring', 'skybank'],
+  ['blaster', 'wall', 'blastwall'],
+  ['blaster', 'shooter', 'boomshooter'],
+  ['blaster', 'lobber', 'mortarlobber'],
+  ['blaster', 'smacker', 'boomfist'],
+  ['blaster', 'ice', 'cryomine'],
+  ['blaster', 'spikebrick', 'shrapnelmine'],
+  ['blaster', 'trap', 'stickybomb'],
+  ['blaster', 'blaster', 'megablaster'],
+  ['blaster', 'spring', 'flakspring'],
+  ['spring', 'wall', 'bouncerfort'],
+  ['spring', 'shooter', 'antiairturret'],
+  ['spring', 'lobber', 'springlobber'],
+  ['spring', 'smacker', 'doublepuncher'],
+  ['spring', 'ice', 'frostspring'],
+  ['spring', 'spikebrick', 'spikespring'],
+  ['spring', 'trap', 'snarespring'],
+  ['spring', 'spring', 'superspring'],
 ];
 
 function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
@@ -329,31 +502,106 @@ export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
   iciclespike: ['ICICLE!', 'SPIKE!'],
   razorgoo: ['RAZOR!', 'GOO!'],
   megaspikes: ['MEGA!', 'SPIKES!'],
+  vaultwall: ['VAULT!', 'WALL!'],
+  coinshooter: ['COIN!', 'SHOT!'],
+  skyharvester: ['SKY!', 'HARVEST!'],
+  goldknuckle: ['GOLD!', 'KNUCKLE!'],
+  frostbank: ['FROST!', 'BANK!'],
+  spikemint: ['SPIKE!', 'MINT!'],
+  stickymint: ['STICKY!', 'MINT!'],
+  turbogatherer: ['TURBO!', 'GATHER!'],
+  jackpotmine: ['JACKPOT!', 'MINE!'],
+  skybank: ['SKY!', 'BANK!'],
+  blastwall: ['BLAST!', 'WALL!'],
+  boomshooter: ['BOOM!', 'SHOT!'],
+  mortarlobber: ['MORTAR!', 'LOB!'],
+  boomfist: ['BOOM!', 'FIST!'],
+  cryomine: ['CRYO!', 'MINE!'],
+  shrapnelmine: ['SHRAPNEL!', 'MINE!'],
+  stickybomb: ['STICKY!', 'BOMB!'],
+  megablaster: ['MEGA!', 'BLAST!'],
+  flakspring: ['FLAK!', 'SPRING!'],
+  bouncerfort: ['BOUNCE!', 'FORT!'],
+  antiairturret: ['ANTI-AIR!', 'TURRET!'],
+  springlobber: ['SPRING!', 'LOB!'],
+  doublepuncher: ['DOUBLE!', 'PUNCH!'],
+  frostspring: ['FROST!', 'SPRING!'],
+  spikespring: ['SPIKE!', 'SPRING!'],
+  snarespring: ['SNARE!', 'SPRING!'],
+  superspring: ['SUPER!', 'SPRING!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
-export const TOOL_ORDER: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap'];
+export const TOOL_PAGE_1: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice'];
+export const TOOL_PAGE_2: ToolKind[] = ['spikebrick', 'trap', 'gatherer', 'blaster', 'spring'];
+export const TOOL_ORDER: ToolKind[] = [...TOOL_PAGE_1, ...TOOL_PAGE_2];
+
+export function toolsOnPage(page: 0 | 1): ToolKind[] {
+  return page === 0 ? TOOL_PAGE_1 : TOOL_PAGE_2;
+}
 
 export function isToolKind(kind: TowerKind): kind is ToolKind {
   return (TOOL_ORDER as readonly string[]).includes(kind);
 }
 
 export function isTrapKind(kind: TowerKind): boolean {
-  return kind === 'trap' || kind === 'permafrost' || kind === 'razorgoo';
+  return kind === 'trap' || kind === 'permafrost' || kind === 'razorgoo' || kind === 'stickymint' || kind === 'stickybomb';
 }
 
-/** Floor plates critters walk over. Includes glue, ice glue, and spike floors. */
+export function isMineKind(kind: TowerKind): boolean {
+  return (
+    kind === 'blaster' ||
+    kind === 'jackpotmine' ||
+    kind === 'cryomine' ||
+    kind === 'shrapnelmine' ||
+    kind === 'stickybomb' ||
+    kind === 'megablaster'
+  );
+}
+
+/** Floor plates critters walk over. Includes glue, ice glue, spike floors, and mines. */
 export function isFloorKind(kind: TowerKind): boolean {
-  return isTrapKind(kind) || kind === 'spikebrick' || kind === 'megaspikes';
+  return isTrapKind(kind) || kind === 'spikebrick' || kind === 'megaspikes' || kind === 'spikemint' || isMineKind(kind);
 }
 
 /** Tall spike walls that snag flyers. */
 export function isFlyerSnag(kind: TowerKind): boolean {
-  return kind === 'spike' || kind === 'thornfort';
+  return kind === 'spike' || kind === 'thornfort' || kind === 'bouncerfort';
 }
 
 export function isSpikeFloor(kind: TowerKind): boolean {
-  return kind === 'spikebrick' || kind === 'razorgoo' || kind === 'megaspikes';
+  return kind === 'spikebrick' || kind === 'razorgoo' || kind === 'megaspikes' || kind === 'spikemint' || kind === 'shrapnelmine';
+}
+
+export function isGatherKind(kind: TowerKind): boolean {
+  return (
+    kind === 'gatherer' ||
+    kind === 'turbogatherer' ||
+    kind === 'vaultwall' ||
+    kind === 'coinshooter' ||
+    kind === 'skyharvester' ||
+    kind === 'goldknuckle' ||
+    kind === 'frostbank' ||
+    kind === 'spikemint' ||
+    kind === 'stickymint' ||
+    kind === 'skybank'
+  );
+}
+
+export function isSpringKind(kind: TowerKind): boolean {
+  return (
+    kind === 'spring' ||
+    kind === 'skybank' ||
+    kind === 'flakspring' ||
+    kind === 'bouncerfort' ||
+    kind === 'antiairturret' ||
+    kind === 'springlobber' ||
+    kind === 'doublepuncher' ||
+    kind === 'frostspring' ||
+    kind === 'spikespring' ||
+    kind === 'snarespring' ||
+    kind === 'superspring'
+  );
 }
 
 export function isIceKind(kind: TowerKind): boolean {
@@ -364,7 +612,10 @@ export function isIceKind(kind: TowerKind): boolean {
     kind === 'glacier' ||
     kind === 'frostrepeater' ||
     kind === 'permafrost' ||
-    kind === 'blizzard'
+    kind === 'blizzard' ||
+    kind === 'frostbank' ||
+    kind === 'frostspring' ||
+    kind === 'cryomine'
   );
 }
 
@@ -524,6 +775,63 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     armor: 1,
     blurb: 'Zaps a tower offline for 4 seconds. Floor traps ignore the zap.',
   },
+  ironHornet: {
+    label: 'Iron Hornet',
+    hp: 88,
+    speed: 0.78,
+    dps: 12,
+    reward: 16,
+    armor: 0.38,
+    shell: true,
+    flying: true,
+    blurb: 'Armored flyer. Spring Hitter cracks the flying shell.',
+  },
+  shellTank: {
+    label: 'Shell Tank',
+    hp: 260,
+    speed: 0.18,
+    dps: 36,
+    reward: 22,
+    armor: 0.28,
+    shell: true,
+    blurb: 'Slow armored tank. Brick Blaster cracks the shell.',
+  },
+  thief: {
+    label: 'Brick Thief',
+    hp: 70,
+    speed: 0.62,
+    dps: 14,
+    reward: 12,
+    armor: 1,
+    blurb: 'Steals bricks while chewing. Guard the Gatherers.',
+  },
+  hopper: {
+    label: 'Spring Hopper',
+    hp: 54,
+    speed: 0.92,
+    dps: 10,
+    reward: 11,
+    armor: 1,
+    blurb: 'Leaps over blocking walls. Floor traps still catch it.',
+  },
+  splitMite: {
+    label: 'Split Mite',
+    hp: 84,
+    speed: 0.4,
+    dps: 16,
+    reward: 10,
+    armor: 1,
+    blurb: 'Pops into two tiny mites when defeated.',
+  },
+  miniMite: {
+    label: 'Mini Mite',
+    hp: 22,
+    speed: 1.15,
+    dps: 8,
+    reward: 3,
+    armor: 1,
+    blurb: 'Tiny and fast. Does not split again.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -543,6 +851,11 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'bumble',
   'stink',
   'flea',
+  'ironHornet',
+  'shellTank',
+  'thief',
+  'hopper',
+  'splitMite',
 ];
 
 /**
@@ -559,6 +872,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   7: 'leech',
   8: 'bumble',
   9: 'stink',
+  10: 'shellTank',
 };
 
 export interface WaveDef {
@@ -579,6 +893,11 @@ export interface WaveDef {
   skyHornet?: number;
   magmaQueen?: number;
   sapBeetle?: number;
+  ironHornet?: number;
+  shellTank?: number;
+  thief?: number;
+  hopper?: number;
+  splitMite?: number;
   gap: number;
 }
 
@@ -671,6 +990,15 @@ export const WAVES_L9: WaveDef[] = [
   { bumble: 5, stink: 3, flea: 5, beetle: 2, flyingAnt: 2, blob: 2, gap: 1.6 },
 ];
 
+/** Critter Finale. All five new bugs mixed with classic critters. */
+export const WAVES_L10: WaveDef[] = [
+  { hopper: 2, thief: 1, blob: 2, gap: 3.4 },
+  { ironHornet: 3, hopper: 3, splitMite: 2, flyingAnt: 1, gap: 2.7 },
+  { shellTank: 1, thief: 2, ironHornet: 3, beetle: 1, blob: 2, gap: 2.3 },
+  { shellTank: 2, splitMite: 2, hopper: 3, ironHornet: 3, bumble: 2, gap: 2.0 },
+  { shellTank: 2, thief: 3, splitMite: 3, hopper: 3, ironHornet: 4, moth: 1, blob: 2, gap: 1.7 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -699,6 +1027,11 @@ export function endlessWave(index: number): WaveDef {
     bumble: n >= 8 ? cut(Math.min(8, 1 + Math.floor((n - 8) * 0.4))) : 0,
     stink: n >= 8 ? cut(Math.min(6, 1 + Math.floor((n - 8) * 0.3))) : 0,
     flea: n >= 8 ? cut(Math.min(8, 1 + Math.floor((n - 8) * 0.45))) : 0,
+    ironHornet: n >= 8 ? cut(Math.min(7, 1 + Math.floor((n - 8) * 0.4))) : 0,
+    shellTank: n >= 9 ? cut(Math.min(5, 1 + Math.floor((n - 9) * 0.3))) : 0,
+    thief: n >= 8 ? cut(Math.min(6, 1 + Math.floor((n - 8) * 0.35))) : 0,
+    hopper: n >= 9 ? cut(Math.min(7, 1 + Math.floor((n - 9) * 0.4))) : 0,
+    splitMite: n >= 9 ? cut(Math.min(6, 1 + Math.floor((n - 9) * 0.35))) : 0,
     sapBeetle: n >= 5 ? Math.min(6, 1 + Math.floor((n - 5) * 0.35)) : 0,
     kingCrab: cycle === 0 ? 1 : 0,
     skyHornet: cycle === 1 ? 1 : 0,
@@ -951,9 +1284,37 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  10: {
+    id: 10,
+    name: 'Critter Finale',
+    tagline: 'Every new bug. Every new tower.',
+    intro: 'Iron Hornets fly with shells. Shell Tanks crawl. Thieves steal bricks.',
+    teach: 'Gatherer catches bricks. Blaster cracks tanks. Spring punches flyers!',
+    theme: 'finale',
+    tools: TOOL_ORDER,
+    waves: WAVES_L10,
+    startBricks: 520,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 64, speed: 0.48 },
+      beetle: { hp: 170, speed: 0.3, armor: 0.52 },
+      flyingAnt: { hp: 62, speed: 1.0 },
+      bumble: { hp: 54, speed: 0.94 },
+      moth: { hp: 92, speed: 0.62, armor: 0.38 },
+      ironHornet: { hp: 82, speed: 0.74, armor: 0.4 },
+      shellTank: { hp: 220, speed: 0.17, armor: 0.3 },
+      thief: { hp: 62, speed: 0.58 },
+      hopper: { hp: 50, speed: 0.88 },
+      splitMite: { hp: 72, speed: 0.38 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

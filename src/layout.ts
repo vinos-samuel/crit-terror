@@ -1,4 +1,4 @@
-import { COLS, ROWS, type ToolKind } from './config';
+import { COLS, ROWS, toolsOnPage, type ToolKind } from './config';
 
 export interface Rect {
   x: number;
@@ -22,6 +22,8 @@ export interface Layout {
   cellW: number;
   cellH: number;
   tools: Record<ToolKind, Rect>;
+  toolSlots: Rect[];
+  pageFlip: Rect;
   startBtn: Rect;
   sellBtn: Rect;
   hint: { x: number; y: number; w: number };
@@ -29,11 +31,17 @@ export interface Layout {
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 
-function sevenTools(x0: number, y: number, w: number, h: number, gap: number): Record<ToolKind, Rect> {
-  const kinds: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap'];
+function fiveSlots(x0: number, y: number, w: number, h: number, gap: number): Rect[] {
+  return [0, 1, 2, 3, 4].map((i) => r(x0 + i * (w + gap), y, w, h));
+}
+
+function toolsFromSlots(slots: Rect[]): Record<ToolKind, Rect> {
   const tools = {} as Record<ToolKind, Rect>;
-  kinds.forEach((kind, i) => {
-    tools[kind] = r(x0 + i * (w + gap), y, w, h);
+  toolsOnPage(0).forEach((kind, i) => {
+    tools[kind] = slots[i];
+  });
+  toolsOnPage(1).forEach((kind, i) => {
+    tools[kind] = slots[i];
   });
   return tools;
 }
@@ -41,6 +49,7 @@ function sevenTools(x0: number, y: number, w: number, h: number, gap: number): R
 function landscape(): Layout {
   const cellW = 94;
   const cellH = 86;
+  const slots = fiveSlots(8, 578, 168, 118, 6);
   return {
     W: 1280,
     H: 720,
@@ -55,10 +64,12 @@ function landscape(): Layout {
     rift: r(236 + cellW * COLS, 96, 1280 - (236 + cellW * COLS), 474),
     cellW,
     cellH,
-    tools: sevenTools(8, 578, 148, 118, 6),
+    tools: toolsFromSlots(slots),
+    toolSlots: slots,
+    pageFlip: r(878, 586, 72, 104),
     startBtn: r(1088, 586, 184, 104),
     sellBtn: r(1088, 546, 184, 36),
-    hint: { x: 640, y: 556, w: 900 },
+    hint: { x: 640, y: 556, w: 820 },
   };
 }
 
@@ -78,6 +89,7 @@ function portrait(aspect: number): Layout {
   const toolsY = lawnY + lawnH + 70 + rest * 0.15;
   const toolH = 196 + rest * 0.2;
   const startY = toolsY + toolH + 28 + rest * 0.1;
+  const slots = fiveSlots(6, toolsY, 104, toolH, 5);
   return {
     W: 720,
     H,
@@ -92,7 +104,9 @@ function portrait(aspect: number): Layout {
     rift: r(lawnX + cellW * COLS, lawnY - 20, 720 - (lawnX + cellW * COLS), lawnH + 40),
     cellW,
     cellH,
-    tools: sevenTools(6, toolsY, 96, toolH, 5),
+    tools: toolsFromSlots(slots),
+    toolSlots: slots,
+    pageFlip: r(552, toolsY + 28, 72, toolH - 56),
     startBtn: r(150, startY, 420, 104),
     sellBtn: r(16, startY, 124, 104),
     hint: { x: 360, y: lawnY + lawnH + 36, w: 680 },
@@ -113,4 +127,11 @@ export function cellAt(L: Layout, x: number, y: number): { row: number; col: num
   const row = Math.floor((y - L.lawn.y) / L.cellH);
   if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
   return { row, col };
+}
+
+export function toolRect(L: Layout, kind: ToolKind, page: 0 | 1): Rect | null {
+  const list = toolsOnPage(page);
+  const i = list.indexOf(kind);
+  if (i < 0) return null;
+  return L.toolSlots[i] ?? null;
 }
