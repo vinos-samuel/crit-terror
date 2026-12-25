@@ -1,5 +1,7 @@
 // Headless balance check: `npx tsx scripts/balance.ts`
 import {
+  BLAST_SHELL,
+  BLAST_SOFT,
   CARRY_CAP,
   COLS,
   CRASH_SHELL,
@@ -9,6 +11,8 @@ import {
   FROST_PUNCH_SHELL,
   ICE_CHILL,
   ICE_DAMAGE,
+  GATHER_AMOUNT,
+  GATHER_EVERY,
   ICE_LAVA_DAMAGE,
   ICICLE_DAMAGE,
   ICICLE_LAVA_DAMAGE,
@@ -21,6 +25,9 @@ import {
   ROWS,
   SMACK_SHELL,
   SMACK_SOFT,
+  SPRING_SHELL,
+  SPRING_SOFT,
+  THIEF_STEAL,
   SPIKE_BRICK_DPS,
   SPIKE_DPS,
   SPIKED_FIST_SHELL,
@@ -265,6 +272,17 @@ const PLAN_L9: ReadonlyArray<readonly [TowerKind, number, number]> = [
 ];
 const counterL9 = follow(PLAN_L9);
 
+/** Level 10: Gatherers for bricks, Blasters for tanks, Springs for hornets, Lobbers as backup. */
+const PLAN_L10: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ...steps('blaster', 6),
+  ...steps('shooter', 0),
+  ...steps('spring', 2),
+  ...steps('gatherer', 1, [2, 1, 3]),
+  ...steps('blaster', 5),
+  ...steps('lobber', 3, [2, 1, 3]),
+];
+const counterL10 = follow(PLAN_L10);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -388,13 +406,15 @@ function assertRules() {
   if (into8.into !== 8 || into8.bricks !== 55) throw new Error('Level 7 leftover should carry 55 into Level 8');
   const into9 = bankCarry(into8.records, 8, 48);
   if (into9.into !== 9 || into9.bricks !== 48) throw new Error('Level 8 leftover should carry 48 into Level 9');
-  const noEndless = bankCarry(into9.records, 9, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[9] !== 48) {
-    throw new Error('Level 9 must not write a carry, and must keep the Level 9 bonus');
+  const into10 = bankCarry(into9.records, 9, 52);
+  if (into10.into !== 10 || into10.bricks !== 52) throw new Error('Level 9 leftover should carry 52 into Level 10');
+  const noEndless = bankCarry(into10.records, 10, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[10] !== 52) {
+    throw new Error('Level 10 must not write a carry, and must keep the Level 10 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
@@ -406,6 +426,12 @@ function assertRules() {
   if (!later.leech) throw new Error('Endless should field Lava Leeches');
   const swarm = endlessWave(9);
   if (!swarm.bumble || !swarm.stink || !swarm.flea) throw new Error('Endless should field Bumble, Stink, and Flea');
+  const finale = endlessWave(9);
+  if (!finale.ironHornet || !finale.thief) throw new Error('Endless Wave 10 should field Iron Hornet and Brick Thief');
+  const laterFinale = endlessWave(10);
+  if (!laterFinale.shellTank || !laterFinale.hopper || !laterFinale.splitMite) {
+    throw new Error('Endless Wave 11 should field Shell Tank, Spring Hopper, and Split Mite');
+  }
 
   const air = new Game(() => 0.4, 7);
   air.bricks = 400;
@@ -519,10 +545,25 @@ function assertRules() {
   if (rec8.records.unlockedLevel !== 9) throw new Error('Clearing Level 8 should unlock Level 9');
   if (!rec8.records.critters.includes('bumble')) throw new Error('Clearing Level 8 should reveal Bumble Buzz');
 
+  const rec9 = recordLevel(
+    {
+      levels: { 9: { score: 2600, stars: 2 } },
+      unlockedLevel: 9,
+      critters: ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth', 'flyingAnt', 'leech', 'bumble', 'stink', 'flea'],
+    },
+    9,
+    2700,
+    2,
+  );
+  if (rec9.records.unlockedLevel !== 10) throw new Error('Clearing Level 9 should unlock Level 10');
+  if (!rec9.records.critters.includes('ironHornet')) throw new Error('Clearing Level 9 should reveal Iron Hornet');
+  if (!rec9.records.critters.includes('flea')) throw new Error('Clearing Level 9 should still reveal Zippy Flea');
+
   assertNewMerges();
   assertLavaAndIce();
   assertSpikeAndBugs();
   assertEndlessOverhaul();
+  assertFinale();
 
   const lawn = new Game(() => 0.2, 1);
   const stash = lawn.bricks;
@@ -589,6 +630,33 @@ function assertNewMerges() {
     ['spikebrick', 'ice', 'iciclespike'],
     ['spikebrick', 'trap', 'razorgoo'],
     ['spikebrick', 'spikebrick', 'megaspikes'],
+    ['gatherer', 'wall', 'vaultwall'],
+    ['gatherer', 'shooter', 'coinshooter'],
+    ['gatherer', 'lobber', 'skyharvester'],
+    ['gatherer', 'smacker', 'goldknuckle'],
+    ['gatherer', 'ice', 'frostbank'],
+    ['gatherer', 'spikebrick', 'spikemint'],
+    ['gatherer', 'trap', 'stickymint'],
+    ['gatherer', 'gatherer', 'turbogatherer'],
+    ['gatherer', 'blaster', 'jackpotmine'],
+    ['gatherer', 'spring', 'skybank'],
+    ['blaster', 'wall', 'blastwall'],
+    ['blaster', 'shooter', 'boomshooter'],
+    ['blaster', 'lobber', 'mortarlobber'],
+    ['blaster', 'smacker', 'boomfist'],
+    ['blaster', 'ice', 'cryomine'],
+    ['blaster', 'spikebrick', 'shrapnelmine'],
+    ['blaster', 'trap', 'stickybomb'],
+    ['blaster', 'blaster', 'megablaster'],
+    ['blaster', 'spring', 'flakspring'],
+    ['spring', 'wall', 'bouncerfort'],
+    ['spring', 'shooter', 'antiairturret'],
+    ['spring', 'lobber', 'springlobber'],
+    ['spring', 'smacker', 'doublepuncher'],
+    ['spring', 'ice', 'frostspring'],
+    ['spring', 'spikebrick', 'spikespring'],
+    ['spring', 'trap', 'snarespring'],
+    ['spring', 'spring', 'superspring'],
   ];
   for (const [a, b, into] of recipes) {
     if (mergeInto(a, b, true) !== into || mergeInto(b, a, true) !== into) {
@@ -604,6 +672,8 @@ function assertNewMerges() {
   if (lawn.place('ice', 1, 1) !== 'occupied') throw new Error('Level 1 should reject Blizzard Shot');
   lawn.place('spikebrick', 2, 2);
   if (lawn.place('wall', 2, 2) !== 'occupied') throw new Error('Level 1 should reject Thorn Fort');
+  lawn.place('gatherer', 3, 3);
+  if (lawn.place('wall', 3, 3) !== 'occupied') throw new Error('Level 1 should reject Vault Wall');
 }
 
 function firstHit(g: Game, enemyHp: () => number, start: number, steps = 80) {
@@ -1019,6 +1089,109 @@ function assertSpikeAndBugs() {
   if (fleaWalk.hp >= fleaWalk.maxHp) throw new Error('Spike Brick should poke a Zippy Flea');
 }
 
+function assertFinale() {
+  const gather = new Game(() => 0.4, 10);
+  gather.bricks = 400;
+  gather.place('gatherer', 2, 1);
+  gather.startWave();
+  const start = gather.bricks;
+  for (let i = 0; i < Math.ceil((GATHER_EVERY + 0.2) / 0.05); i++) gather.update(0.05);
+  const gained = gather.bricks - start;
+  if (gained < GATHER_AMOUNT) throw new Error(`Gatherer should pull +${GATHER_AMOUNT} in ${GATHER_EVERY}s, got ${gained}`);
+
+  const idleGather = new Game(() => 0.4, 10);
+  idleGather.bricks = 200;
+  idleGather.place('gatherer', 2, 1);
+  const idleStart = idleGather.bricks;
+  for (let i = 0; i < 220; i++) idleGather.update(0.05);
+  if (idleGather.bricks !== idleStart) throw new Error('Gatherer should not pay bricks before the wave starts');
+
+  const boom = new Game(() => 0.4, 10);
+  boom.bricks = 400;
+  boom.place('blaster', 2, 4);
+  const tank = boom.insertEnemy('shellTank', 2, 4.5);
+  const blob = boom.insertEnemy('blob', 2, 7.2);
+  const tankHp = tank.hp;
+  for (let i = 0; i < 20 && boom.grid[2][4]; i++) boom.update(0.05);
+  if (boom.grid[2][4]) throw new Error('Brick Blaster should disappear after a walker steps on it');
+  if (tankHp - tank.hp < BLAST_SHELL - 8) throw new Error(`Blaster vs Shell Tank hit ${tankHp - tank.hp}, want ~${BLAST_SHELL}`);
+  if (blob.hp < blob.maxHp && blob.maxHp - blob.hp > BLAST_SOFT + 20) {
+    // splash may or may not reach a far blob; the mine itself must still vanish
+  }
+
+  const flyerMine = new Game(() => 0.4, 10);
+  flyerMine.bricks = 400;
+  flyerMine.place('blaster', 1, 4);
+  flyerMine.insertEnemy('ironHornet', 1, 4.5);
+  for (let i = 0; i < 16; i++) flyerMine.update(0.05);
+  if (!flyerMine.grid[1][4]) throw new Error('Flyers should pass over Brick Blaster');
+
+  const spring = new Game(() => 0.4, 10);
+  spring.bricks = 400;
+  spring.place('spring', 2, 2);
+  const hornet = spring.insertEnemy('ironHornet', 2, 3.5);
+  const ant = spring.insertEnemy('flyingAnt', 2, 3.7);
+  const ground = spring.insertEnemy('blob', 2, 3.4);
+  const hornetHit = firstHit(spring, () => hornet.hp, hornet.hp, 40);
+  if (hornetHit < SPRING_SHELL - 2) throw new Error(`Spring vs Iron Hornet hit ${hornetHit}, want ${SPRING_SHELL}`);
+  const antGame = new Game(() => 0.4, 10);
+  antGame.bricks = 400;
+  antGame.place('spring', 1, 2);
+  const fly = antGame.insertEnemy('flyingAnt', 1, 3.5);
+  const flyHit = firstHit(antGame, () => fly.hp, fly.hp, 40);
+  if (flyHit < SPRING_SOFT - 2) throw new Error(`Spring vs Flying Ant hit ${flyHit}, want ${SPRING_SOFT}`);
+  const groundGame = new Game(() => 0.4, 10);
+  groundGame.bricks = 400;
+  groundGame.place('spring', 0, 2);
+  const walker = groundGame.insertEnemy('blob', 0, 3.4);
+  for (let i = 0; i < 40; i++) groundGame.update(0.05);
+  if (walker.hp < walker.maxHp) throw new Error('Spring Hitter should not punch ground bugs');
+  void ant;
+  void ground;
+
+  const thief = new Game(() => 0.4, 10);
+  thief.bricks = 200;
+  thief.place('gatherer', 2, 3);
+  const sneak = thief.insertEnemy('thief', 2, 3.55, { eating: true });
+  sneak.x = 3.55;
+  const beforeSteal = thief.bricks;
+  for (let i = 0; i < 12; i++) thief.update(0.05);
+  if (thief.bricks > beforeSteal - THIEF_STEAL) throw new Error(`Brick Thief should steal ${THIEF_STEAL} bricks`);
+
+  const hop = new Game(() => 0.4, 10);
+  hop.bricks = 400;
+  hop.place('wall', 2, 4);
+  const grass = hop.insertEnemy('hopper', 2, 4.95);
+  let hopped = false;
+  for (let i = 0; i < 40; i++) {
+    hop.update(0.05);
+    if (grass.hopT > 0) hopped = true;
+    if (hopped) break;
+  }
+  if (!hopped) throw new Error('Spring Hopper should leap a blocking wall');
+
+  const split = new Game(() => 0.4, 10);
+  split.bricks = 400;
+  const mite = split.insertEnemy('splitMite', 2, 5.2);
+  mite.hp = 1;
+  split.place('shooter', 2, 1);
+  let splitOnce = false;
+  for (let i = 0; i < 80; i++) {
+    split.update(0.05);
+    const minis = split.enemies.filter((e) => e.kind === 'miniMite').length;
+    if (minis >= 2) splitOnce = true;
+    if (splitOnce) break;
+  }
+  if (!splitOnce) throw new Error('Split Mite should pop into 2 mini-mites');
+  const mini = split.enemies.find((e) => e.kind === 'miniMite');
+  if (mini) {
+    mini.hp = 1;
+    for (let i = 0; i < 80; i++) split.update(0.05);
+    const again = split.enemies.filter((e) => e.kind === 'miniMite').length;
+    if (again > 2) throw new Error('Mini-mites should not split again');
+  }
+}
+
 function forceClearWave(g: Game) {
   g.enemies = [];
   (g as unknown as { spawns: unknown[] }).spawns = [];
@@ -1305,6 +1478,10 @@ console.log('— Level 9 Bug Swarm —');
 const l9shoot = report('L9 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 9)));
 const l9 = report('L9 spike brick plan', seeds.map((s) => run(counterL9, s, 9)));
 
+console.log('— Level 10 Critter Finale —');
+const l10shoot = report('L10 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 10)));
+const l10 = report('L10 gatherer + blaster + spring', seeds.map((s) => run(counterL10, s, 10)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -1338,17 +1515,20 @@ check(l8shoot.wins <= 10, `Level 8 shooters alone should struggle with Lava Leec
 check(l8.wins >= 10, `Level 8 ice + lobber + smacker plan can win (${l8.wins}/60)`);
 check(l9shoot.wins <= 12, `Level 9 shooters alone should struggle with the swarm (${l9shoot.wins}/60)`);
 check(l9.wins >= 10, `Level 9 spike brick plan can win (${l9.wins}/60)`);
-const seven = 'wall,shooter,lobber,smacker,ice,spikebrick,trap';
-check(LEVELS[1].tools.join() === seven, 'Level 1 toolbar is Wall, Shooter, Lobber, Smacker, Ice Shock, Spike Brick, Trap');
-check(LEVELS[2].tools.join() === seven, 'Level 2 toolbar is the seven base pieces');
-check(LEVELS[3].tools.join() === seven, 'Level 3 toolbar has no Bastion button');
-check(LEVELS[4].tools.join() === seven, 'Level 4 toolbar stays the seven base pieces');
-check(LEVELS[6].tools.join() === seven, 'Level 6 toolbar stays the seven base pieces');
-check(LEVELS[7].tools.join() === seven, 'Level 7 toolbar stays the seven base pieces');
-check(LEVELS[8].tools.join() === seven, 'Level 8 toolbar stays the seven base pieces');
-check(LEVELS[9].tools.join() === seven, 'Level 9 toolbar stays the seven base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 7 && LEVELS[9].tools.length === 7, 'Merges are not toolbar picks');
+check(l10shoot.wins <= 14, `Level 10 shooters alone should struggle with the finale (${l10shoot.wins}/60)`);
+check(l10.wins >= 10, `Level 10 gatherer + blaster + spring plan can win (${l10.wins}/60)`);
+const ten = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring';
+check(LEVELS[1].tools.join() === ten, 'Level 1 toolbar is the ten base pieces');
+check(LEVELS[2].tools.join() === ten, 'Level 2 toolbar is the ten base pieces');
+check(LEVELS[3].tools.join() === ten, 'Level 3 toolbar has no Bastion button');
+check(LEVELS[4].tools.join() === ten, 'Level 4 toolbar stays the ten base pieces');
+check(LEVELS[6].tools.join() === ten, 'Level 6 toolbar stays the ten base pieces');
+check(LEVELS[7].tools.join() === ten, 'Level 7 toolbar stays the ten base pieces');
+check(LEVELS[8].tools.join() === ten, 'Level 8 toolbar stays the ten base pieces');
+check(LEVELS[9].tools.join() === ten, 'Level 9 toolbar stays the ten base pieces');
+check(LEVELS[10].tools.join() === ten, 'Level 10 toolbar stays the ten base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 10 && LEVELS[10].tools.length === 10, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))

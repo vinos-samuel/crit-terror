@@ -1,9 +1,9 @@
 import '@fontsource/luckiest-guy/400.css';
 import '@fontsource/patrick-hand/400.css';
 import './style.css';
-import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, type LevelId, type TowerKind } from './config';
+import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, toolsOnPage, type LevelId, type TowerKind } from './config';
 import { mulberry32 } from './ink';
-import { cellAt, hit } from './layout';
+import { cellAt, hit, toolRect } from './layout';
 import { overlayExtra, overlayLayout, perkCardLayout, Renderer, titleLayout, type Effect, type ViewState } from './render';
 import { PERKS } from './endless';
 import {
@@ -38,6 +38,7 @@ const view: ViewState = {
   outcome: null,
   freezeFx: false,
   reveal: null,
+  toolPage: 0,
 };
 
 function newGame(level?: LevelId, endless?: boolean) {
@@ -54,6 +55,7 @@ function newGame(level?: LevelId, endless?: boolean) {
   view.outcome = null;
   view.freezeFx = false;
   view.reveal = null;
+  view.toolPage = 0;
   view.screen = 'play';
   renderer.setTheme(view.game.theme);
   if (view.game.carried > 0) toast(`+${view.game.carried} bricks from the last level!`, 2.4);
@@ -239,7 +241,17 @@ function handleEvents(events: GameEvent[]) {
                                   ? '#b6e08a'
                                   : e.kind === 'flea'
                                     ? '#d98462'
-                                    : '#c8ec9f',
+                                    : e.kind === 'ironHornet'
+                                      ? '#c5ced6'
+                                      : e.kind === 'shellTank'
+                                        ? '#93a56a'
+                                        : e.kind === 'thief'
+                                          ? '#8a74a0'
+                                          : e.kind === 'hopper'
+                                            ? '#a6e07a'
+                                            : e.kind === 'splitMite' || e.kind === 'miniMite'
+                                              ? '#cbb8f0'
+                                              : '#c8ec9f',
         });
         addEffect({
           kind: 'float',
@@ -316,6 +328,33 @@ function handleEvents(events: GameEvent[]) {
           iciclespike: ['#c8f2ff', '#d5dde6'],
           razorgoo: ['#f8d55a', '#f4a19a'],
           megaspikes: ['#d5dde6', '#f4a19a'],
+          vaultwall: ['#ffe27a', '#fff3a6'],
+          coinshooter: ['#ffe27a', '#a3c2f5'],
+          skyharvester: ['#ffe27a', '#ffd7a8'],
+          goldknuckle: ['#ffe27a', '#f4a19a'],
+          frostbank: ['#c8f2ff', '#ffe27a'],
+          spikemint: ['#ffe27a', '#d5dde6'],
+          stickymint: ['#f8d55a', '#ffe27a'],
+          turbogatherer: ['#ffe27a', '#fff3a6'],
+          jackpotmine: ['#ffe27a', '#ffb15a'],
+          skybank: ['#ffe27a', '#b6e08a'],
+          blastwall: ['#f4a19a', '#ffb15a'],
+          boomshooter: ['#ffb15a', '#f4a19a'],
+          mortarlobber: ['#ffb15a', '#fff3a6'],
+          boomfist: ['#f4a19a', '#ffb15a'],
+          cryomine: ['#c8f2ff', '#ffb15a'],
+          shrapnelmine: ['#d5dde6', '#f4a19a'],
+          stickybomb: ['#f8d55a', '#ffb15a'],
+          megablaster: ['#f4a19a', '#fff3a6'],
+          flakspring: ['#ffb15a', '#b6e08a'],
+          bouncerfort: ['#b6e08a', '#f4a19a'],
+          antiairturret: ['#a3c2f5', '#b6e08a'],
+          springlobber: ['#ffd7a8', '#b6e08a'],
+          doublepuncher: ['#f4a19a', '#fff3a6'],
+          frostspring: ['#c8f2ff', '#b6e08a'],
+          spikespring: ['#d5dde6', '#b6e08a'],
+          snarespring: ['#f8d55a', '#b6e08a'],
+          superspring: ['#b6e08a', '#fff3a6'],
         };
         addEffect({
           kind: 'puff',
@@ -514,6 +553,71 @@ function handleEvents(events: GameEvent[]) {
         break;
       case 'perk':
         break;
+      case 'gather':
+        addEffect({
+          kind: 'float',
+          text: `+${e.amount}`,
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.2) * L.cellH,
+          dur: 1,
+          size: size * 0.28,
+        });
+        break;
+      case 'kaboom':
+        addEffect({
+          kind: 'word',
+          text: 'KABOOM!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.35) * L.cellH,
+          dur: 0.8,
+          size: size * 0.32,
+          rot: -0.08,
+          color: '#ffb15a',
+        });
+        addEffect({
+          kind: 'pop',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.55) * L.cellH,
+          dur: 0.4,
+          size: size * 0.5,
+        });
+        break;
+      case 'boing':
+        addEffect({
+          kind: 'word',
+          text: 'BOING!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.95,
+          dur: 0.55,
+          size: size * 0.24,
+          rot: 0.08,
+          color: '#b6e08a',
+        });
+        break;
+      case 'yoink':
+        addEffect({
+          kind: 'word',
+          text: 'YOINK!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.95,
+          dur: 0.6,
+          size: size * 0.24,
+          rot: -0.1,
+          color: '#cbb8f0',
+        });
+        break;
+      case 'split':
+        addEffect({
+          kind: 'word',
+          text: 'SPLIT!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.9,
+          dur: 0.7,
+          size: size * 0.26,
+          rot: 0.08,
+          color: '#cbb8f0',
+        });
+        break;
       case 'puff':
         addEffect({
           kind: 'word',
@@ -658,7 +762,11 @@ function uiTargetAt(x: number, y: number): string | null {
   if (hit(L.pauseBtn, x, y, 6)) return 'pause';
   if (g.endless && hit(L.sellBtn, x, y, 6)) return 'sell';
   if (hit(L.startBtn, x, y, 6)) return 'start';
-  for (const k of g.toolOrder) if (hit(L.tools[k], x, y, 8)) return k;
+  if (hit(L.pageFlip, x, y, 8)) return 'page';
+  for (const k of toolsOnPage(view.toolPage)) {
+    const rect = toolRect(L, k, view.toolPage);
+    if (rect && hit(rect, x, y, 8)) return k;
+  }
   return null;
 }
 
@@ -691,6 +799,10 @@ function onPointerDown(ev: PointerEvent) {
       return;
     case 'sell':
       view.game.toggleSell();
+      view.selected = null;
+      return;
+    case 'page':
+      view.toolPage = view.toolPage === 0 ? 1 : 0;
       view.selected = null;
       return;
     case 'perk0':
@@ -793,14 +905,18 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (view.paused) return;
-  const tools = g.toolOrder;
+  if (e.key === 'Tab' || e.key === 'q' || e.key === 'Q') {
+    e.preventDefault();
+    view.toolPage = view.toolPage === 0 ? 1 : 0;
+    view.selected = null;
+    return;
+  }
+  const tools = toolsOnPage(view.toolPage);
   if (e.key === '1' && tools[0]) selectTool(tools[0]);
   else if (e.key === '2' && tools[1]) selectTool(tools[1]);
   else if (e.key === '3' && tools[2]) selectTool(tools[2]);
   else if (e.key === '4' && tools[3]) selectTool(tools[3]);
   else if (e.key === '5' && tools[4]) selectTool(tools[4]);
-  else if (e.key === '6' && tools[5]) selectTool(tools[5]);
-  else if (e.key === '7' && tools[6]) selectTool(tools[6]);
   else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
@@ -903,8 +1019,8 @@ async function boot() {
     view.hold = true;
     view.paused = false;
     renderer.setTheme('quarry');
-  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -932,6 +1048,17 @@ async function boot() {
         { type: 'poke', row: 2, x: 4.5 },
         { type: 'buzz', row: 0, x: 6.8 },
         { type: 'puff', row: 1, x: 4.55 },
+      ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
+    if (level === 10) {
+      view.toolPage = 1;
+      handleEvents([
+        { type: 'boing', row: 2, x: 3.55 },
+        { type: 'kaboom', row: 1, col: 5 },
+        { type: 'yoink', row: 3, x: 4.55, amount: 5 },
+        { type: 'gather', row: 0, col: 1, amount: 10 },
       ]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;
