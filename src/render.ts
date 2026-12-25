@@ -153,8 +153,8 @@ export function titleLayout(L: Layout) {
   if (L.portrait) {
     const top = 12;
     const bannerH = 78;
-    const subY = top + bannerH + 14;
-    const cardsY = subY + 16;
+    const subY = top + bannerH + 22;
+    const cardsY = subY + 24;
     const cardH = Math.min(92, Math.max(78, (L.H - 1180) * 0.04 + 80));
     const gapX = 6;
     const pw = (720 - 20 - gapX * 4) / 5;
@@ -204,9 +204,9 @@ export function titleLayout(L: Layout) {
   const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
     const row = Math.floor(i / 5);
     const col = i % 5;
-    return { x: 22 + col * (pw + 10), y: 68 + row * (ph + 6), w: pw, h: ph };
+    return { x: 22 + col * (pw + 10), y: 90 + row * (ph + 6), w: pw, h: ph };
   });
-  const gy = 214;
+  const gy = 236;
   const gCols = 6;
   const gw = 196;
   const gh = 40;
@@ -229,8 +229,8 @@ export function titleLayout(L: Layout) {
   });
   const levelRows = Math.ceil(LEVEL_IDS.length / cols);
   return {
-    banner: { x: 290, y: 2, w: 700, h: 52 },
-    subtitle: { x: 640, y: 56 },
+    banner: { x: 290, y: 2, w: 700, h: 46 },
+    subtitle: { x: 640, y: 68 },
     panels,
     gallery,
     levels,
@@ -1553,11 +1553,14 @@ export class Renderer {
     inkText(this.ctx, v.toolPage === 0 ? '1/2' : '2/2', flip.x + flip.w / 2, fy + flip.h * 0.38, {
       size: L.portrait ? 22 : 26,
       fill: INK,
+      outline: 'none',
+      shadow: false,
     });
     inkText(this.ctx, 'FLIP', flip.x + flip.w / 2, fy + flip.h * 0.68, {
       size: L.portrait ? 14 : 16,
       fill: INK,
       outline: 'none',
+      shadow: false,
     });
 
     const sb = L.startBtn;
