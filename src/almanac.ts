@@ -79,9 +79,32 @@ export const ALMANAC_MERGES: readonly MergeRecipe[] = [
   { a: 'spring', b: 'spikebrick', into: 'spikespring' },
   { a: 'spring', b: 'trap', into: 'snarespring' },
   { a: 'spring', b: 'spring', into: 'superspring' },
+  { a: 'tingling', b: 'wall', into: 'shockwall' },
+  { a: 'tingling', b: 'shooter', into: 'sparkrepeater' },
+  { a: 'tingling', b: 'lobber', into: 'stormlobber' },
+  { a: 'tingling', b: 'smacker', into: 'thunderfist' },
+  { a: 'tingling', b: 'ice', into: 'frostvolt' },
+  { a: 'tingling', b: 'spikebrick', into: 'voltspikes' },
+  { a: 'tingling', b: 'trap', into: 'staticglue' },
+  { a: 'tingling', b: 'gatherer', into: 'sparkbank' },
+  { a: 'tingling', b: 'blaster', into: 'empmine' },
+  { a: 'tingling', b: 'spring', into: 'zapspring' },
+  { a: 'corroding', b: 'wall', into: 'acidwall' },
+  { a: 'corroding', b: 'shooter', into: 'venomrepeater' },
+  { a: 'corroding', b: 'lobber', into: 'acidmortar' },
+  { a: 'corroding', b: 'smacker', into: 'meltknuckle' },
+  { a: 'corroding', b: 'ice', into: 'slushacid' },
+  { a: 'corroding', b: 'spikebrick', into: 'acidspikes' },
+  { a: 'corroding', b: 'trap', into: 'acidpuddle' },
+  { a: 'corroding', b: 'gatherer', into: 'acidmint' },
+  { a: 'corroding', b: 'blaster', into: 'meltbomb' },
+  { a: 'corroding', b: 'spring', into: 'acidspring' },
+  { a: 'tingling', b: 'corroding', into: 'acidzapper' },
+  { a: 'tingling', b: 'tingling', into: 'voltcannon' },
+  { a: 'corroding', b: 'corroding', into: 'acidblaster' },
 ];
 
-/** 18 campaign critters + 3 Endless bosses + Sap Beetle. Mini Mites stay off the list. */
+/** 20 campaign critters + 3 Endless bosses + Sap Beetle. Mini Mites stay off the list. */
 export const ALMANAC_BUGS: readonly EnemyKind[] = [
   ...CRITTER_ORDER,
   'kingCrab',
@@ -103,6 +126,8 @@ const LEGO_ROLE: Record<ToolKind, string> = {
   gatherer: 'ECONOMY',
   blaster: 'TRAP',
   spring: 'AIR',
+  tingling: 'GROUND',
+  corroding: 'GROUND',
 };
 
 const LEGO_BLURB: Record<ToolKind, string> = {
@@ -116,6 +141,8 @@ const LEGO_BLURB: Record<ToolKind, string> = {
   gatherer: 'Catches +10 bricks every 10 seconds during a wave. Guard it — it has low HP.',
   blaster: 'A floor bomb. Ground bugs step on it and it goes KABOOM! It cracks shells.',
   spring: 'Spring-punches flyers ahead of it. Heavy hits crack flying shells.',
+  tingling: 'Fires electric studs down the lane. Heavy zaps on water-covered Lake Lice.',
+  corroding: 'Fires acid studs down the lane. Melts Metal Ants and cracks shells.',
 };
 
 const MERGE_BLURB: Record<MergeKind, string> = {
@@ -173,6 +200,29 @@ const MERGE_BLURB: Record<MergeKind, string> = {
   spikespring: 'Spiked springs with an extra crack on flying shells.',
   snarespring: 'Slows ground bugs and spring-punches flyers.',
   superspring: 'Twin springs. Fast, heavy hits on flyers.',
+  shockwall: 'A sturdy wall that zaps chewers and fires electric studs.',
+  sparkrepeater: 'Rapid twin volley: one electric stud and one standard stud.',
+  stormlobber: 'Lobs electric arcs. Hits flyers and zaps wet bugs.',
+  thunderfist: 'A heavy electric punch. Cracks shells and zaps water coats.',
+  frostvolt: 'Icy electric studs. Chills Lava Leeches and zaps wet bugs.',
+  voltspikes: 'Floor spikes that shock and poke walkers.',
+  staticglue: 'Floor glue that slows walkers and zaps them.',
+  sparkbank: 'Zaps bugs down the lane and catches +10 bricks.',
+  empmine: 'A floor mine with a massive electric and shell blast.',
+  zapspring: 'Spring-punches flyers and shocks nearby ground bugs.',
+  acidwall: 'A sturdy wall that corrodes chewers and shoots acid.',
+  venomrepeater: 'Rapid stream of acid studs and standard studs.',
+  acidmortar: 'Lobs corrosive globs at flyers, metal, and shells.',
+  meltknuckle: 'A corrosive close-range punch that crushes armor.',
+  slushacid: 'Cools Lava Leeches and melts metal and shells.',
+  acidspikes: 'Floor spikes that corrode walkers and shells.',
+  acidpuddle: 'Floor acid that slows walkers and melts metal.',
+  acidmint: 'Shoots acid studs and catches +10 bricks.',
+  meltbomb: 'A floor mine with a huge corrosive blast vs metal and shells.',
+  acidspring: 'A corrosive spring punch for flying shells and flyers.',
+  acidzapper: 'Fires electric and corrosive studs. Hits Lake Lice and Metal Ants.',
+  voltcannon: 'High-voltage rapid lightning studs that shred wet bugs.',
+  acidblaster: 'A heavy corrosive cannon that dissolves Metal Ants and shells.',
 };
 
 const BUG_TRAITS: Record<EnemyKind, string[]> = {
@@ -199,6 +249,8 @@ const BUG_TRAITS: Record<EnemyKind, string[]> = {
   hopper: ['HOPS', 'GROUND'],
   splitMite: ['SPLITS', 'GROUND'],
   miniMite: ['FAST', 'GROUND'],
+  lakeLice: ['WATER', 'GROUND'],
+  metalAnt: ['SHELL', 'METAL', 'GROUND'],
 };
 
 const BUG_BLURB: Record<EnemyKind, string> = {
@@ -225,6 +277,36 @@ const BUG_BLURB: Record<EnemyKind, string> = {
   hopper: 'Leaps over blocking walls. Floor traps still catch it.',
   splitMite: 'Pops into two tiny mites when defeated. Keep shooting the extras.',
   miniMite: 'Tiny and fast. Does not split again.',
+  lakeLice: 'Glossy water coat. Ordinary studs take a while. Tingling Studder zaps it.',
+  metalAnt: 'Slow steel armor. Ordinary studs tickle it. Corroding Stud melts it.',
+};
+
+const BUG_WEAK: Record<EnemyKind, string> = {
+  blob: 'Shooter, Lobber',
+  beetle: 'Brick Blaster, Smacker, Corroding Stud',
+  roller: 'Shooter, Lobber',
+  pogo: 'Glue Trap, Shooter',
+  crab: 'Brick Blaster, Smacker, Corroding Stud',
+  wisp: 'Shooter, Glue Trap',
+  skitter: 'Shooter, Lobber',
+  moth: 'Spring Hitter, Lobber',
+  flyingAnt: 'Lobber, Spike Wall',
+  leech: 'Ice Shock',
+  bumble: 'Lobber, Spring Hitter',
+  stink: 'Spike Brick, Glue Trap',
+  flea: 'Spike Brick, Glue Trap',
+  kingCrab: 'Brick Blaster, Missiler, Smacker',
+  skyHornet: 'Lobber, Spring Hitter, Spike Wall',
+  magmaQueen: 'Ice Shock',
+  sapBeetle: 'Spike Brick, Glue Trap',
+  ironHornet: 'Spring Hitter, Lobber',
+  shellTank: 'Brick Blaster, Smacker, Corroding Stud',
+  thief: 'Shooter, Lobber',
+  hopper: 'Spike Brick, Glue Trap',
+  splitMite: 'Shooter, Lobber',
+  miniMite: 'Shooter, Spike Brick',
+  lakeLice: 'Tingling Studder',
+  metalAnt: 'Corroding Stud',
 };
 
 export function hpBadge(hp: number): string {
@@ -256,6 +338,8 @@ const AIR_MERGES: ReadonlySet<MergeKind> = new Set([
   'skyrepeater',
   'burrlobber',
   'mortarlobber',
+  'stormlobber',
+  'acidmortar',
 ]);
 
 export function mergeRole(kind: MergeKind): string {
@@ -278,6 +362,10 @@ export function bugBlurb(kind: EnemyKind): string {
   return BUG_BLURB[kind];
 }
 
+export function bugWeakAgainst(kind: EnemyKind): string {
+  return BUG_WEAK[kind];
+}
+
 export function tabCount(tab: AlmanacTab): number {
   if (tab === 'legos') return ALMANAC_LEGOS.length;
   if (tab === 'merges') return ALMANAC_MERGES.length;
@@ -285,7 +373,7 @@ export function tabCount(tab: AlmanacTab): number {
 }
 
 export function pageSize(L: Layout, tab: AlmanacTab): number {
-  if (tab === 'legos') return 10;
+  if (tab === 'legos') return 12;
   if (L.portrait) return tab === 'merges' ? 8 : 8;
   return 12;
 }
@@ -350,8 +438,8 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
   };
   const paged = pageCount(L, tab) > 1;
   const pagerH = paged ? (L.portrait ? 52 : 56) : 0;
-  const cols = tab === 'legos' ? (L.portrait ? 2 : 5) : L.portrait ? 2 : 4;
-  const rows = tab === 'legos' ? (L.portrait ? 5 : 2) : L.portrait ? 4 : 3;
+  const cols = tab === 'legos' ? (L.portrait ? 2 : 6) : L.portrait ? 2 : 4;
+  const rows = tab === 'legos' ? (L.portrait ? 6 : 2) : L.portrait ? 4 : 3;
   const gap = L.portrait ? 8 : 10;
   const innerW = grid.w - 16;
   const innerH = grid.h - 16 - pagerH;

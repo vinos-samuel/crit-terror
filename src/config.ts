@@ -64,7 +64,32 @@ export type TowerKind =
   | 'frostspring'
   | 'spikespring'
   | 'snarespring'
-  | 'superspring';
+  | 'superspring'
+  | 'tingling'
+  | 'corroding'
+  | 'shockwall'
+  | 'sparkrepeater'
+  | 'stormlobber'
+  | 'thunderfist'
+  | 'frostvolt'
+  | 'voltspikes'
+  | 'staticglue'
+  | 'sparkbank'
+  | 'empmine'
+  | 'zapspring'
+  | 'acidwall'
+  | 'venomrepeater'
+  | 'acidmortar'
+  | 'meltknuckle'
+  | 'slushacid'
+  | 'acidspikes'
+  | 'acidpuddle'
+  | 'acidmint'
+  | 'meltbomb'
+  | 'acidspring'
+  | 'acidzapper'
+  | 'voltcannon'
+  | 'acidblaster';
 /** Toolbar pieces. Merges are never buttons. */
 export type ToolKind =
   | 'wall'
@@ -76,7 +101,9 @@ export type ToolKind =
   | 'trap'
   | 'gatherer'
   | 'blaster'
-  | 'spring';
+  | 'spring'
+  | 'tingling'
+  | 'corroding';
 export type MergeKind =
   | 'bastion'
   | 'missiler'
@@ -131,7 +158,30 @@ export type MergeKind =
   | 'frostspring'
   | 'spikespring'
   | 'snarespring'
-  | 'superspring';
+  | 'superspring'
+  | 'shockwall'
+  | 'sparkrepeater'
+  | 'stormlobber'
+  | 'thunderfist'
+  | 'frostvolt'
+  | 'voltspikes'
+  | 'staticglue'
+  | 'sparkbank'
+  | 'empmine'
+  | 'zapspring'
+  | 'acidwall'
+  | 'venomrepeater'
+  | 'acidmortar'
+  | 'meltknuckle'
+  | 'slushacid'
+  | 'acidspikes'
+  | 'acidpuddle'
+  | 'acidmint'
+  | 'meltbomb'
+  | 'acidspring'
+  | 'acidzapper'
+  | 'voltcannon'
+  | 'acidblaster';
 export type EnemyKind =
   | 'blob'
   | 'beetle'
@@ -155,8 +205,10 @@ export type EnemyKind =
   | 'thief'
   | 'hopper'
   | 'splitMite'
-  | 'miniMite';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  | 'miniMite'
+  | 'lakeLice'
+  | 'metalAnt';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden' | 'finale';
 
 export const ROWS = 5;
@@ -293,6 +345,67 @@ export const HOPPER_HOP_DUR = 0.4;
 export const HOPPER_HOP_DIST = 1.5;
 export const MINI_MITE_HP = 22;
 
+/** Tingling Studder. Flat electric studs miss high flyers, same as a Stud Shooter. */
+export const ZAP_COOLDOWN = 1.12;
+export const ZAP_DAMAGE = 18;
+export const ZAP_WATER_DAMAGE = 56;
+export const SPARK_REPEATER_COOLDOWN = 0.72;
+export const VOLT_CANNON_COOLDOWN = 0.62;
+export const VOLT_CANNON_DAMAGE = 22;
+export const VOLT_CANNON_WATER = 72;
+export const STORM_LOB_DAMAGE = 22;
+export const STORM_LOB_WATER = 58;
+export const THUNDER_FIST_SOFT = 30;
+export const THUNDER_FIST_SHELL = 62;
+export const THUNDER_FIST_WATER = 70;
+export const SHOCK_WALL_DPS = 10;
+export const SHOCK_WALL_WATER_DPS = 22;
+export const VOLT_SPIKES_DPS = 20;
+export const VOLT_SPIKES_WATER_DPS = 36;
+export const STATIC_GLUE_DPS = 12;
+export const STATIC_GLUE_WATER_DPS = 28;
+export const EMP_MINE_SOFT = 80;
+export const EMP_MINE_SHELL = 150;
+export const EMP_MINE_WATER = 180;
+export const ZAP_SPRING_SOFT = 38;
+export const ZAP_SPRING_SHELL = 68;
+export const FROST_VOLT_DAMAGE = 20;
+export const FROST_VOLT_WATER = 58;
+
+/** Corroding Stud. Flat acid studs miss high flyers. */
+export const ACID_COOLDOWN = 1.18;
+export const ACID_SOFT = 16;
+export const ACID_SHELL = 34;
+export const ACID_METAL = 64;
+export const VENOM_REPEATER_COOLDOWN = 0.74;
+export const ACID_BLASTER_COOLDOWN = 0.7;
+export const ACID_BLASTER_SOFT = 22;
+export const ACID_BLASTER_SHELL = 48;
+export const ACID_BLASTER_METAL = 86;
+export const ACID_MORTAR_SOFT = 24;
+export const ACID_MORTAR_SHELL = 52;
+export const ACID_MORTAR_METAL = 70;
+export const MELT_KNUCKLE_SOFT = 28;
+export const MELT_KNUCKLE_SHELL = 64;
+export const MELT_KNUCKLE_METAL = 82;
+export const ACID_WALL_DPS = 10;
+export const ACID_WALL_SHELL_DPS = 18;
+export const ACID_WALL_METAL_DPS = 28;
+export const ACID_SPIKES_DPS = 20;
+export const ACID_SPIKES_SHELL_DPS = 32;
+export const ACID_SPIKES_METAL_DPS = 44;
+export const ACID_PUDDLE_DPS = 12;
+export const ACID_PUDDLE_SHELL_DPS = 22;
+export const ACID_PUDDLE_METAL_DPS = 34;
+export const MELT_BOMB_SOFT = 80;
+export const MELT_BOMB_SHELL = 160;
+export const MELT_BOMB_METAL = 210;
+export const ACID_SPRING_SOFT = 38;
+export const ACID_SPRING_SHELL = 72;
+export const SLUSH_ACID_DAMAGE = 18;
+export const SLUSH_ACID_SHELL = 36;
+export const SLUSH_ACID_METAL = 62;
+
 /** Fixed-distance hop used by rollers (walls only) and pogo punks (any tower). */
 export const HOP_DUR = 0.42;
 export const HOP_DIST = 1.22;
@@ -391,6 +504,31 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
   spikespring: { label: 'Spike Spring', cost: 90, hp: 190, blurb: 'Spiked springs. Extra crack on flying shells' },
   snarespring: { label: 'Snare Spring', cost: 80, hp: 180, blurb: 'Slows ground bugs and spring-punches flyers' },
   superspring: { label: 'Super Spring', cost: 100, hp: 230, blurb: 'Twin springs. Fast, heavy hits on flyers' },
+  tingling: { label: 'Tingling', cost: 50, hp: 120, blurb: 'Electric studs. Zaps Lake Lice' },
+  corroding: { label: 'Corroding', cost: 50, hp: 140, blurb: 'Acid studs. Melts Metal Ants' },
+  shockwall: { label: 'Shock Wall', cost: 90, hp: 440, blurb: 'Sturdy wall. Zaps chewers and fires electric studs' },
+  sparkrepeater: { label: 'Spark Repeater', cost: 100, hp: 150, blurb: 'Rapid twin electric and standard studs' },
+  stormlobber: { label: 'Storm Lobber', cost: 100, hp: 140, blurb: 'Lobs electric arcs at flyers and wet bugs' },
+  thunderfist: { label: 'Thunder Fist', cost: 100, hp: 280, blurb: 'Heavy electric punch. Cracks shells and zaps water' },
+  frostvolt: { label: 'Frost Volt', cost: 100, hp: 140, blurb: 'Chills Lava Leeches and zaps wet bugs' },
+  voltspikes: { label: 'Volt Spikes', cost: 90, hp: Infinity, blurb: 'Floor spikes that shock and poke walkers' },
+  staticglue: { label: 'Static Glue', cost: 80, hp: Infinity, blurb: 'Floor trap that slows and zaps walkers' },
+  sparkbank: { label: 'Spark Bank', cost: 80, hp: 130, blurb: 'Zaps bugs and catches +10 bricks' },
+  empmine: { label: 'EMP Mine', cost: 90, hp: Infinity, blurb: 'Floor mine. Massive electric and shell blast' },
+  zapspring: { label: 'Zap Spring', cost: 100, hp: 190, blurb: 'Punches flyers and shocks bugs' },
+  acidwall: { label: 'Acid Wall', cost: 90, hp: 450, blurb: 'Sturdy wall. Corrodes chewers and shoots acid' },
+  venomrepeater: { label: 'Venom Repeater', cost: 100, hp: 150, blurb: 'Rapid acid and stud stream' },
+  acidmortar: { label: 'Acid Mortar', cost: 100, hp: 140, blurb: 'Lobs corrosive globs at flyers, metal, and shells' },
+  meltknuckle: { label: 'Melt Knuckle', cost: 100, hp: 280, blurb: 'Corrosive punch. Crushes armor up close' },
+  slushacid: { label: 'Slush Acid', cost: 100, hp: 140, blurb: 'Cools Lava Leeches and melts metal and shells' },
+  acidspikes: { label: 'Acid Spikes', cost: 90, hp: Infinity, blurb: 'Floor spikes that corrode walkers and shells' },
+  acidpuddle: { label: 'Acid Puddle', cost: 80, hp: Infinity, blurb: 'Floor trap that slows and melts walkers and metal' },
+  acidmint: { label: 'Acid Mint', cost: 80, hp: 150, blurb: 'Shoots acid studs and catches +10 bricks' },
+  meltbomb: { label: 'Melt Bomb', cost: 90, hp: Infinity, blurb: 'Floor mine. Huge corrosive blast vs metal and shells' },
+  acidspring: { label: 'Acid Spring', cost: 100, hp: 190, blurb: 'Corrosive spring punch vs flying shells and flyers' },
+  acidzapper: { label: 'Acid Zapper', cost: 100, hp: 150, blurb: 'Dual electric and corrosive studs' },
+  voltcannon: { label: 'Volt Cannon', cost: 100, hp: 170, blurb: 'High-voltage rapid lightning. Shreds wet bugs' },
+  acidblaster: { label: 'Acid Blaster', cost: 100, hp: 180, blurb: 'Heavy corrosive cannon. Dissolves Metal Ants and shells' },
 };
 
 const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
@@ -448,6 +586,29 @@ const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
   ['spring', 'spikebrick', 'spikespring'],
   ['spring', 'trap', 'snarespring'],
   ['spring', 'spring', 'superspring'],
+  ['tingling', 'wall', 'shockwall'],
+  ['tingling', 'shooter', 'sparkrepeater'],
+  ['tingling', 'lobber', 'stormlobber'],
+  ['tingling', 'smacker', 'thunderfist'],
+  ['tingling', 'ice', 'frostvolt'],
+  ['tingling', 'spikebrick', 'voltspikes'],
+  ['tingling', 'trap', 'staticglue'],
+  ['tingling', 'gatherer', 'sparkbank'],
+  ['tingling', 'blaster', 'empmine'],
+  ['tingling', 'spring', 'zapspring'],
+  ['corroding', 'wall', 'acidwall'],
+  ['corroding', 'shooter', 'venomrepeater'],
+  ['corroding', 'lobber', 'acidmortar'],
+  ['corroding', 'smacker', 'meltknuckle'],
+  ['corroding', 'ice', 'slushacid'],
+  ['corroding', 'spikebrick', 'acidspikes'],
+  ['corroding', 'trap', 'acidpuddle'],
+  ['corroding', 'gatherer', 'acidmint'],
+  ['corroding', 'blaster', 'meltbomb'],
+  ['corroding', 'spring', 'acidspring'],
+  ['tingling', 'corroding', 'acidzapper'],
+  ['tingling', 'tingling', 'voltcannon'],
+  ['corroding', 'corroding', 'acidblaster'],
 ];
 
 function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
@@ -529,11 +690,34 @@ export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
   spikespring: ['SPIKE!', 'SPRING!'],
   snarespring: ['SNARE!', 'SPRING!'],
   superspring: ['SUPER!', 'SPRING!'],
+  shockwall: ['SHOCK!', 'WALL!'],
+  sparkrepeater: ['SPARK!', 'REPEAT!'],
+  stormlobber: ['STORM!', 'LOB!'],
+  thunderfist: ['THUNDER!', 'FIST!'],
+  frostvolt: ['FROST!', 'VOLT!'],
+  voltspikes: ['VOLT!', 'SPIKES!'],
+  staticglue: ['STATIC!', 'GLUE!'],
+  sparkbank: ['SPARK!', 'BANK!'],
+  empmine: ['EMP!', 'MINE!'],
+  zapspring: ['ZAP!', 'SPRING!'],
+  acidwall: ['ACID!', 'WALL!'],
+  venomrepeater: ['VENOM!', 'REPEAT!'],
+  acidmortar: ['ACID!', 'MORTAR!'],
+  meltknuckle: ['MELT!', 'KNUCKLE!'],
+  slushacid: ['SLUSH!', 'ACID!'],
+  acidspikes: ['ACID!', 'SPIKES!'],
+  acidpuddle: ['ACID!', 'PUDDLE!'],
+  acidmint: ['ACID!', 'MINT!'],
+  meltbomb: ['MELT!', 'BOMB!'],
+  acidspring: ['ACID!', 'SPRING!'],
+  acidzapper: ['ACID!', 'ZAP!'],
+  voltcannon: ['VOLT!', 'CANNON!'],
+  acidblaster: ['ACID!', 'BLAST!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
-export const TOOL_PAGE_1: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice'];
-export const TOOL_PAGE_2: ToolKind[] = ['spikebrick', 'trap', 'gatherer', 'blaster', 'spring'];
+export const TOOL_PAGE_1: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick'];
+export const TOOL_PAGE_2: ToolKind[] = ['trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding'];
 export const TOOL_ORDER: ToolKind[] = [...TOOL_PAGE_1, ...TOOL_PAGE_2];
 
 export function toolsOnPage(page: 0 | 1): ToolKind[] {
@@ -545,7 +729,15 @@ export function isToolKind(kind: TowerKind): kind is ToolKind {
 }
 
 export function isTrapKind(kind: TowerKind): boolean {
-  return kind === 'trap' || kind === 'permafrost' || kind === 'razorgoo' || kind === 'stickymint' || kind === 'stickybomb';
+  return (
+    kind === 'trap' ||
+    kind === 'permafrost' ||
+    kind === 'razorgoo' ||
+    kind === 'stickymint' ||
+    kind === 'stickybomb' ||
+    kind === 'staticglue' ||
+    kind === 'acidpuddle'
+  );
 }
 
 export function isMineKind(kind: TowerKind): boolean {
@@ -555,13 +747,23 @@ export function isMineKind(kind: TowerKind): boolean {
     kind === 'cryomine' ||
     kind === 'shrapnelmine' ||
     kind === 'stickybomb' ||
-    kind === 'megablaster'
+    kind === 'megablaster' ||
+    kind === 'empmine' ||
+    kind === 'meltbomb'
   );
 }
 
 /** Floor plates critters walk over. Includes glue, ice glue, spike floors, and mines. */
 export function isFloorKind(kind: TowerKind): boolean {
-  return isTrapKind(kind) || kind === 'spikebrick' || kind === 'megaspikes' || kind === 'spikemint' || isMineKind(kind);
+  return (
+    isTrapKind(kind) ||
+    kind === 'spikebrick' ||
+    kind === 'megaspikes' ||
+    kind === 'spikemint' ||
+    kind === 'voltspikes' ||
+    kind === 'acidspikes' ||
+    isMineKind(kind)
+  );
 }
 
 /** Tall spike walls that snag flyers. */
@@ -570,7 +772,15 @@ export function isFlyerSnag(kind: TowerKind): boolean {
 }
 
 export function isSpikeFloor(kind: TowerKind): boolean {
-  return kind === 'spikebrick' || kind === 'razorgoo' || kind === 'megaspikes' || kind === 'spikemint' || kind === 'shrapnelmine';
+  return (
+    kind === 'spikebrick' ||
+    kind === 'razorgoo' ||
+    kind === 'megaspikes' ||
+    kind === 'spikemint' ||
+    kind === 'shrapnelmine' ||
+    kind === 'voltspikes' ||
+    kind === 'acidspikes'
+  );
 }
 
 export function isGatherKind(kind: TowerKind): boolean {
@@ -584,7 +794,9 @@ export function isGatherKind(kind: TowerKind): boolean {
     kind === 'frostbank' ||
     kind === 'spikemint' ||
     kind === 'stickymint' ||
-    kind === 'skybank'
+    kind === 'skybank' ||
+    kind === 'sparkbank' ||
+    kind === 'acidmint'
   );
 }
 
@@ -600,7 +812,9 @@ export function isSpringKind(kind: TowerKind): boolean {
     kind === 'frostspring' ||
     kind === 'spikespring' ||
     kind === 'snarespring' ||
-    kind === 'superspring'
+    kind === 'superspring' ||
+    kind === 'zapspring' ||
+    kind === 'acidspring'
   );
 }
 
@@ -615,7 +829,45 @@ export function isIceKind(kind: TowerKind): boolean {
     kind === 'blizzard' ||
     kind === 'frostbank' ||
     kind === 'frostspring' ||
-    kind === 'cryomine'
+    kind === 'cryomine' ||
+    kind === 'frostvolt' ||
+    kind === 'slushacid'
+  );
+}
+
+export function isElectricKind(kind: TowerKind): boolean {
+  return (
+    kind === 'tingling' ||
+    kind === 'shockwall' ||
+    kind === 'sparkrepeater' ||
+    kind === 'stormlobber' ||
+    kind === 'thunderfist' ||
+    kind === 'frostvolt' ||
+    kind === 'voltspikes' ||
+    kind === 'staticglue' ||
+    kind === 'sparkbank' ||
+    kind === 'empmine' ||
+    kind === 'zapspring' ||
+    kind === 'acidzapper' ||
+    kind === 'voltcannon'
+  );
+}
+
+export function isAcidKind(kind: TowerKind): boolean {
+  return (
+    kind === 'corroding' ||
+    kind === 'acidwall' ||
+    kind === 'venomrepeater' ||
+    kind === 'acidmortar' ||
+    kind === 'meltknuckle' ||
+    kind === 'slushacid' ||
+    kind === 'acidspikes' ||
+    kind === 'acidpuddle' ||
+    kind === 'acidmint' ||
+    kind === 'meltbomb' ||
+    kind === 'acidspring' ||
+    kind === 'acidzapper' ||
+    kind === 'acidblaster'
   );
 }
 
@@ -643,6 +895,10 @@ export interface EnemyStats {
   highFly?: boolean;
   /** Molten coat. Regular studs tickle it. Ice cools and shatters the lava. */
   lava?: boolean;
+  /** Water-covered. Electricity conducts through the coat. */
+  water?: boolean;
+  /** Heavy metal armor. Ordinary studs tickle it. Acid melts the plate. */
+  metal?: boolean;
   blurb: string;
 }
 
@@ -832,6 +1088,27 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     armor: 1,
     blurb: 'Tiny and fast. Does not split again.',
   },
+  lakeLice: {
+    label: 'Lake Lice',
+    hp: 150,
+    speed: 0.4,
+    dps: 24,
+    reward: 14,
+    armor: 0.62,
+    water: true,
+    blurb: 'Water-covered runner. Tingling Studder zaps it.',
+  },
+  metalAnt: {
+    label: 'Metal Ant',
+    hp: 280,
+    speed: 0.2,
+    dps: 34,
+    reward: 20,
+    armor: 0.22,
+    shell: true,
+    metal: true,
+    blurb: 'Steel armor. Ordinary studs tickle it. Corroding Stud melts it.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -856,6 +1133,8 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'thief',
   'hopper',
   'splitMite',
+  'lakeLice',
+  'metalAnt',
 ];
 
 /**
@@ -873,6 +1152,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   8: 'bumble',
   9: 'stink',
   10: 'shellTank',
+  11: 'metalAnt',
 };
 
 export interface WaveDef {
@@ -898,6 +1178,8 @@ export interface WaveDef {
   thief?: number;
   hopper?: number;
   splitMite?: number;
+  lakeLice?: number;
+  metalAnt?: number;
   gap: number;
 }
 
@@ -999,6 +1281,15 @@ export const WAVES_L10: WaveDef[] = [
   { shellTank: 2, thief: 3, splitMite: 3, hopper: 3, ironHornet: 4, moth: 1, blob: 2, gap: 1.7 },
 ];
 
+/** Zap & Melt. Lake Lice and Metal Ant mixed with classic bugs. */
+export const WAVES_L11: WaveDef[] = [
+  { lakeLice: 6, blob: 3, gap: 2.8 },
+  { lakeLice: 7, metalAnt: 2, beetle: 2, gap: 2.2 },
+  { lakeLice: 8, metalAnt: 3, roller: 3, blob: 2, gap: 1.85 },
+  { lakeLice: 8, metalAnt: 3, crab: 2, flyingAnt: 2, gap: 1.55 },
+  { lakeLice: 9, metalAnt: 4, beetle: 2, blob: 2, gap: 1.35 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -1032,6 +1323,8 @@ export function endlessWave(index: number): WaveDef {
     thief: n >= 8 ? cut(Math.min(6, 1 + Math.floor((n - 8) * 0.35))) : 0,
     hopper: n >= 9 ? cut(Math.min(7, 1 + Math.floor((n - 9) * 0.4))) : 0,
     splitMite: n >= 9 ? cut(Math.min(6, 1 + Math.floor((n - 9) * 0.35))) : 0,
+    lakeLice: n >= 8 ? cut(Math.min(7, 1 + Math.floor((n - 8) * 0.4))) : 0,
+    metalAnt: n >= 8 ? cut(Math.min(5, 1 + Math.floor((n - 8) * 0.3))) : 0,
     sapBeetle: n >= 5 ? Math.min(6, 1 + Math.floor((n - 5) * 0.35)) : 0,
     kingCrab: cycle === 0 ? 1 : 0,
     skyHornet: cycle === 1 ? 1 : 0,
@@ -1312,9 +1605,33 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  11: {
+    id: 11,
+    name: 'Zap & Melt',
+    tagline: 'Wet bugs. Metal ants.',
+    intro: 'Lake Lice wear a water coat. Metal Ants shrug off ordinary studs.',
+    teach: 'Tingling Studder zaps Lake Lice. Corroding Stud melts Metal Ants!',
+    theme: 'lawn',
+    tools: TOOL_ORDER,
+    waves: WAVES_L11,
+    startBricks: 520,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 74, speed: 0.5 },
+      beetle: { hp: 168, speed: 0.3, armor: 0.52 },
+      roller: { hp: 72, speed: 1.48 },
+      flyingAnt: { hp: 62, speed: 1.02 },
+      lakeLice: { hp: 148, speed: 0.4, armor: 0.6 },
+      metalAnt: { hp: 260, speed: 0.19, armor: 0.22 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

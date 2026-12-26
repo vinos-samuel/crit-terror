@@ -31,8 +31,8 @@ export interface Layout {
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 
-function fiveSlots(x0: number, y: number, w: number, h: number, gap: number): Rect[] {
-  return [0, 1, 2, 3, 4].map((i) => r(x0 + i * (w + gap), y, w, h));
+function sixSlots(x0: number, y: number, w: number, h: number, gap: number): Rect[] {
+  return [0, 1, 2, 3, 4, 5].map((i) => r(x0 + i * (w + gap), y, w, h));
 }
 
 function toolsFromSlots(slots: Rect[]): Record<ToolKind, Rect> {
@@ -49,7 +49,7 @@ function toolsFromSlots(slots: Rect[]): Record<ToolKind, Rect> {
 function landscape(): Layout {
   const cellW = 94;
   const cellH = 86;
-  const slots = fiveSlots(8, 578, 168, 118, 6);
+  const slots = sixSlots(8, 578, 138, 118, 5);
   return {
     W: 1280,
     H: 720,
@@ -66,7 +66,7 @@ function landscape(): Layout {
     cellH,
     tools: toolsFromSlots(slots),
     toolSlots: slots,
-    pageFlip: r(878, 586, 72, 104),
+    pageFlip: r(868, 586, 72, 104),
     startBtn: r(1088, 586, 184, 104),
     sellBtn: r(1088, 546, 184, 36),
     hint: { x: 640, y: 556, w: 820 },
@@ -89,7 +89,7 @@ function portrait(aspect: number): Layout {
   const toolsY = lawnY + lawnH + 70 + rest * 0.15;
   const toolH = 196 + rest * 0.2;
   const startY = toolsY + toolH + 28 + rest * 0.1;
-  const slots = fiveSlots(6, toolsY, 104, toolH, 5);
+  const slots = sixSlots(6, toolsY, 86, toolH, 4);
   return {
     W: 720,
     H,
@@ -106,7 +106,7 @@ function portrait(aspect: number): Layout {
     cellH,
     tools: toolsFromSlots(slots),
     toolSlots: slots,
-    pageFlip: r(552, toolsY + 28, 72, toolH - 56),
+    pageFlip: r(548, toolsY + 28, 72, toolH - 56),
     startBtn: r(150, startY, 420, 104),
     sellBtn: r(16, startY, 124, 104),
     hint: { x: 360, y: lawnY + lawnH + 36, w: 680 },

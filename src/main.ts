@@ -150,6 +150,42 @@ function handleEvents(events: GameEvent[]) {
             dur: 0.34,
             size: size * 0.42,
           });
+        } else if (e.zap) {
+          addEffect({
+            kind: 'word',
+            text: 'ZAP!',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.55,
+            dur: 0.7,
+            size: size * 0.36,
+            rot: -0.08,
+            color: '#fff3a0',
+          });
+          addEffect({
+            kind: 'pop',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.1,
+            dur: 0.34,
+            size: size * 0.42,
+          });
+        } else if (e.melt) {
+          addEffect({
+            kind: 'word',
+            text: 'MELT!',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.55,
+            dur: 0.7,
+            size: size * 0.36,
+            rot: 0.08,
+            color: '#c8f08a',
+          });
+          addEffect({
+            kind: 'pop',
+            x: L.lawn.x + e.x * L.cellW,
+            y: laneY(e.row) - size * 0.1,
+            dur: 0.34,
+            size: size * 0.42,
+          });
         } else if (e.steam) {
           addEffect({
             kind: 'word',
@@ -363,6 +399,29 @@ function handleEvents(events: GameEvent[]) {
           spikespring: ['#d5dde6', '#b6e08a'],
           snarespring: ['#f8d55a', '#b6e08a'],
           superspring: ['#b6e08a', '#fff3a6'],
+          shockwall: ['#fff3a0', '#5aa0f0'],
+          sparkrepeater: ['#fff3a0', '#a3c2f5'],
+          stormlobber: ['#5aa0f0', '#fff3a0'],
+          thunderfist: ['#fff3a0', '#f4a19a'],
+          frostvolt: ['#c8f2ff', '#fff3a0'],
+          voltspikes: ['#fff3a0', '#d5dde6'],
+          staticglue: ['#fff3a0', '#f8d55a'],
+          sparkbank: ['#fff3a0', '#e8b423'],
+          empmine: ['#5aa0f0', '#fff3a0'],
+          zapspring: ['#fff3a0', '#b6e08a'],
+          acidwall: ['#c8f08a', '#f4a19a'],
+          venomrepeater: ['#c8f08a', '#a3c2f5'],
+          acidmortar: ['#c8f08a', '#ffd7a8'],
+          meltknuckle: ['#c8f08a', '#f4a19a'],
+          slushacid: ['#c8f2ff', '#c8f08a'],
+          acidspikes: ['#c8f08a', '#d5dde6'],
+          acidpuddle: ['#c8f08a', '#f8d55a'],
+          acidmint: ['#c8f08a', '#e8b423'],
+          meltbomb: ['#c8f08a', '#f4a19a'],
+          acidspring: ['#c8f08a', '#b6e08a'],
+          acidzapper: ['#c8f08a', '#fff3a0'],
+          voltcannon: ['#fff3a0', '#5aa0f0'],
+          acidblaster: ['#c8f08a', '#7dbe4a'],
         };
         addEffect({
           kind: 'puff',
@@ -1061,6 +1120,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '3' && tools[2]) selectTool(tools[2]);
   else if (e.key === '4' && tools[3]) selectTool(tools[3]);
   else if (e.key === '5' && tools[4]) selectTool(tools[4]);
+  else if (e.key === '6' && tools[5]) selectTool(tools[5]);
   else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
@@ -1166,8 +1226,8 @@ async function boot() {
     view.hold = true;
     view.paused = false;
     renderer.setTheme('quarry');
-  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -1195,6 +1255,15 @@ async function boot() {
         { type: 'poke', row: 2, x: 4.5 },
         { type: 'buzz', row: 0, x: 6.8 },
         { type: 'puff', row: 1, x: 4.55 },
+      ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
+    if (level === 11) {
+      view.toolPage = 1;
+      handleEvents([
+        { type: 'hit', row: 2, x: 5.2, armored: false, missile: false, shell: false, zap: true },
+        { type: 'hit', row: 1, x: 4.55, armored: false, missile: false, shell: true, melt: true },
       ]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;
