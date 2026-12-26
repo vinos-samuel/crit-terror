@@ -38,6 +38,11 @@ import {
   RAZOR_GOO_DPS,
   THORN_FORT_DPS,
   TOWERS,
+  ZAP_DAMAGE,
+  ZAP_WATER_DAMAGE,
+  ACID_SOFT,
+  ACID_SHELL,
+  ACID_METAL,
   carryBonus,
   endlessWave,
   mergeInto,
@@ -283,6 +288,17 @@ const PLAN_L10: ReadonlyArray<readonly [TowerKind, number, number]> = [
 ];
 const counterL10 = follow(PLAN_L10);
 
+/** Level 11: Tingling for Lake Lice, Corroding for Metal Ants, walls as backup. */
+const PLAN_L11: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ...steps('tingling', 0),
+  ...steps('corroding', 1),
+  ...steps('tingling', 2),
+  ...steps('corroding', 3),
+  ...steps('wall', 5),
+  ...steps('tingling', 4, [2, 1, 3]),
+];
+const counterL11 = follow(PLAN_L11);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -408,13 +424,15 @@ function assertRules() {
   if (into9.into !== 9 || into9.bricks !== 48) throw new Error('Level 8 leftover should carry 48 into Level 9');
   const into10 = bankCarry(into9.records, 9, 52);
   if (into10.into !== 10 || into10.bricks !== 52) throw new Error('Level 9 leftover should carry 52 into Level 10');
-  const noEndless = bankCarry(into10.records, 10, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[10] !== 52) {
-    throw new Error('Level 10 must not write a carry, and must keep the Level 10 bonus');
+  const into11 = bankCarry(into10.records, 10, 50);
+  if (into11.into !== 11 || into11.bricks !== 50) throw new Error('Level 10 leftover should carry 50 into Level 11');
+  const noEndless = bankCarry(into11.records, 11, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[11] !== 50) {
+    throw new Error('Level 11 must not write a carry, and must keep the Level 11 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52 || loaded.carry?.[11] !== 50) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]}, ${loaded.carry?.[11]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
@@ -432,6 +450,8 @@ function assertRules() {
   if (!laterFinale.shellTank || !laterFinale.hopper || !laterFinale.splitMite) {
     throw new Error('Endless Wave 11 should field Shell Tank, Spring Hopper, and Split Mite');
   }
+  const zapWave = endlessWave(8);
+  if (!zapWave.lakeLice || !zapWave.metalAnt) throw new Error('Endless after Wave 8 should field Lake Lice and Metal Ant');
 
   const air = new Game(() => 0.4, 7);
   air.bricks = 400;
@@ -559,11 +579,25 @@ function assertRules() {
   if (!rec9.records.critters.includes('ironHornet')) throw new Error('Clearing Level 9 should reveal Iron Hornet');
   if (!rec9.records.critters.includes('flea')) throw new Error('Clearing Level 9 should still reveal Zippy Flea');
 
+  const rec10 = recordLevel(
+    {
+      levels: { 10: { score: 2800, stars: 2 } },
+      unlockedLevel: 10,
+      critters: ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth', 'flyingAnt', 'leech', 'bumble', 'stink', 'flea', 'ironHornet', 'shellTank', 'thief', 'hopper', 'splitMite'],
+    },
+    10,
+    2900,
+    2,
+  );
+  if (rec10.records.unlockedLevel !== 11) throw new Error('Clearing Level 10 should unlock Level 11');
+  if (!rec10.records.critters.includes('lakeLice')) throw new Error('Clearing Level 10 should reveal Lake Lice');
+
   assertNewMerges();
   assertLavaAndIce();
   assertSpikeAndBugs();
   assertEndlessOverhaul();
   assertFinale();
+  assertZapAndMelt();
 
   const lawn = new Game(() => 0.2, 1);
   const stash = lawn.bricks;
@@ -657,7 +691,31 @@ function assertNewMerges() {
     ['spring', 'spikebrick', 'spikespring'],
     ['spring', 'trap', 'snarespring'],
     ['spring', 'spring', 'superspring'],
+    ['tingling', 'wall', 'shockwall'],
+    ['tingling', 'shooter', 'sparkrepeater'],
+    ['tingling', 'lobber', 'stormlobber'],
+    ['tingling', 'smacker', 'thunderfist'],
+    ['tingling', 'ice', 'frostvolt'],
+    ['tingling', 'spikebrick', 'voltspikes'],
+    ['tingling', 'trap', 'staticglue'],
+    ['tingling', 'gatherer', 'sparkbank'],
+    ['tingling', 'blaster', 'empmine'],
+    ['tingling', 'spring', 'zapspring'],
+    ['corroding', 'wall', 'acidwall'],
+    ['corroding', 'shooter', 'venomrepeater'],
+    ['corroding', 'lobber', 'acidmortar'],
+    ['corroding', 'smacker', 'meltknuckle'],
+    ['corroding', 'ice', 'slushacid'],
+    ['corroding', 'spikebrick', 'acidspikes'],
+    ['corroding', 'trap', 'acidpuddle'],
+    ['corroding', 'gatherer', 'acidmint'],
+    ['corroding', 'blaster', 'meltbomb'],
+    ['corroding', 'spring', 'acidspring'],
+    ['tingling', 'corroding', 'acidzapper'],
+    ['tingling', 'tingling', 'voltcannon'],
+    ['corroding', 'corroding', 'acidblaster'],
   ];
+  if (recipes.length !== 77) throw new Error(`expected 77 merge recipes, got ${recipes.length}`);
   for (const [a, b, into] of recipes) {
     if (mergeInto(a, b, true) !== into || mergeInto(b, a, true) !== into) {
       throw new Error(`mergeInto(${a}, ${b}) should be ${into} in both orders`);
@@ -674,6 +732,78 @@ function assertNewMerges() {
   if (lawn.place('wall', 2, 2) !== 'occupied') throw new Error('Level 1 should reject Thorn Fort');
   lawn.place('gatherer', 3, 3);
   if (lawn.place('wall', 3, 3) !== 'occupied') throw new Error('Level 1 should reject Vault Wall');
+  lawn.place('tingling', 4, 4);
+  if (lawn.place('wall', 4, 4) !== 'occupied') throw new Error('Level 1 should reject Shock Wall');
+}
+
+function assertZapAndMelt() {
+  const studs = new Game(() => 0.4, 11);
+  studs.bricks = 400;
+  studs.place('shooter', 2, 1);
+  const liceStud = studs.insertEnemy('lakeLice', 2, 5.2);
+  const studHit = firstHit(studs, () => liceStud.hp, liceStud.hp);
+  const wantLice = STUD_DAMAGE * (LEVELS[11].enemyMods?.lakeLice?.armor ?? ENEMIES.lakeLice.armor);
+  if (studHit < wantLice - 1 || studHit > wantLice + 1) {
+    throw new Error(`Stud Shooter vs Lake Lice hit ${studHit}, want ~${wantLice}`);
+  }
+
+  const zap = new Game(() => 0.4, 11);
+  zap.bricks = 400;
+  zap.place('tingling', 2, 1);
+  const liceZap = zap.insertEnemy('lakeLice', 2, 5.2);
+  const zapHit = firstHit(zap, () => liceZap.hp, liceZap.hp);
+  if (zapHit < ZAP_WATER_DAMAGE - 1) throw new Error(`Tingling Studder vs Lake Lice hit ${zapHit}, want ${ZAP_WATER_DAMAGE}`);
+
+  const zapBlob = new Game(() => 0.4, 11);
+  zapBlob.bricks = 400;
+  zapBlob.place('tingling', 1, 1);
+  const blob = zapBlob.insertEnemy('blob', 1, 5.2);
+  const blobHit = firstHit(zapBlob, () => blob.hp, blob.hp);
+  if (blobHit < ZAP_DAMAGE - 1 || blobHit > ZAP_DAMAGE + 1) throw new Error(`Tingling Studder vs blob hit ${blobHit}`);
+
+  const zapAnt = new Game(() => 0.4, 11);
+  zapAnt.bricks = 400;
+  zapAnt.place('tingling', 0, 1);
+  const ant = zapAnt.insertEnemy('flyingAnt', 0, 5.2);
+  for (let i = 0; i < 50; i++) zapAnt.update(0.05);
+  if (ant.hp !== ant.maxHp) throw new Error('Tingling Studder should miss Flying Ant');
+
+  const metalStud = new Game(() => 0.4, 11);
+  metalStud.bricks = 400;
+  metalStud.place('shooter', 3, 1);
+  const antStud = metalStud.insertEnemy('metalAnt', 3, 5.2);
+  const metalHit = firstHit(metalStud, () => antStud.hp, antStud.hp);
+  const wantMetal = STUD_DAMAGE * (LEVELS[11].enemyMods?.metalAnt?.armor ?? 0.3);
+  if (metalHit < wantMetal - 1 || metalHit > wantMetal + 1) {
+    throw new Error(`Stud Shooter vs Metal Ant hit ${metalHit}, want ~${wantMetal}`);
+  }
+
+  const acid = new Game(() => 0.4, 11);
+  acid.bricks = 400;
+  acid.place('corroding', 3, 1);
+  const antAcid = acid.insertEnemy('metalAnt', 3, 5.2);
+  const acidHit = firstHit(acid, () => antAcid.hp, antAcid.hp);
+  if (acidHit < ACID_METAL - 1) throw new Error(`Corroding Stud vs Metal Ant hit ${acidHit}, want ${ACID_METAL}`);
+
+  const acidBlob = new Game(() => 0.4, 11);
+  acidBlob.bricks = 400;
+  acidBlob.place('corroding', 1, 1);
+  const blobAcid = acidBlob.insertEnemy('blob', 1, 5.2);
+  const softHit = firstHit(acidBlob, () => blobAcid.hp, blobAcid.hp);
+  if (softHit < ACID_SOFT - 1 || softHit > ACID_SOFT + 1) throw new Error(`Corroding Stud vs blob hit ${softHit}`);
+
+  const acidShell = new Game(() => 0.4, 11);
+  acidShell.bricks = 400;
+  acidShell.place('corroding', 2, 1);
+  const beetle = acidShell.insertEnemy('beetle', 2, 5.2);
+  const shellHit = firstHit(acidShell, () => beetle.hp, beetle.hp);
+  if (shellHit < ACID_SHELL - 1) throw new Error(`Corroding Stud vs shell hit ${shellHit}, want ${ACID_SHELL}`);
+
+  const dual = new Game(() => 0.4, 11);
+  dual.bricks = 400;
+  dual.place('tingling', 2, 1);
+  dual.place('corroding', 2, 1);
+  if (dual.grid[2][1]?.kind !== 'acidzapper') throw new Error('Acid Zapper merge');
 }
 
 function firstHit(g: Game, enemyHp: () => number, start: number, steps = 80) {
@@ -1482,6 +1612,10 @@ console.log('— Level 10 Critter Finale —');
 const l10shoot = report('L10 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 10)));
 const l10 = report('L10 gatherer + blaster + spring', seeds.map((s) => run(counterL10, s, 10)));
 
+console.log('— Level 11 Zap & Melt —');
+const l11shoot = report('L11 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 11)));
+const l11 = report('L11 tingling + corroding', seeds.map((s) => run(counterL11, s, 11)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -1517,18 +1651,21 @@ check(l9shoot.wins <= 12, `Level 9 shooters alone should struggle with the swarm
 check(l9.wins >= 10, `Level 9 spike brick plan can win (${l9.wins}/60)`);
 check(l10shoot.wins <= 14, `Level 10 shooters alone should struggle with the finale (${l10shoot.wins}/60)`);
 check(l10.wins >= 10, `Level 10 gatherer + blaster + spring plan can win (${l10.wins}/60)`);
-const ten = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring';
-check(LEVELS[1].tools.join() === ten, 'Level 1 toolbar is the ten base pieces');
-check(LEVELS[2].tools.join() === ten, 'Level 2 toolbar is the ten base pieces');
-check(LEVELS[3].tools.join() === ten, 'Level 3 toolbar has no Bastion button');
-check(LEVELS[4].tools.join() === ten, 'Level 4 toolbar stays the ten base pieces');
-check(LEVELS[6].tools.join() === ten, 'Level 6 toolbar stays the ten base pieces');
-check(LEVELS[7].tools.join() === ten, 'Level 7 toolbar stays the ten base pieces');
-check(LEVELS[8].tools.join() === ten, 'Level 8 toolbar stays the ten base pieces');
-check(LEVELS[9].tools.join() === ten, 'Level 9 toolbar stays the ten base pieces');
-check(LEVELS[10].tools.join() === ten, 'Level 10 toolbar stays the ten base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 10 && LEVELS[10].tools.length === 10, 'Merges are not toolbar picks');
+check(l11shoot.wins <= 16, `Level 11 shooters alone should struggle with Lake Lice and Metal Ants (${l11shoot.wins}/60)`);
+check(l11.wins >= 10, `Level 11 tingling + corroding plan can win (${l11.wins}/60)`);
+const twelve = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring,tingling,corroding';
+check(LEVELS[1].tools.join() === twelve, 'Level 1 toolbar is the twelve base pieces');
+check(LEVELS[2].tools.join() === twelve, 'Level 2 toolbar is the twelve base pieces');
+check(LEVELS[3].tools.join() === twelve, 'Level 3 toolbar has no Bastion button');
+check(LEVELS[4].tools.join() === twelve, 'Level 4 toolbar stays the twelve base pieces');
+check(LEVELS[6].tools.join() === twelve, 'Level 6 toolbar stays the twelve base pieces');
+check(LEVELS[7].tools.join() === twelve, 'Level 7 toolbar stays the twelve base pieces');
+check(LEVELS[8].tools.join() === twelve, 'Level 8 toolbar stays the twelve base pieces');
+check(LEVELS[9].tools.join() === twelve, 'Level 9 toolbar stays the twelve base pieces');
+check(LEVELS[10].tools.join() === twelve, 'Level 10 toolbar stays the twelve base pieces');
+check(LEVELS[11].tools.join() === twelve, 'Level 11 toolbar is the twelve base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges && LEVELS[11].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 12 && LEVELS[11].tools.length === 12, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))

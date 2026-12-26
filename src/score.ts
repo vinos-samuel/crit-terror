@@ -154,7 +154,7 @@ function applyUnlocks(records: Records): { records: Records; changed: boolean } 
   let changed = false;
   for (const id of LEVEL_IDS) {
     if (!records.levels[id]) continue;
-    const next = Math.min(10, id + 1) as LevelId;
+    const next = Math.min(11, id + 1) as LevelId;
     if (next > unlocked) {
       unlocked = next;
       changed = true;
@@ -175,11 +175,17 @@ function applyUnlocks(records: Records): { records: Records; changed: boolean } 
       }
     }
     if (id === 10 && records.levels[10]) {
-      for (const kind of ['shellTank', 'thief', 'hopper', 'splitMite'] as const) {
+      for (const kind of ['shellTank', 'thief', 'hopper', 'splitMite', 'lakeLice'] as const) {
         if (!critters.has(kind)) {
           critters.add(kind);
           changed = true;
         }
+      }
+    }
+    if (id === 11 && records.levels[11]) {
+      if (!critters.has('metalAnt')) {
+        critters.add('metalAnt');
+        changed = true;
       }
     }
   }
@@ -270,7 +276,7 @@ export function recordEndless(
 
 /**
  * Remember leftover bricks for the next campaign level. Keeps the best bonus, already capped.
- * Clearing Level 10 does nothing — Endless stays on its own stash.
+ * Clearing Level 11 does nothing — Endless stays on its own stash.
  */
 export function bankCarry(
   records: Records,

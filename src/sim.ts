@@ -78,6 +78,63 @@ import {
   STINK_DUR,
   STINK_TICK,
   THORN_FORT_DPS,
+  ZAP_COOLDOWN,
+  ZAP_DAMAGE,
+  ZAP_WATER_DAMAGE,
+  SPARK_REPEATER_COOLDOWN,
+  VOLT_CANNON_COOLDOWN,
+  VOLT_CANNON_DAMAGE,
+  VOLT_CANNON_WATER,
+  STORM_LOB_DAMAGE,
+  STORM_LOB_WATER,
+  THUNDER_FIST_SOFT,
+  THUNDER_FIST_SHELL,
+  THUNDER_FIST_WATER,
+  SHOCK_WALL_DPS,
+  SHOCK_WALL_WATER_DPS,
+  VOLT_SPIKES_DPS,
+  VOLT_SPIKES_WATER_DPS,
+  STATIC_GLUE_DPS,
+  STATIC_GLUE_WATER_DPS,
+  EMP_MINE_SOFT,
+  EMP_MINE_SHELL,
+  EMP_MINE_WATER,
+  ZAP_SPRING_SOFT,
+  ZAP_SPRING_SHELL,
+  FROST_VOLT_DAMAGE,
+  FROST_VOLT_WATER,
+  ACID_COOLDOWN,
+  ACID_SOFT,
+  ACID_SHELL,
+  ACID_METAL,
+  VENOM_REPEATER_COOLDOWN,
+  ACID_BLASTER_COOLDOWN,
+  ACID_BLASTER_SOFT,
+  ACID_BLASTER_SHELL,
+  ACID_BLASTER_METAL,
+  ACID_MORTAR_SOFT,
+  ACID_MORTAR_SHELL,
+  ACID_MORTAR_METAL,
+  MELT_KNUCKLE_SOFT,
+  MELT_KNUCKLE_SHELL,
+  MELT_KNUCKLE_METAL,
+  ACID_WALL_DPS,
+  ACID_WALL_SHELL_DPS,
+  ACID_WALL_METAL_DPS,
+  ACID_SPIKES_DPS,
+  ACID_SPIKES_SHELL_DPS,
+  ACID_SPIKES_METAL_DPS,
+  ACID_PUDDLE_DPS,
+  ACID_PUDDLE_SHELL_DPS,
+  ACID_PUDDLE_METAL_DPS,
+  MELT_BOMB_SOFT,
+  MELT_BOMB_SHELL,
+  MELT_BOMB_METAL,
+  ACID_SPRING_SOFT,
+  ACID_SPRING_SHELL,
+  SLUSH_ACID_DAMAGE,
+  SLUSH_ACID_SHELL,
+  SLUSH_ACID_METAL,
   carryBonus,
   GLUE_SLOW,
   HOP_DIST,
@@ -241,6 +298,17 @@ export interface Stud {
   icicle?: boolean;
   boom?: boolean;
   mortar?: boolean;
+  zap?: boolean;
+  acid?: boolean;
+  volt?: boolean;
+  acidblast?: boolean;
+  frostvolt?: boolean;
+  slushacid?: boolean;
+  storm?: boolean;
+  acidmortar?: boolean;
+  spark?: boolean;
+  venom?: boolean;
+  dual?: boolean;
 }
 
 export type GameEvent =
@@ -253,6 +321,8 @@ export type GameEvent =
       shell: boolean;
       smash?: boolean;
       steam?: boolean;
+      zap?: boolean;
+      melt?: boolean;
     }
   | { type: 'kill'; row: number; x: number; reward: number; kind: EnemyKind }
   | { type: 'leak'; row: number }
@@ -312,7 +382,7 @@ const LIGHT: EnemyKind[] = [
   'splitMite',
   'miniMite',
 ];
-const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink', 'shellTank'];
+const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink', 'shellTank', 'lakeLice', 'metalAnt'];
 const BOSSES: EnemyKind[] = ['kingCrab', 'skyHornet', 'magmaQueen'];
 
 export class Game {
@@ -742,7 +812,20 @@ export class Game {
       kind === 'frostbank' ||
       kind === 'boomshooter' ||
       kind === 'antiairturret' ||
-      kind === 'frostspring'
+      kind === 'frostspring' ||
+      kind === 'tingling' ||
+      kind === 'corroding' ||
+      kind === 'shockwall' ||
+      kind === 'sparkrepeater' ||
+      kind === 'frostvolt' ||
+      kind === 'sparkbank' ||
+      kind === 'acidwall' ||
+      kind === 'venomrepeater' ||
+      kind === 'slushacid' ||
+      kind === 'acidmint' ||
+      kind === 'acidzapper' ||
+      kind === 'voltcannon' ||
+      kind === 'acidblaster'
     );
   }
 
@@ -758,7 +841,9 @@ export class Game {
       kind === 'burrlobber' ||
       kind === 'skyharvester' ||
       kind === 'mortarlobber' ||
-      kind === 'springlobber'
+      kind === 'springlobber' ||
+      kind === 'stormlobber' ||
+      kind === 'acidmortar'
     );
   }
 
@@ -773,7 +858,9 @@ export class Game {
       kind === 'spikedfist' ||
       kind === 'goldknuckle' ||
       kind === 'boomfist' ||
-      kind === 'doublepuncher'
+      kind === 'doublepuncher' ||
+      kind === 'thunderfist' ||
+      kind === 'meltknuckle'
     );
   }
 
@@ -787,6 +874,14 @@ export class Game {
 
   private lava(e: Enemy) {
     return !!this.statsFor(e.kind).lava;
+  }
+
+  private water(e: Enemy) {
+    return !!this.statsFor(e.kind).water;
+  }
+
+  private metal(e: Enemy) {
+    return !!this.statsFor(e.kind).metal;
   }
 
   /** Closest living critter in this lane ahead of the tower. */
@@ -826,11 +921,13 @@ export class Game {
     shell: boolean,
     smash = false,
     steam = false,
+    zap = false,
+    melt = false,
   ) {
     const stats = this.statsFor(target.kind);
     target.hp -= damage;
     target.hitT = 0.18;
-    this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash, steam });
+    this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash, steam, zap, melt });
     this.onHurt(target);
     if (target.hp <= 0 && !this.tryRevive(target)) {
       this.payKill(target, stats.reward);
@@ -851,6 +948,19 @@ export class Game {
     if (this.lava(target)) return { damage: ICE_LAVA_DAMAGE * this.iceMul, steam: true, armored: false };
     const armor = this.armorOf(target);
     return { damage: base * armor * this.iceMul, steam: false, armored: armor < 1 };
+  }
+
+  private zapDamage(target: Enemy, base: number, waterBonus: number) {
+    if (this.water(target)) return { damage: waterBonus, armored: false, zap: true, shell: false };
+    const armor = this.armorOf(target);
+    return { damage: base * armor, armored: armor < 1, zap: false, shell: !!this.statsFor(target.kind).shell };
+  }
+
+  private acidDamage(target: Enemy, soft: number, shellDmg: number, metalDmg: number) {
+    if (this.metal(target)) return { damage: metalDmg, armored: false, melt: true, shell: true };
+    if (this.statsFor(target.kind).shell) return { damage: shellDmg, armored: false, melt: false, shell: true };
+    const armor = this.armorOf(target);
+    return { damage: soft * armor, armored: armor < 1, melt: false, shell: false };
   }
 
   private punchDamage(kind: TowerKind, target: Enemy) {
@@ -874,6 +984,16 @@ export class Game {
       if (shell) return { damage: BOOM_FIST_SHELL, shell: true, steam: false };
       return { damage: BOOM_FIST_SOFT, shell: false, steam: false };
     }
+    if (kind === 'thunderfist') {
+      if (this.water(target)) return { damage: THUNDER_FIST_WATER, shell: false, steam: false, zap: true };
+      if (shell) return { damage: THUNDER_FIST_SHELL, shell: true, steam: false, zap: false };
+      return { damage: THUNDER_FIST_SOFT, shell: false, steam: false, zap: false };
+    }
+    if (kind === 'meltknuckle') {
+      if (this.metal(target)) return { damage: MELT_KNUCKLE_METAL, shell: true, steam: false, melt: true };
+      if (shell) return { damage: MELT_KNUCKLE_SHELL, shell: true, steam: false, melt: false };
+      return { damage: MELT_KNUCKLE_SOFT, shell: false, steam: false, melt: false };
+    }
     if (shell) return { damage: SMACK_SHELL, shell: true, steam: false };
     return { damage: SMACK_SOFT, shell: false, steam: false };
   }
@@ -892,6 +1012,14 @@ export class Game {
       if (shell) return { damage: FLAK_SPRING_SHELL, shell: true };
       return { damage: FLAK_SPRING_SOFT, shell: false };
     }
+    if (kind === 'zapspring') {
+      if (shell) return { damage: ZAP_SPRING_SHELL, shell: true };
+      return { damage: ZAP_SPRING_SOFT, shell: false };
+    }
+    if (kind === 'acidspring') {
+      if (shell) return { damage: ACID_SPRING_SHELL, shell: true };
+      return { damage: ACID_SPRING_SOFT, shell: false };
+    }
     if (shell) return { damage: SPRING_SHELL, shell: true };
     return { damage: SPRING_SOFT, shell: false };
   }
@@ -904,7 +1032,7 @@ export class Game {
     const target = this.smackTarget(t);
     if (!target) return false;
     const hit = this.punchDamage(t.kind, target);
-    this.hurt(target, hit.damage, false, false, hit.shell, true, hit.steam);
+    this.hurt(target, hit.damage, false, false, hit.shell, true, hit.steam, !!hit.zap, !!hit.melt);
     if (t.kind === 'frostfist') this.chill(target);
     if (t.kind === 'stickyslammer') this.glueHit(target);
     t.punchCd = this.punchCooldown(t.kind);
@@ -919,6 +1047,13 @@ export class Game {
     this.hurt(target, hit.damage, false, false, hit.shell, true, false);
     this.events.push({ type: 'boing', row: target.row, x: target.x });
     if (t.kind === 'flakspring') this.splash(target.row, target.x, 0.7, FLAK_SPRING_SOFT * 0.45, FLAK_SPRING_SHELL * 0.45, target.id);
+    if (t.kind === 'zapspring') {
+      const ground = this.smackTarget(t);
+      if (ground) {
+        const zap = this.zapDamage(ground, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
+        this.hurt(ground, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap, false);
+      }
+    }
     const cd = t.kind === 'superspring' ? SUPER_SPRING_COOLDOWN : SPRING_COOLDOWN;
     if (t.kind === 'doublepuncher') t.cooldown = cd;
     else t.punchCd = cd;
@@ -959,9 +1094,50 @@ export class Game {
     const quill = t.kind === 'quillshooter';
     const icicle = t.kind === 'iciclespike';
     const boom = t.kind === 'boomshooter';
-    const shots = t.kind === 'twin' || t.kind === 'blizzard' ? 2 : 1;
+    const zap = t.kind === 'tingling' || t.kind === 'shockwall' || t.kind === 'sparkbank' || t.kind === 'frostvolt' || t.kind === 'voltcannon';
+    const acid = t.kind === 'corroding' || t.kind === 'acidwall' || t.kind === 'acidmint' || t.kind === 'slushacid' || t.kind === 'acidblaster';
+    const frostvolt = t.kind === 'frostvolt';
+    const slushacid = t.kind === 'slushacid';
+    const volt = t.kind === 'voltcannon';
+    const acidblast = t.kind === 'acidblaster';
+    if (t.kind === 'sparkrepeater' || t.kind === 'venomrepeater' || t.kind === 'acidzapper') {
+      this.studs.push({
+        id: this.nextId++,
+        row: t.row,
+        x: t.col + 0.85,
+        zap: t.kind !== 'venomrepeater',
+        acid: t.kind !== 'sparkrepeater',
+        spark: t.kind === 'sparkrepeater',
+        venom: t.kind === 'venomrepeater',
+        dual: t.kind === 'acidzapper',
+      });
+      this.studs.push({
+        id: this.nextId++,
+        row: t.row,
+        x: t.col + 0.43,
+        zap: t.kind === 'acidzapper',
+        acid: t.kind === 'acidzapper',
+      });
+      return;
+    }
+    const shots = t.kind === 'twin' || t.kind === 'blizzard' || t.kind === 'voltcannon' ? 2 : 1;
     for (let i = 0; i < shots; i++) {
-      this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.85 - i * 0.42, missile, ice, quill, icicle, boom });
+      this.studs.push({
+        id: this.nextId++,
+        row: t.row,
+        x: t.col + 0.85 - i * 0.42,
+        missile,
+        ice: ice || frostvolt,
+        quill,
+        icicle,
+        boom,
+        zap,
+        acid,
+        volt,
+        acidblast,
+        frostvolt,
+        slushacid,
+      });
     }
   }
 
@@ -971,6 +1147,13 @@ export class Game {
     if (kind === 'ice' || kind === 'blizzard' || kind === 'iciclespike' || kind === 'frostbank' || kind === 'frostspring') {
       return ICE_COOLDOWN;
     }
+    if (kind === 'tingling' || kind === 'shockwall' || kind === 'sparkbank' || kind === 'frostvolt') return ZAP_COOLDOWN;
+    if (kind === 'corroding' || kind === 'acidwall' || kind === 'acidmint' || kind === 'slushacid') return ACID_COOLDOWN;
+    if (kind === 'sparkrepeater') return SPARK_REPEATER_COOLDOWN;
+    if (kind === 'venomrepeater') return VENOM_REPEATER_COOLDOWN;
+    if (kind === 'voltcannon') return VOLT_CANNON_COOLDOWN;
+    if (kind === 'acidblaster') return ACID_BLASTER_COOLDOWN;
+    if (kind === 'acidzapper') return SPARK_REPEATER_COOLDOWN;
     return SHOOTER_COOLDOWN;
   }
 
@@ -1019,7 +1202,11 @@ export class Game {
                   ? { burr: true }
                   : t.kind === 'mortarlobber'
                     ? { mortar: true }
-                    : {};
+                    : t.kind === 'stormlobber'
+                      ? { storm: true, zap: true }
+                      : t.kind === 'acidmortar'
+                        ? { acidmortar: true, acid: true }
+                        : {};
         const shots = t.kind === 'twinlobber' ? 2 : 1;
         let fired = false;
         for (let i = 0; i < shots; i++) {
@@ -1115,6 +1302,16 @@ export class Game {
       this.splash(target.row, target.x, 0.7, MORTAR_SOFT * 0.4, MORTAR_SHELL * 0.4, target.id);
       return;
     }
+    if (s.storm) {
+      const zap = this.zapDamage(target, STORM_LOB_DAMAGE, STORM_LOB_WATER);
+      this.hurt(target, zap.damage * this.lobMul, zap.armored, false, zap.shell, false, false, zap.zap, false);
+      return;
+    }
+    if (s.acidmortar) {
+      const acid = this.acidDamage(target, ACID_MORTAR_SOFT, ACID_MORTAR_SHELL, ACID_MORTAR_METAL);
+      this.hurt(target, acid.damage * this.lobMul, acid.armored, false, acid.shell, false, false, false, acid.melt);
+      return;
+    }
     const armor = this.armorOf(target);
     this.hurt(target, LOB_DAMAGE * armor * this.lobMul, armor < 1, false, shell);
     if (s.glue) this.glueHit(target);
@@ -1161,6 +1358,38 @@ export class Game {
           if (shell) this.hurt(target, BOOM_SHOT_SHELL, false, false, true);
           else this.hurt(target, BOOM_SHOT_SOFT * armor, armor < 1, false, false);
           this.splash(target.row, target.x, 0.65, BOOM_SHOT_SOFT * 0.4, BOOM_SHOT_SHELL * 0.4, target.id);
+        } else if (s.frostvolt) {
+          if (this.lava(target)) this.hurt(target, ICE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
+          else if (this.water(target)) this.hurt(target, FROST_VOLT_WATER, false, false, false, false, false, true, false);
+          else this.hurt(target, FROST_VOLT_DAMAGE * armor * this.iceMul, armor < 1, false, shell);
+          this.chill(target);
+        } else if (s.slushacid) {
+          if (this.lava(target)) this.hurt(target, ICE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
+          else {
+            const acid = this.acidDamage(target, SLUSH_ACID_DAMAGE, SLUSH_ACID_SHELL, SLUSH_ACID_METAL);
+            this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
+          }
+          this.chill(target);
+        } else if (s.dual || (s.zap && s.acid)) {
+          if (this.water(target)) {
+            const zap = this.zapDamage(target, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
+            this.hurt(target, zap.damage, zap.armored, false, zap.shell, false, false, true, false);
+          } else {
+            const acid = this.acidDamage(target, ACID_SOFT, ACID_SHELL, ACID_METAL);
+            this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
+          }
+        } else if (s.volt) {
+          const zap = this.zapDamage(target, VOLT_CANNON_DAMAGE, VOLT_CANNON_WATER);
+          this.hurt(target, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap || this.water(target), false);
+        } else if (s.acidblast) {
+          const acid = this.acidDamage(target, ACID_BLASTER_SOFT, ACID_BLASTER_SHELL, ACID_BLASTER_METAL);
+          this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
+        } else if (s.zap) {
+          const zap = this.zapDamage(target, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
+          this.hurt(target, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap, false);
+        } else if (s.acid) {
+          const acid = this.acidDamage(target, ACID_SOFT, ACID_SHELL, ACID_METAL);
+          this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
         } else {
           const base = s.quill ? QUILL_DAMAGE : STUD_DAMAGE;
           const damage = s.missile ? (shell ? MISSILE_SHELL : MISSILE_SOFT * armor) : base * armor;
@@ -1293,6 +1522,14 @@ export class Game {
       if (kind === 'cryomine' && stats.lava) {
         this.hurt(e, CRYO_MINE_LAVA, false, false, false, false, true);
         this.chill(e);
+      } else if (kind === 'empmine') {
+        if (stats.water) this.hurt(e, EMP_MINE_WATER, false, false, false, false, false, true, false);
+        else if (stats.shell) this.hurt(e, EMP_MINE_SHELL, false, false, true);
+        else this.hurt(e, EMP_MINE_SOFT * this.armorOf(e), this.armorOf(e) < 1, false, false);
+      } else if (kind === 'meltbomb') {
+        if (stats.metal) this.hurt(e, MELT_BOMB_METAL, false, false, true, false, false, false, true);
+        else if (stats.shell) this.hurt(e, MELT_BOMB_SHELL, false, false, true);
+        else this.hurt(e, MELT_BOMB_SOFT * this.armorOf(e), this.armorOf(e) < 1, false, false);
       } else if (stats.shell) {
         this.hurt(e, shellDmg, false, false, true);
       } else {
@@ -1360,11 +1597,17 @@ export class Game {
     if (nearest) nearest.stinkT = Math.max(nearest.stinkT, STINK_DUR);
   }
 
-  private spikeFloorDps(kind: Tower['kind']) {
+  private spikeFloorDps(kind: Tower['kind'], e?: Enemy) {
     if (kind === 'megaspikes') return MEGA_SPIKES_DPS;
     if (kind === 'razorgoo') return RAZOR_GOO_DPS;
     if (kind === 'spikebrick' || kind === 'spikemint') return SPIKE_BRICK_DPS;
     if (kind === 'shrapnelmine') return SPIKE_BRICK_DPS;
+    if (kind === 'voltspikes') return e && this.water(e) ? VOLT_SPIKES_WATER_DPS : VOLT_SPIKES_DPS;
+    if (kind === 'acidspikes') {
+      if (e && this.metal(e)) return ACID_SPIKES_METAL_DPS;
+      if (e && this.statsFor(e.kind).shell) return ACID_SPIKES_SHELL_DPS;
+      return ACID_SPIKES_DPS;
+    }
     return 0;
   }
 
@@ -1378,6 +1621,18 @@ export class Game {
       this.onHurt(e);
     }
     if (this.barbed) e.slowT = Math.max(e.slowT, BARBED_SLOW_DUR);
+  }
+
+  private zapTick(e: Enemy, dps: number, waterDps: number, dt: number) {
+    const amount = (this.water(e) ? waterDps : dps) * dt;
+    e.hp -= amount;
+    e.hitT = Math.max(e.hitT, 0.1);
+  }
+
+  private acidTick(e: Enemy, soft: number, shellDps: number, metalDps: number, dt: number) {
+    const amount = (this.metal(e) ? metalDps : this.statsFor(e.kind).shell ? shellDps : soft) * dt;
+    e.hp -= amount;
+    e.hitT = Math.max(e.hitT, 0.1);
   }
 
   private payKill(target: Enemy, reward: number) {
@@ -1469,10 +1724,16 @@ export class Game {
         if (trap?.kind === 'permafrost') {
           if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
           this.frostTick(e, PERMAFROST_DPS, PERMAFROST_LAVA_DPS, dt);
+        } else if (trap?.kind === 'staticglue') {
+          if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
+          this.zapTick(e, STATIC_GLUE_DPS, STATIC_GLUE_WATER_DPS, dt);
+        } else if (trap?.kind === 'acidpuddle') {
+          if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
+          this.acidTick(e, ACID_PUDDLE_DPS, ACID_PUDDLE_SHELL_DPS, ACID_PUDDLE_METAL_DPS, dt);
         } else if (!trap) {
           e.frosted = false;
         }
-        if (floor && isSpikeFloor(floor.kind)) this.spikeTick(e, this.spikeFloorDps(floor.kind), dt);
+        if (floor && isSpikeFloor(floor.kind)) this.spikeTick(e, this.spikeFloorDps(floor.kind, e), dt);
         else e.spiked = false;
         const blocker = this.blockerFor(e);
         if (blocker && this.canHop(e, blocker)) {
@@ -1521,6 +1782,8 @@ export class Game {
               this.chill(e);
               this.frostTick(e, GLACIER_DPS, GLACIER_LAVA_DPS, dt);
             }
+            if (blocker.kind === 'shockwall') this.zapTick(e, SHOCK_WALL_DPS, SHOCK_WALL_WATER_DPS, dt);
+            if (blocker.kind === 'acidwall') this.acidTick(e, ACID_WALL_DPS, ACID_WALL_SHELL_DPS, ACID_WALL_METAL_DPS, dt);
             if (blocker.hp <= 0) {
               if (blocker.kind === 'blastwall') this.explodeMine(blocker);
               else {
@@ -1589,7 +1852,7 @@ function shuffle<T>(arr: T[], rng: () => number) {
  * A still scene for screenshots: towers down, powers mid-animation, sim not required to be running.
  * Bricks are topped up so the tableau can place a full lane of towers.
  */
-export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10): Game {
+export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11): Game {
   const g = new Game(() => 0.5, levelId);
   g.bricks = 4000;
   if (levelId === 2) {
@@ -1796,11 +2059,36 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10): Game 
     g.insertEnemy('splitMite', 4, 6.8, { age: 0.9 });
     g.insertEnemy('flyingAnt', 0, 5.2, { age: 0.6 });
     g.insertEnemy('beetle', 2, 7.2, { age: 0.5 });
+  } else if (levelId === 11) {
+    g.place('tingling', 2, 1);
+    g.place('corroding', 1, 1);
+    g.place('tingling', 0, 1);
+    g.place('corroding', 3, 1);
+    g.place('wall', 4, 3);
+    g.place('tingling', 4, 3);
+    g.place('shooter', 1, 2);
+    g.place('corroding', 1, 2);
+    g.place('lobber', 0, 2);
+    const zap = g.grid[2][1];
+    if (zap) zap.recoil = 0.9;
+    const melt = g.grid[1][1];
+    if (melt) melt.recoil = 0.85;
+    const wall = g.grid[4][3];
+    if (wall) wall.recoil = 0.8;
+    g.insertEnemy('lakeLice', 2, 5.2, { age: 1.2, hp: 80 });
+    g.insertEnemy('metalAnt', 1, 4.55, { age: 1.4, eating: true, hp: 160 });
+    g.insertEnemy('lakeLice', 0, 6.4, { age: 0.7 });
+    g.insertEnemy('metalAnt', 3, 6.1, { age: 0.9 });
+    g.insertEnemy('beetle', 4, 4.7, { age: 1.1, hp: 90 });
+    g.insertEnemy('blob', 2, 7.4, { age: 0.5 });
+    g.studs.push({ id: 9020, row: 2, x: 3.3, zap: true });
+    g.studs.push({ id: 9021, row: 1, x: 3.1, acid: true });
+    g.studs.push({ id: 9022, row: 0, x: 3.6, zap: true });
   }
   for (const t of g.towers()) t.placedT = 8;
-  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : levelId === 9 ? 88 : levelId === 10 ? 92 : 110;
+  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : levelId === 9 ? 88 : levelId === 10 ? 92 : levelId === 11 ? 94 : 110;
   g.lives = 2;
-  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 || levelId === 10 ? 1 : 3;
+  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 || levelId === 10 || levelId === 11 ? 1 : 3;
   g.phase = 'wave';
   g.events = [];
   return g;

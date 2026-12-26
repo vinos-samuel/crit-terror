@@ -79,6 +79,19 @@ export const PAL = {
   hopperHi: '#a6e07a',
   mite: '#8a62c4',
   miteHi: '#cbb8f0',
+  zap: '#f8d55a',
+  zapHi: '#fff3a0',
+  zapDeep: '#3d7ad6',
+  zapBlue: '#5aa0f0',
+  acid: '#7dbe4a',
+  acidHi: '#c8f08a',
+  acidDeep: '#3f7a28',
+  water: '#3cb8c8',
+  waterHi: '#8eecf4',
+  waterDeep: '#1e7a88',
+  metal: '#b7c0c8',
+  metalHi: '#e4ebf0',
+  metalDeep: '#6a7380',
 };
 
 export type SpriteName =
@@ -212,7 +225,42 @@ export type SpriteName =
   | 'hopperA'
   | 'hopperB'
   | 'splitMite'
-  | 'miniMite';
+  | 'miniMite'
+  | 'tingling'
+  | 'corroding'
+  | 'shockwall'
+  | 'sparkrepeater'
+  | 'stormlobber'
+  | 'thunderfist'
+  | 'thunderfistPunch'
+  | 'frostvolt'
+  | 'voltspikes'
+  | 'staticglue'
+  | 'sparkbank'
+  | 'empmine'
+  | 'zapspring'
+  | 'zapspringPunch'
+  | 'acidwall'
+  | 'venomrepeater'
+  | 'acidmortar'
+  | 'meltknuckle'
+  | 'meltknucklePunch'
+  | 'slushacid'
+  | 'acidspikes'
+  | 'acidpuddle'
+  | 'acidmint'
+  | 'meltbomb'
+  | 'acidspring'
+  | 'acidspringPunch'
+  | 'acidzapper'
+  | 'voltcannon'
+  | 'acidblaster'
+  | 'zapStud'
+  | 'acidStud'
+  | 'lakeLiceA'
+  | 'lakeLiceB'
+  | 'metalAntA'
+  | 'metalAntB';
 
 export const BOIL_FRAMES = 3;
 
@@ -2156,6 +2204,320 @@ const drawMiniMite: Drawer = (ctx, rng) => {
   eye(ctx, rng, 54, 62, 3.2, 0.2, 0, 0.5);
 };
 
+function bolt(ctx: CanvasRenderingContext2D, rng: Rng, x: number, y: number, s = 1) {
+  const pts: Pt[] = [
+    { x: x, y: y },
+    { x: x + 6 * s, y: y + 8 * s },
+    { x: x + 2 * s, y: y + 8 * s },
+    { x: x + 8 * s, y: y + 18 * s },
+  ];
+  line(ctx, pts, rng, 2.4, PAL.zapDeep, 0.4);
+}
+
+function bubble(ctx: CanvasRenderingContext2D, rng: Rng, x: number, y: number, r: number) {
+  shape(ctx, ellipsePts(x, y, r, r * 0.9, 10), rng, { fill: PAL.acidHi, lw: 1.6, sketch: false });
+}
+
+const drawTingling: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.zap, top: PAL.zapHi, side: '#d4b03a' }, 4);
+  brickBlock(ctx, rng, 20, 30, 36, 28, 7, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 2);
+  line(ctx, [{ x: 58, y: 28 }, { x: 58, y: 14 }, { x: 66, y: 22 }, { x: 74, y: 10 }], rng, 2.8, PAL.zapDeep);
+  line(ctx, [{ x: 78, y: 34 }, { x: 92, y: 28 }], rng, 3.2, PAL.grayDark);
+  shape(ctx, ellipsePts(94, 28, 3.4, 6, 10), rng, { fill: PAL.zapHi, lw: 1.8, sketch: false });
+  bolt(ctx, rng, 70, 18, 0.7);
+  eye(ctx, rng, 31, 49, 4.6, 0.6, 0, 0.55);
+  eye(ctx, rng, 44, 49, 4.6, 0.6, 0, 0.55);
+};
+
+const drawCorroding: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 4);
+  brickBlock(ctx, rng, 20, 30, 36, 28, 7, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 2);
+  shape(ctx, rectPts(56, 22, 18, 24, 4), rng, { fill: '#d8f5b0', lw: 2.6 });
+  shape(ctx, ellipsePts(65, 28, 7, 4, 10), rng, { fill: PAL.acid, stroke: 'none' });
+  line(ctx, [{ x: 74, y: 34 }, { x: 92, y: 30 }], rng, 3.2, PAL.acidDeep);
+  bubble(ctx, rng, 62, 18, 3.2);
+  bubble(ctx, rng, 70, 14, 2.4);
+  eye(ctx, rng, 31, 49, 4.6, 0.6, 0, 0.55);
+  eye(ctx, rng, 44, 49, 4.6, 0.6, 0, 0.55);
+};
+
+function drawZapWall(): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 42);
+    brickBlock(ctx, rng, 8, 48, 74, 38, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+    brickBlock(ctx, rng, 24, 24, 38, 26, 7, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 2);
+    line(ctx, [{ x: 58, y: 22 }, { x: 70, y: 10 }, { x: 78, y: 20 }], rng, 2.6, PAL.zapDeep);
+    bolt(ctx, rng, 72, 16, 0.6);
+    eye(ctx, rng, 30, 64, 5.2, 0.7, 0, 0.5);
+    eye(ctx, rng, 48, 64, 5.2, 0.7, 0, 0.5);
+  };
+}
+
+function drawAcidWall(): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 42);
+    brickBlock(ctx, rng, 8, 48, 74, 38, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+    brickBlock(ctx, rng, 24, 24, 38, 26, 7, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 2);
+    bubble(ctx, rng, 70, 18, 3.4);
+    bubble(ctx, rng, 78, 24, 2.4);
+    eye(ctx, rng, 30, 64, 5.2, 0.7, 0, 0.5);
+    eye(ctx, rng, 48, 64, 5.2, 0.7, 0, 0.5);
+  };
+}
+
+function drawZapGun(front: string, top: string, side: string, twin = false): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
+    brickBlock(ctx, rng, 20, 30, 36, 28, 7, { front, top, side }, 2);
+    shape(ctx, rectPts(52, 36, twin ? 28 : 34, 14, 3), rng, { fill: PAL.gray, lw: 2.8 });
+    shape(ctx, rectPts(80, 33, 10, 20, 3), rng, { fill: PAL.grayDark, lw: 2.6 });
+    if (twin) shape(ctx, rectPts(78, 48, 12, 12, 2), rng, { fill: PAL.grayDark, lw: 2.2 });
+    bolt(ctx, rng, 68, 16, 0.55);
+    eye(ctx, rng, 31, 49, 4.6, 0.6, 0, 0.55);
+    eye(ctx, rng, 44, 49, 4.6, 0.6, 0, 0.55);
+  };
+}
+
+function drawAcidGun(twin = false): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 4);
+    brickBlock(ctx, rng, 20, 30, 36, 28, 7, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 2);
+    shape(ctx, rectPts(52, 36, twin ? 28 : 34, 14, 3), rng, { fill: PAL.acidDeep, lw: 2.8 });
+    shape(ctx, rectPts(80, 33, 10, 20, 3), rng, { fill: PAL.greenDark, lw: 2.6 });
+    if (twin) shape(ctx, rectPts(78, 48, 12, 12, 2), rng, { fill: PAL.greenDark, lw: 2.2 });
+    bubble(ctx, rng, 70, 18, 3);
+    eye(ctx, rng, 31, 49, 4.6, 0.6, 0, 0.55);
+    eye(ctx, rng, 44, 49, 4.6, 0.6, 0, 0.55);
+  };
+}
+
+function drawZapLob(): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 12, 58, 62, 28, 8, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 3);
+    const arm: Pt[] = [
+      { x: 30, y: 46 },
+      { x: 38, y: 18 },
+      { x: 52, y: 14 },
+      { x: 48, y: 28 },
+      { x: 40, y: 48 },
+    ];
+    shape(ctx, arm, rng, { fill: PAL.zap, lw: 2.8 });
+    bolt(ctx, rng, 50, 10, 0.7);
+    brickBlock(ctx, rng, 22, 34, 28, 22, 6, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 2);
+    eye(ctx, rng, 30, 44, 4.2, 0.5, -0.2, 0.5);
+    eye(ctx, rng, 42, 44, 4.2, 0.5, -0.2, 0.5);
+  };
+}
+
+function drawAcidLob(): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 12, 58, 62, 28, 8, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 3);
+    const arm: Pt[] = [
+      { x: 30, y: 46 },
+      { x: 38, y: 18 },
+      { x: 52, y: 14 },
+      { x: 48, y: 28 },
+      { x: 40, y: 48 },
+    ];
+    shape(ctx, arm, rng, { fill: PAL.acidHi, lw: 2.8 });
+    bubble(ctx, rng, 50, 14, 6);
+    brickBlock(ctx, rng, 22, 34, 28, 22, 6, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 2);
+    eye(ctx, rng, 30, 44, 4.2, 0.5, -0.2, 0.5);
+    eye(ctx, rng, 42, 44, 4.2, 0.5, -0.2, 0.5);
+  };
+}
+
+function drawZapFist(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 56, 58, 30, 8, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 3);
+    const gx = punch ? 90 : 70;
+    const gy = punch ? 38 : 46;
+    shape(ctx, ellipsePts(gx, gy, punch ? 18 : 13, punch ? 14 : 12, 14), rng, { fill: PAL.zap, lw: 3 });
+    bolt(ctx, rng, gx - 4, gy - 16, 0.55);
+    brickBlock(ctx, rng, 18, 34, 28, 22, 6, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 2);
+    eye(ctx, rng, 26, 68, 4.4, 0.6, 0, 0.5);
+    eye(ctx, rng, 40, 68, 4.4, 0.6, 0, 0.5);
+  };
+}
+
+function drawAcidFist(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 56, 58, 30, 8, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 3);
+    const gx = punch ? 90 : 70;
+    const gy = punch ? 38 : 46;
+    shape(ctx, ellipsePts(gx, gy, punch ? 18 : 13, punch ? 14 : 12, 14), rng, { fill: PAL.acid, lw: 3 });
+    bubble(ctx, rng, gx, gy - 14, 3.2);
+    brickBlock(ctx, rng, 18, 34, 28, 22, 6, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 2);
+    eye(ctx, rng, 26, 68, 4.4, 0.6, 0, 0.5);
+    eye(ctx, rng, 40, 68, 4.4, 0.6, 0, 0.5);
+  };
+}
+
+function drawFloorZap(): Drawer {
+  return (ctx, rng) => {
+    const plate = ellipsePts(50, 74, 42, 16, 22, rng, 0.2);
+    shape(ctx, plate, rng, { fill: PAL.zap, lw: 3 });
+    for (const x of [28, 50, 72]) {
+      line(ctx, [{ x, y: 78 }, { x: x + 4, y: 58 }, { x: x + 10, y: 76 }], rng, 2.4, PAL.zapDeep);
+    }
+    bolt(ctx, rng, 46, 40, 0.7);
+  };
+}
+
+function drawFloorAcid(): Drawer {
+  return (ctx, rng) => {
+    const plate = ellipsePts(50, 74, 42, 16, 22, rng, 0.2);
+    shape(ctx, plate, rng, { fill: PAL.acid, lw: 3 });
+    for (const x of [28, 50, 72]) {
+      line(ctx, [{ x, y: 78 }, { x: x + 4, y: 58 }, { x: x + 10, y: 76 }], rng, 2.4, PAL.acidDeep);
+    }
+    bubble(ctx, rng, 50, 48, 5);
+  };
+}
+
+function drawGlueZap(): Drawer {
+  return (ctx, rng) => {
+    const splat = ellipsePts(50, 72, 44, 20, 26, rng, 0.35);
+    shape(ctx, splat, rng, { fill: PAL.yellow, lw: 3 });
+    bolt(ctx, rng, 46, 48, 0.8);
+    shape(ctx, ellipsePts(34, 62, 8, 3, 10), rng, { fill: PAL.yellowHi, stroke: 'none' });
+  };
+}
+
+function drawGlueAcid(): Drawer {
+  return (ctx, rng) => {
+    const splat = ellipsePts(50, 72, 44, 20, 26, rng, 0.35);
+    shape(ctx, splat, rng, { fill: PAL.acid, lw: 3 });
+    bubble(ctx, rng, 40, 62, 4);
+    bubble(ctx, rng, 58, 68, 3.2);
+    bubble(ctx, rng, 50, 54, 3.6);
+  };
+}
+
+function drawMineZap(): Drawer {
+  return (ctx, rng) => {
+    shape(ctx, ellipsePts(50, 70, 28, 18, 16), rng, { fill: PAL.zapBlue, lw: 3.2 });
+    bolt(ctx, rng, 46, 42, 0.9);
+    shape(ctx, ellipsePts(50, 62, 8, 5, 10), rng, { fill: PAL.zapHi, stroke: 'none' });
+  };
+}
+
+function drawMineAcid(): Drawer {
+  return (ctx, rng) => {
+    shape(ctx, ellipsePts(50, 70, 28, 18, 16), rng, { fill: PAL.acidDeep, lw: 3.2 });
+    bubble(ctx, rng, 50, 52, 6);
+    bubble(ctx, rng, 40, 60, 3.4);
+    bubble(ctx, rng, 60, 58, 3);
+  };
+}
+
+function drawZapSpring(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 16, 58, 52, 26, 7, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 3);
+    const top = punch ? 18 : 32;
+    line(ctx, [{ x: 50, y: 58 }, { x: 42, y: 48 }, { x: 58, y: 40 }, { x: 44, y: top }], rng, 3.2, PAL.spring);
+    shape(ctx, ellipsePts(50, top, 12, 6, 12), rng, { fill: PAL.zap, lw: 2.4 });
+    bolt(ctx, rng, 62, top - 8, 0.5);
+    eye(ctx, rng, 34, 70, 4.2, 0.4, 0, 0.5);
+    eye(ctx, rng, 48, 70, 4.2, 0.4, 0, 0.5);
+  };
+}
+
+function drawAcidSpring(punch: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 16, 58, 52, 26, 7, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 3);
+    const top = punch ? 18 : 32;
+    line(ctx, [{ x: 50, y: 58 }, { x: 42, y: 48 }, { x: 58, y: 40 }, { x: 44, y: top }], rng, 3.2, PAL.spring);
+    shape(ctx, ellipsePts(50, top, 12, 6, 12), rng, { fill: PAL.acidHi, lw: 2.4 });
+    bubble(ctx, rng, 62, top - 4, 3);
+    eye(ctx, rng, 34, 70, 4.2, 0.4, 0, 0.5);
+    eye(ctx, rng, 48, 70, 4.2, 0.4, 0, 0.5);
+  };
+}
+
+function drawBank(front: string, top: string, side: string, zap: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 12, 52, 62, 32, 8, { front, top, side }, 3);
+    shape(ctx, ellipsePts(50, 40, 16, 12, 14), rng, { fill: PAL.gold, lw: 2.6 });
+    shape(ctx, ellipsePts(50, 36, 10, 6, 12), rng, { fill: PAL.goldHi, stroke: 'none' });
+    if (zap) bolt(ctx, rng, 68, 22, 0.6);
+    else bubble(ctx, rng, 70, 28, 3.4);
+    eye(ctx, rng, 32, 66, 4.2, 0.5, 0, 0.5);
+    eye(ctx, rng, 46, 66, 4.2, 0.5, 0, 0.5);
+  };
+}
+
+const drawZapStud: Drawer = (ctx, rng) => {
+  shape(ctx, ellipsePts(50, 50, 40, 40, 20), rng, { fill: PAL.zapBlue, lw: 8, sketch: false });
+  shape(ctx, ellipsePts(38, 36, 13, 9, 12), rng, { fill: 'rgba(255,255,255,0.8)', stroke: 'none' });
+  bolt(ctx, rng, 48, 40, 0.7);
+};
+
+const drawAcidStud: Drawer = (ctx, rng) => {
+  shape(ctx, ellipsePts(50, 50, 40, 40, 20), rng, { fill: PAL.acid, lw: 8, sketch: false });
+  shape(ctx, ellipsePts(38, 36, 13, 9, 12), rng, { fill: 'rgba(255,255,255,0.7)', stroke: 'none' });
+  bubble(ctx, rng, 60, 58, 6);
+};
+
+function drawLakeLice(step: number): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 52, 90, 40);
+    const legs = [30, 46, 62, 76];
+    legs.forEach((lx, i) => {
+      const swing = (i % 2 === step ? 1 : -1) * 4;
+      line(ctx, [{ x: lx, y: 66 }, { x: lx - 4 + swing, y: 78 }, { x: lx - 9 + swing, y: 88 }], rng, 2.8, INK);
+    });
+    const body = ellipsePts(54, 54, 36, 20, 24);
+    shape(ctx, body, rng, { fill: PAL.water, lw: 3.4 });
+    hatch(ctx, ellipsePts(60, 62, 24, 10, 14), rng, PAL.waterDeep, 4.5, 1.1, 0.35);
+    shape(ctx, ellipsePts(42, 42, 10, 4, 10), rng, { fill: PAL.waterHi, stroke: 'none' });
+    const head = ellipsePts(20, 58, 13, 12, 16);
+    shape(ctx, head, rng, { fill: PAL.waterHi, lw: 3.2 });
+    eye(ctx, rng, 16, 55, 4.8, -0.6, 0.15, 0.55);
+    eye(ctx, rng, 26, 54, 4.2, -0.4, 0.1, 0.5);
+    line(ctx, [{ x: 10, y: 50 }, { x: 2, y: 40 }], rng, 2.2, PAL.waterDeep);
+    line(ctx, [{ x: 14, y: 48 }, { x: 8, y: 36 }], rng, 2.2, PAL.waterDeep);
+    shape(ctx, ellipsePts(80, 36, 4.2, 6.2, 8), rng, { fill: PAL.waterHi, lw: 1.6, sketch: false });
+    shape(ctx, ellipsePts(18, 36, 3.2, 4.8, 8), rng, { fill: PAL.waterHi, lw: 1.4, sketch: false });
+    shape(ctx, ellipsePts(68, 28, 2.8, 4, 8), rng, { fill: '#fffdf7', lw: 1.2, sketch: false });
+    shape(ctx, ellipsePts(88, 48, 2.4, 3.4, 8), rng, { fill: PAL.waterHi, lw: 1.2, sketch: false });
+  };
+}
+
+function drawMetalAnt(step: number): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 52, 90, 44);
+    const legs = [28, 46, 64];
+    legs.forEach((lx, i) => {
+      const swing = (i % 2 === step ? 1 : -1) * 5;
+      line(ctx, [{ x: lx, y: 68 }, { x: lx - 6 + swing, y: 80 }, { x: lx - 12 + swing, y: 90 }], rng, 3.4, PAL.metalDeep);
+    });
+    shape(ctx, ellipsePts(70, 56, 24, 18, 20), rng, { fill: PAL.metal, lw: 3.4 });
+    hatch(ctx, ellipsePts(72, 62, 16, 10, 12), rng, PAL.metalDeep, 4.5, 1.1, 0.3);
+    shape(ctx, ellipsePts(46, 54, 14, 13, 16), rng, { fill: PAL.metalHi, lw: 3.1 });
+    shape(ctx, ellipsePts(24, 58, 15, 14, 16), rng, { fill: PAL.metal, lw: 3.2 });
+    eye(ctx, rng, 18, 55, 4.8, -0.6, 0.1, 0.55);
+    eye(ctx, rng, 28, 54, 4.2, -0.3, 0.05, 0.5);
+    line(ctx, [{ x: 14, y: 46 }, { x: 4, y: 32 }], rng, 2.6, PAL.metalDeep);
+    line(ctx, [{ x: 22, y: 44 }, { x: 16, y: 28 }], rng, 2.6, PAL.metalDeep);
+    line(ctx, [{ x: 8, y: 64 }, { x: 0, y: 70 }], rng, 2.8, PAL.metalDeep);
+    line(ctx, [{ x: 12, y: 68 }, { x: 4, y: 78 }], rng, 2.8, PAL.metalDeep);
+    shape(ctx, ellipsePts(74, 44, 8, 4, 10), rng, { fill: PAL.metalHi, stroke: 'none' });
+    shape(ctx, rectPts(62, 50, 8, 14, 2), rng, { fill: PAL.metalDeep, lw: 1.8, sketch: false });
+  };
+}
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -2288,4 +2650,39 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   hopperB: drawHopper(false),
   splitMite: drawSplitMite,
   miniMite: drawMiniMite,
+  tingling: drawTingling,
+  corroding: drawCorroding,
+  shockwall: drawZapWall(),
+  sparkrepeater: drawZapGun(PAL.zapBlue, PAL.blueTop, PAL.zapDeep, true),
+  stormlobber: drawZapLob(),
+  thunderfist: drawZapFist(false),
+  thunderfistPunch: drawZapFist(true),
+  frostvolt: drawZapGun(PAL.ice, PAL.iceTop, PAL.iceSide),
+  voltspikes: drawFloorZap(),
+  staticglue: drawGlueZap(),
+  sparkbank: drawBank(PAL.zap, PAL.zapHi, '#d4b03a', true),
+  empmine: drawMineZap(),
+  zapspring: drawZapSpring(false),
+  zapspringPunch: drawZapSpring(true),
+  acidwall: drawAcidWall(),
+  venomrepeater: drawAcidGun(true),
+  acidmortar: drawAcidLob(),
+  meltknuckle: drawAcidFist(false),
+  meltknucklePunch: drawAcidFist(true),
+  slushacid: drawAcidGun(),
+  acidspikes: drawFloorAcid(),
+  acidpuddle: drawGlueAcid(),
+  acidmint: drawBank(PAL.acid, PAL.acidHi, PAL.acidDeep, false),
+  meltbomb: drawMineAcid(),
+  acidspring: drawAcidSpring(false),
+  acidspringPunch: drawAcidSpring(true),
+  acidzapper: drawZapGun(PAL.acid, PAL.acidHi, PAL.acidDeep, true),
+  voltcannon: drawZapGun(PAL.zap, PAL.zapHi, '#d4b03a', true),
+  acidblaster: drawAcidGun(true),
+  zapStud: drawZapStud,
+  acidStud: drawAcidStud,
+  lakeLiceA: drawLakeLice(0),
+  lakeLiceB: drawLakeLice(1),
+  metalAntA: drawMetalAnt(0),
+  metalAntB: drawMetalAnt(1),
 };

@@ -41,6 +41,7 @@ import {
   bugBlurb,
   bugLabel,
   bugTraits,
+  bugWeakAgainst,
   hpBadge,
   legoBlurb,
   legoButtonRect,
@@ -170,44 +171,67 @@ const MERGE_TINT: Record<MergeKind, string> = {
   spikespring: 'rgba(197,206,214,0.95)',
   snarespring: 'rgba(248,213,90,0.95)',
   superspring: 'rgba(125,190,74,0.95)',
+  shockwall: 'rgba(90,160,240,0.95)',
+  sparkrepeater: 'rgba(90,160,240,0.95)',
+  stormlobber: 'rgba(90,160,240,0.95)',
+  thunderfist: 'rgba(248,213,90,0.95)',
+  frostvolt: 'rgba(126,212,240,0.95)',
+  voltspikes: 'rgba(248,213,90,0.95)',
+  staticglue: 'rgba(248,213,90,0.95)',
+  sparkbank: 'rgba(232,180,35,0.95)',
+  empmine: 'rgba(90,160,240,0.95)',
+  zapspring: 'rgba(90,160,240,0.95)',
+  acidwall: 'rgba(125,190,74,0.95)',
+  venomrepeater: 'rgba(125,190,74,0.95)',
+  acidmortar: 'rgba(125,190,74,0.95)',
+  meltknuckle: 'rgba(125,190,74,0.95)',
+  slushacid: 'rgba(126,212,240,0.95)',
+  acidspikes: 'rgba(125,190,74,0.95)',
+  acidpuddle: 'rgba(125,190,74,0.95)',
+  acidmint: 'rgba(232,180,35,0.95)',
+  meltbomb: 'rgba(125,190,74,0.95)',
+  acidspring: 'rgba(125,190,74,0.95)',
+  acidzapper: 'rgba(90,160,240,0.95)',
+  voltcannon: 'rgba(248,213,90,0.95)',
+  acidblaster: 'rgba(125,190,74,0.95)',
 };
 
-const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423'];
+const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0'];
 
 export function titleLayout(L: Layout) {
   const gallery: Rect[] = [];
   if (L.portrait) {
-    const top = 12;
-    const bannerH = 78;
-    const subY = top + bannerH + 22;
-    const cardsY = subY + 24;
-    const cardH = Math.min(92, Math.max(78, (L.H - 1180) * 0.04 + 80));
-    const gapX = 6;
-    const pw = (720 - 20 - gapX * 4) / 5;
-    const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
-      const row = Math.floor(i / 5);
-      const col = i % 5;
-      return { x: 10 + col * (pw + gapX), y: cardsY + row * (cardH + 6), w: pw, h: cardH };
+    const top = 10;
+    const bannerH = 70;
+    const subY = top + bannerH + 18;
+    const cardsY = subY + 20;
+    const cardH = Math.min(78, Math.max(64, (L.H - 1180) * 0.03 + 66));
+    const gapX = 5;
+    const pw = (720 - 20 - gapX * 5) / 6;
+    const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
+      const row = Math.floor(i / 6);
+      const col = i % 6;
+      return { x: 10 + col * (pw + gapX), y: cardsY + row * (cardH + 5), w: pw, h: cardH };
     });
-    const gy = cardsY + cardH * 2 + 12;
-    const gCols = 6;
-    const gw = Math.floor((720 - 20 - 6 * (gCols - 1)) / gCols);
-    const gh = Math.min(70, Math.max(56, (L.H - 1180) * 0.03 + 58));
+    const gy = cardsY + cardH * 2 + 10;
+    const gCols = 5;
+    const gw = Math.floor((720 - 20 - 5 * (gCols - 1)) / gCols);
+    const gh = Math.min(58, Math.max(48, (L.H - 1180) * 0.02 + 50));
     for (let i = 0; i < CRITTER_ORDER.length; i++) {
       const col = i % gCols;
       const row = Math.floor(i / gCols);
-      gallery.push({ x: 10 + col * (gw + 6), y: gy + row * (gh + 5), w: gw, h: gh });
+      gallery.push({ x: 10 + col * (gw + 5), y: gy + row * (gh + 4), w: gw, h: gh });
     }
     const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
-    const ly = gy + gh * galleryRows + 10;
-    const endlessH = 72;
-    const footerY = L.H - 28;
-    const endlessY = footerY - endlessH - 12;
-    const levelCols = 5;
-    const lw = 128;
-    const rowGap = 6;
+    const ly = gy + gh * galleryRows + 8;
+    const endlessH = 64;
+    const footerY = L.H - 26;
+    const endlessY = footerY - endlessH - 10;
+    const levelCols = 4;
+    const lw = 164;
+    const rowGap = 5;
     const levelRows = Math.ceil(LEVEL_IDS.length / levelCols);
-    const lh = Math.max(56, Math.min(84, (endlessY - 8 - ly - rowGap * (levelRows - 1)) / levelRows));
+    const lh = Math.max(50, Math.min(72, (endlessY - 8 - ly - rowGap * (levelRows - 1)) / levelRows));
     const levels: Rect[] = LEVEL_IDS.map((_, i) => {
       const col = i % levelCols;
       const row = Math.floor(i / levelCols);
@@ -225,42 +249,42 @@ export function titleLayout(L: Layout) {
       footer: { x: 360, y: footerY },
     };
   }
-  const pw = 236;
-  const ph = 68;
-  const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
-    const row = Math.floor(i / 5);
-    const col = i % 5;
-    return { x: 22 + col * (pw + 10), y: 90 + row * (ph + 6), w: pw, h: ph };
+  const pw = 198;
+  const ph = 58;
+  const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
+    const row = Math.floor(i / 6);
+    const col = i % 6;
+    return { x: 18 + col * (pw + 8), y: 78 + row * (ph + 5), w: pw, h: ph };
   });
-  const gy = 236;
-  const gCols = 6;
-  const gw = 196;
-  const gh = 40;
-  const gGap = (1280 - 44 - gw * gCols) / Math.max(1, gCols - 1);
+  const gy = 204;
+  const gCols = 5;
+  const gw = 236;
+  const gh = 36;
+  const gGap = (1280 - 36 - gw * gCols) / Math.max(1, gCols - 1);
   for (let i = 0; i < CRITTER_ORDER.length; i++) {
     const col = i % gCols;
     const row = Math.floor(i / gCols);
-    gallery.push({ x: 22 + col * (gw + gGap), y: gy + row * (gh + 5), w: gw, h: gh });
+    gallery.push({ x: 18 + col * (gw + gGap), y: gy + row * (gh + 4), w: gw, h: gh });
   }
   const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
   const gap = 8;
-  const cols = 5;
+  const cols = 6;
   const lw = (1280 - 56 - gap * (cols - 1)) / cols;
-  const lh = 52;
-  const ly = gy + galleryRows * (gh + 5) + 8;
+  const lh = 48;
+  const ly = gy + galleryRows * (gh + 4) + 8;
   const levels: Rect[] = LEVEL_IDS.map((_, i) => {
     const col = i % cols;
     const row = Math.floor(i / cols);
-    return { x: 28 + col * (lw + gap), y: ly + row * (lh + 6), w: lw, h: lh };
+    return { x: 28 + col * (lw + gap), y: ly + row * (lh + 5), w: lw, h: lh };
   });
   const levelRows = Math.ceil(LEVEL_IDS.length / cols);
   return {
-    banner: { x: 290, y: 2, w: 700, h: 46 },
-    subtitle: { x: 640, y: 68 },
+    banner: { x: 290, y: 2, w: 700, h: 42 },
+    subtitle: { x: 640, y: 58 },
     panels,
     gallery,
     levels,
-    endless: { x: 390, y: ly + levelRows * (lh + 6) + 4, w: 500, h: 46 },
+    endless: { x: 390, y: ly + levelRows * (lh + 5) + 6, w: 500, h: 42 },
     footer: { x: 640, y: 700 },
   };
 }
@@ -269,7 +293,7 @@ export type OverlayExtra = 'next' | 'endless' | null;
 
 export function overlayExtra(g: { endless: boolean; phase: string; levelId: number }): OverlayExtra {
   if (g.endless || g.phase !== 'won') return null;
-  return g.levelId < 10 ? 'next' : 'endless';
+  return g.levelId < 11 ? 'next' : 'endless';
 }
 
 export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: OverlayExtra = null) {
@@ -521,6 +545,10 @@ export class Renderer {
       this.drawSprite('splitMite', cx, bottom, size * 1.04, frame);
     } else if (kind === 'miniMite') {
       this.drawSprite('miniMite', cx, bottom, size * 0.7, frame);
+    } else if (kind === 'lakeLice') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'lakeLiceA' : 'lakeLiceB', cx, bottom, size * 1.02, frame);
+    } else if (kind === 'metalAnt') {
+      this.drawSprite(Math.floor(time * 5) % 2 ? 'metalAntA' : 'metalAntB', cx, bottom, size * 1.12, frame);
     } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
@@ -631,6 +659,7 @@ export class Renderer {
         const d = size * 0.24;
         const from = s.lobFrom ?? s.x;
         const to = s.lobTo ?? s.x;
+        const lobSprite = s.burr ? 'burrStud' : s.ice ? 'iceStud' : s.zap ? 'zapStud' : s.acid ? 'acidStud' : 'stud';
         ctx.save();
         ctx.globalAlpha = 0.45;
         const trail: { x: number; y: number }[] = [];
@@ -649,15 +678,15 @@ export class Renderer {
           stroke: 'none',
         });
         ctx.restore();
-        ctx.drawImage(sprite(s.burr ? 'burrStud' : s.ice ? 'iceStud' : 'stud', this.px(d), 0), sx - d / 2, lobY - d / 2, d, d);
+        ctx.drawImage(sprite(lobSprite, this.px(d), 0), sx - d / 2, lobY - d / 2, d, d);
       } else {
         const d = size * 0.2;
         ctx.save();
         ctx.globalAlpha = 0.5;
-        line(ctx, [{ x: sx - d * 2.2, y: sy }, { x: sx - d * 0.8, y: sy }], mulberry32(s.id), 2, s.ice ? PAL.iceDeep : INK, 0.5);
+        line(ctx, [{ x: sx - d * 2.2, y: sy }, { x: sx - d * 0.8, y: sy }], mulberry32(s.id), 2, s.ice ? PAL.iceDeep : s.zap ? PAL.zapDeep : s.acid ? PAL.acidDeep : INK, 0.5);
         ctx.restore();
         ctx.drawImage(
-          sprite(s.icicle || s.ice ? 'iceStud' : s.quill ? 'quillStud' : 'stud', this.px(d), 0),
+          sprite(s.icicle || s.ice ? 'iceStud' : s.quill ? 'quillStud' : s.zap ? 'zapStud' : s.acid ? 'acidStud' : 'stud', this.px(d), 0),
           sx - d / 2,
           sy - d / 2,
           d,
@@ -742,6 +771,10 @@ export class Renderer {
     else if (kind === 'doublepuncher') name = 'doublepuncher';
     else if (kind === 'spikespring') name = 'spikespring';
     else if (kind === 'superspring') name = 'superspring';
+    else if (kind === 'thunderfist') name = 'thunderfist';
+    else if (kind === 'meltknuckle') name = 'meltknuckle';
+    else if (kind === 'zapspring') name = 'zapspring';
+    else if (kind === 'acidspring') name = 'acidspring';
     else name = kind as SpriteName;
     const o = alpha === undefined ? {} : { alpha };
     if (isFloorKind(kind)) this.drawSprite(name, cx, bottom + size * 0.06, size * 0.96, frame, o);
@@ -765,7 +798,9 @@ export class Renderer {
       tw.kind === 'burrlobber' ||
       tw.kind === 'skyharvester' ||
       tw.kind === 'mortarlobber' ||
-      tw.kind === 'springlobber';
+      tw.kind === 'springlobber' ||
+      tw.kind === 'stormlobber' ||
+      tw.kind === 'acidmortar';
     const gun =
       tw.kind === 'shooter' ||
       tw.kind === 'bastion' ||
@@ -782,6 +817,19 @@ export class Renderer {
       tw.kind === 'boomshooter' ||
       tw.kind === 'antiairturret' ||
       tw.kind === 'frostspring' ||
+      tw.kind === 'tingling' ||
+      tw.kind === 'corroding' ||
+      tw.kind === 'shockwall' ||
+      tw.kind === 'sparkrepeater' ||
+      tw.kind === 'frostvolt' ||
+      tw.kind === 'sparkbank' ||
+      tw.kind === 'acidwall' ||
+      tw.kind === 'venomrepeater' ||
+      tw.kind === 'slushacid' ||
+      tw.kind === 'acidmint' ||
+      tw.kind === 'acidzapper' ||
+      tw.kind === 'voltcannon' ||
+      tw.kind === 'acidblaster' ||
       lobGun;
     const punch =
       tw.kind === 'smacker' ||
@@ -794,6 +842,8 @@ export class Renderer {
       tw.kind === 'goldknuckle' ||
       tw.kind === 'boomfist' ||
       tw.kind === 'doublepuncher' ||
+      tw.kind === 'thunderfist' ||
+      tw.kind === 'meltknuckle' ||
       isSpringKind(tw.kind);
     if (gun) cx -= tw.recoil * (lobGun ? 7 : 4);
     if (punch) cx += tw.recoil * 3;
@@ -834,7 +884,15 @@ export class Renderer {
                                     ? 'spikespringPunch'
                                     : tw.kind === 'superspring'
                                       ? 'superspringPunch'
-                                      : tw.kind === 'bouncerfort' ||
+                                      : tw.kind === 'thunderfist'
+                                        ? 'thunderfistPunch'
+                                        : tw.kind === 'meltknuckle'
+                                          ? 'meltknucklePunch'
+                                          : tw.kind === 'zapspring'
+                                            ? 'zapspringPunch'
+                                            : tw.kind === 'acidspring'
+                                              ? 'acidspringPunch'
+                                              : tw.kind === 'bouncerfort' ||
                                           tw.kind === 'antiairturret' ||
                                           tw.kind === 'springlobber' ||
                                           tw.kind === 'frostspring' ||
@@ -1120,6 +1178,14 @@ export class Renderer {
       this.drawSprite('splitMite', cx, bottom, size * 1.06, frame, { sx, sy, rot, alpha });
     } else if (e.kind === 'miniMite') {
       this.drawSprite('miniMite', cx, bottom, size * 0.68, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'lakeLice') {
+      if (e.eating) rot += Math.sin(a * 10) * 0.05;
+      const step = Math.floor(a * 6) % 2 === 0 ? 'lakeLiceA' : 'lakeLiceB';
+      this.drawSprite(step, cx, bottom, size * 1.02, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'metalAnt') {
+      if (e.eating) rot += Math.sin(a * 8) * 0.04;
+      const step = Math.floor(a * 5) % 2 === 0 ? 'metalAntA' : 'metalAntB';
+      this.drawSprite(step, cx, bottom, size * 1.16, frame, { sx, sy, rot, alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -1156,7 +1222,11 @@ export class Renderer {
                     ? 0.88
                     : e.kind === 'miniMite'
                       ? 0.62
-                      : 0.78;
+                      : e.kind === 'metalAnt'
+                        ? 0.9
+                        : e.kind === 'lakeLice'
+                          ? 0.8
+                          : 0.78;
     if (e.hp < e.maxHp) this.hpBar(cx, bottom - size * barH, size * 0.5, e.hp / e.maxHp);
     this.drawPowerCue(e, g, cx, bottom, size);
   }
@@ -1199,6 +1269,12 @@ export class Renderer {
     if (ENEMIES[e.kind].lava) {
       this.comicTag('LAVA', cx, bottom - size * 0.95, '#ffb15a', 16);
     }
+    if (ENEMIES[e.kind].water) {
+      this.comicTag('WATER', cx, bottom - size * 0.95, '#8eecf4', 16);
+    }
+    if (ENEMIES[e.kind].metal) {
+      this.comicTag('METAL', cx, bottom - size * 0.95, '#e4ebf0', 16);
+    }
     if (e.kind === 'skyHornet' && e.swoopT > 0) {
       this.comicTag('SWOOP!', cx, bottom - size * 1.05, '#f2c43a', 18);
     }
@@ -1225,7 +1301,7 @@ export class Renderer {
     const col = Math.floor(e.x);
     if (col < 0 || col >= COLS) return false;
     const t = g.grid[e.row][col];
-    return (t?.kind === 'trap' || t?.kind === 'permafrost' || t?.kind === 'razorgoo') && Math.abs(e.x - (col + 0.5)) < 0.45;
+    return (t?.kind === 'trap' || t?.kind === 'permafrost' || t?.kind === 'razorgoo' || t?.kind === 'staticglue' || t?.kind === 'acidpuddle') && Math.abs(e.x - (col + 0.5)) < 0.45;
   }
 
   private comicTag(text: string, x: number, y: number, fill: string, size: number) {
@@ -1532,6 +1608,31 @@ export class Renderer {
       spikespring: PAL.steel,
       snarespring: PAL.yellow,
       superspring: PAL.spring,
+      tingling: PAL.zap,
+      corroding: PAL.acid,
+      shockwall: PAL.zapBlue,
+      sparkrepeater: PAL.zapBlue,
+      stormlobber: PAL.zapBlue,
+      thunderfist: PAL.zap,
+      frostvolt: PAL.ice,
+      voltspikes: PAL.zap,
+      staticglue: PAL.yellow,
+      sparkbank: PAL.gold,
+      empmine: PAL.zapBlue,
+      zapspring: PAL.zapBlue,
+      acidwall: PAL.acid,
+      venomrepeater: PAL.acid,
+      acidmortar: PAL.acid,
+      meltknuckle: PAL.acid,
+      slushacid: PAL.ice,
+      acidspikes: PAL.acid,
+      acidpuddle: PAL.acid,
+      acidmint: PAL.gold,
+      meltbomb: PAL.acidDeep,
+      acidspring: PAL.acid,
+      acidzapper: PAL.acid,
+      voltcannon: PAL.zap,
+      acidblaster: PAL.acidDeep,
     };
     toolsOnPage(v.toolPage).forEach((kind, i) => {
       const r = toolRect(L, kind, v.toolPage) ?? L.tools[kind];
@@ -2064,6 +2165,8 @@ export class Renderer {
       { name: 'gatherer', title: 'Gatherer', blurb: 'Catches bricks.', cost: TOWERS.gatherer.cost },
       { name: 'blaster', title: 'Blaster', blurb: 'Bombs walkers.', cost: TOWERS.blaster.cost },
       { name: 'spring', title: 'Spring', blurb: 'Hits flyers.', cost: TOWERS.spring.cost },
+      { name: 'tingling', title: 'Tingling', blurb: 'Zaps wet bugs.', cost: TOWERS.tingling.cost },
+      { name: 'corroding', title: 'Corroding', blurb: 'Melts metal.', cost: TOWERS.corroding.cost },
     ];
     cards.forEach((c, i) => {
       const r = T.panels[i];
@@ -2184,7 +2287,7 @@ export class Renderer {
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–9 pick a level  ·  0 is Endless  ·  bests stay on this device', T.footer.x, T.footer.y, {
+    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10 or 11  ·  0 is Endless', T.footer.x, T.footer.y, {
       size: 22,
       font: 'hand',
       fill: '#8a8378',
@@ -2254,9 +2357,9 @@ export class Renderer {
     }
 
     const tabMeta: { id: AlmanacTab; label: string }[] = [
-      { id: 'legos', label: 'LEGOS (10)' },
-      { id: 'merges', label: 'MERGES (54)' },
-      { id: 'bugs', label: 'BUGS (22)' },
+      { id: 'legos', label: 'LEGOS (12)' },
+      { id: 'merges', label: 'MERGES (77)' },
+      { id: 'bugs', label: 'BUGS (24)' },
     ];
     for (const t of tabMeta) {
       const rect = A.tabs[t.id];
@@ -2452,6 +2555,29 @@ export class Renderer {
     }
 
     let textY = badgeY + badgeH + 22;
+    if (tab === 'bugs') {
+      const kind = ALMANAC_BUGS[index] ?? 'blob';
+      const weak = bugWeakAgainst(kind);
+      inkText(ctx, 'WEAK AGAINST', box.x + box.w / 2, textY, {
+        size: L.portrait ? 14 : 16,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      const pillY = textY + 18;
+      ctx.font = `15px "Luckiest Guy"`;
+      const pw = Math.min(box.w - 28, ctx.measureText(weak).width + 22);
+      const px = box.x + (box.w - pw) / 2;
+      shape(ctx, rectPts(px, pillY, pw, 28, 12), mulberry32(1722), { fill: '#3a3835', lw: 2.6 });
+      inkText(ctx, weak, box.x + box.w / 2, pillY + 14, {
+        size: L.portrait ? 13 : 15,
+        fill: '#fffdf7',
+        outline: 'none',
+        shadow: false,
+        maxWidth: pw - 12,
+      });
+      textY = pillY + 40;
+    }
     if (tab === 'merges') {
       const recipe = ALMANAC_MERGES[index] ?? ALMANAC_MERGES[0];
       const rowY = textY + 8;
