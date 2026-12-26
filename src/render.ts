@@ -33,6 +33,26 @@ import {
   type Pt,
   type Rng,
 } from './ink';
+import {
+  ALMANAC_BUGS,
+  ALMANAC_LEGOS,
+  ALMANAC_MERGES,
+  almanacLayout,
+  bugBlurb,
+  bugLabel,
+  bugTraits,
+  hpBadge,
+  legoBlurb,
+  legoButtonRect,
+  legoRole,
+  mergeBlurb,
+  mergeRole,
+  pageCount,
+  pageSize,
+  speedFeel,
+  towerLabel,
+  type AlmanacTab,
+} from './almanac';
 import { pickLayout, toolRect, type Layout, type Rect } from './layout';
 import { formatScore, isLevelUnlocked, type Records, type RunOutcome } from './score';
 import type { Enemy, Game, Tower } from './sim';
@@ -75,6 +95,12 @@ export interface ViewState {
   reveal: EnemyKind | null;
   /** 0 = page 1 of the toolbar, 1 = page 2. */
   toolPage: 0 | 1;
+  almanacOpen: boolean;
+  almanacTab: AlmanacTab;
+  almanacIndex: number;
+  almanacPage: number;
+  /** True when opening the Almanac paused a running game, so close can resume it. */
+  almanacHeldPause: boolean;
 }
 
 export interface UiButton {
@@ -401,6 +427,8 @@ export class Renderer {
       ctx.drawImage(this.paperLayer, 0, 0);
       this.designTransform(ctx);
       this.drawTitle(v);
+      this.drawLegoButton(v, 'title');
+      if (v.almanacOpen) this.drawAlmanac(v);
       return;
     }
     let sx = 0;
@@ -418,10 +446,12 @@ export class Renderer {
     this.designTransform(ctx);
     this.drawHud(v);
     this.drawToolbar(v);
+    this.drawLegoButton(v, 'play');
     this.drawEffects(v, true);
     this.drawToast(v);
     const g = v.game;
     if (g.phase === 'won' || g.phase === 'lost') this.drawOverlay(v, g.phase);
+    else if (v.almanacOpen) this.drawAlmanac(v);
     else if (v.paused) this.drawOverlay(v, 'pause');
     else if (g.awaitingPerk) this.drawPerkOverlay(v);
   }
@@ -2160,6 +2190,319 @@ export class Renderer {
       fill: '#8a8378',
       outline: 'none',
       maxWidth: L.W - 40,
+    });
+  }
+
+  private drawLegoButton(v: ViewState, screen: 'title' | 'play') {
+    if (v.almanacOpen) return;
+    if (screen === 'play') {
+      const phase = v.game.phase;
+      if (phase === 'won' || phase === 'lost' || v.game.awaitingPerk) return;
+    }
+    const L = this.L;
+    const r = legoButtonRect(L, screen);
+    const hover = v.hoverUi === 'lego';
+    const y = this.button(r, PAL.yellow, 1301, { lift: hover ? 4 : 0, radius: 16 });
+    const brick = Math.min(r.h * 0.52, 36);
+    this.ctx.drawImage(sprite('brickIcon', this.px(brick), 0), r.x + 10, y + (r.h - brick) / 2, brick, brick);
+    inkText(this.ctx, 'LEGO', r.x + r.w * 0.62, y + r.h / 2, {
+      size: L.portrait ? 22 : 26,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+    });
+  }
+
+  private drawAlmanac(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const tab = v.almanacTab;
+    const pages = pageCount(L, tab);
+    const page = Math.max(0, Math.min(v.almanacPage, pages - 1));
+    const A = almanacLayout(L, tab, page);
+    const frame = this.boil(v.time);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(42,38,34,0.55)';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.restore();
+
+    const rng = mulberry32(1401);
+    shape(ctx, rectPts(A.book.x + 8, A.book.y + 12, A.book.w, A.book.h, 14), rng, { fill: INK, stroke: 'none' });
+    shape(ctx, rectPts(A.book.x, A.book.y, A.book.w, A.book.h, 14), rng, { fill: '#fff6e4', lw: 5.2 });
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    shape(ctx, rectPts(A.book.x + 12, A.book.y + 12, A.book.w - 24, A.book.h - 24, 8), rng, { lw: 2, sketch: false });
+    ctx.restore();
+
+    if (!L.portrait) {
+      inkText(ctx, 'LEGO ALMANAC', A.book.x + 28, A.book.y + 42, {
+        size: 32,
+        fill: INK,
+        align: 'left',
+        outline: 'none',
+        shadow: false,
+      });
+    } else {
+      inkText(ctx, 'LEGO ALMANAC', A.book.x + A.book.w / 2, A.book.y + 36, {
+        size: 30,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+    }
+
+    const tabMeta: { id: AlmanacTab; label: string }[] = [
+      { id: 'legos', label: 'LEGOS (10)' },
+      { id: 'merges', label: 'MERGES (54)' },
+      { id: 'bugs', label: 'BUGS (22)' },
+    ];
+    for (const t of tabMeta) {
+      const rect = A.tabs[t.id];
+      const on = tab === t.id;
+      const hover = v.hoverUi === `almanac-tab-${t.id}`;
+      shape(ctx, rectPts(rect.x, rect.y, rect.w, rect.h, 12), mulberry32(1410 + t.id.length), {
+        fill: on ? PAL.yellow : '#fffdf7',
+        lw: on ? 4.2 : 3.2,
+      });
+      if (hover && !on) {
+        ctx.save();
+        ctx.globalAlpha = 0.18;
+        shape(ctx, rectPts(rect.x, rect.y, rect.w, rect.h, 12), mulberry32(1420), { fill: PAL.yellow, stroke: 'none' });
+        ctx.restore();
+      }
+      inkText(ctx, t.label, rect.x + rect.w / 2, rect.y + rect.h / 2, {
+        size: L.portrait ? 16 : 18,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: rect.w - 10,
+      });
+    }
+
+    const closeHover = v.hoverUi === 'almanac-close';
+    const cy = this.button(A.close, PAL.red, 1430, { lift: closeHover ? 3 : 0, radius: 14 });
+    inkText(ctx, 'CLOSE', A.close.x + A.close.w / 2, cy + A.close.h / 2, {
+      size: L.portrait ? 20 : 22,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+    });
+
+    shape(ctx, rectPts(A.grid.x, A.grid.y, A.grid.w, A.grid.h, 12), mulberry32(1440), { fill: '#fffdf7', lw: 3.4 });
+    shape(ctx, rectPts(A.spotlight.x, A.spotlight.y, A.spotlight.w, A.spotlight.h, 12), mulberry32(1441), {
+      fill: '#fffdf7',
+      lw: 3.4,
+    });
+
+    const start = page * pageSize(L, tab);
+    A.tiles.forEach((tile, i) => {
+      const index = start + i;
+      const selected = index === v.almanacIndex;
+      const hover = v.hoverUi === `almanac-tile-${index}`;
+      shape(ctx, rectPts(tile.x, tile.y, tile.w, tile.h, 10), mulberry32(1500 + index), {
+        fill: selected ? PAL.yellowHi : hover ? '#fff6e4' : '#f7f1e4',
+        lw: selected ? 4.4 : 2.8,
+      });
+      if (selected) {
+        shape(ctx, rectPts(tile.x - 3, tile.y - 3, tile.w + 6, tile.h + 6, 12), mulberry32(1600 + index), {
+          stroke: INK,
+          lw: 3.2,
+          fill: undefined,
+        });
+      }
+      const icon = Math.min(tile.w * 0.62, tile.h * 0.58, L.portrait ? 52 : 64);
+      const cx = tile.x + tile.w / 2;
+      const bottom = tile.y + tile.h - (L.portrait ? 22 : 24);
+      this.drawAlmanacIcon(tab, index, cx, bottom, icon, frame, v.time);
+      inkText(ctx, this.almanacShortName(tab, index), cx, tile.y + tile.h - 12, {
+        size: L.portrait ? 12 : 13,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: tile.w - 8,
+      });
+    });
+
+    if (A.paged) {
+      const prevHover = v.hoverUi === 'almanac-prev';
+      const nextHover = v.hoverUi === 'almanac-next';
+      const py = this.button(A.prev, PAL.yellow, 1450, { lift: prevHover ? 3 : 0, radius: 12 });
+      inkText(ctx, '◀ PREV', A.prev.x + A.prev.w / 2, py + A.prev.h / 2, {
+        size: 16,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      const ny = this.button(A.next, PAL.yellow, 1451, { lift: nextHover ? 3 : 0, radius: 12 });
+      inkText(ctx, 'NEXT ▶', A.next.x + A.next.w / 2, ny + A.next.h / 2, {
+        size: 16,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      inkText(ctx, `${page + 1}/${pages}`, A.pageLabel.x, A.pageLabel.y, {
+        size: 20,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+    }
+
+    this.drawAlmanacSpotlight(v, A.spotlight, frame);
+  }
+
+  private almanacShortName(tab: AlmanacTab, index: number): string {
+    if (tab === 'legos') return towerLabel(ALMANAC_LEGOS[index] ?? 'wall');
+    if (tab === 'merges') return towerLabel(ALMANAC_MERGES[index]?.into ?? 'bastion');
+    return bugLabel(ALMANAC_BUGS[index] ?? 'blob');
+  }
+
+  private drawAlmanacIcon(
+    tab: AlmanacTab,
+    index: number,
+    cx: number,
+    bottom: number,
+    size: number,
+    frame: number,
+    time: number,
+  ) {
+    if (tab === 'legos') {
+      const kind = ALMANAC_LEGOS[index];
+      if (kind) this.drawTowerSprite(kind, cx, bottom, size, frame, 1);
+      return;
+    }
+    if (tab === 'merges') {
+      const kind = ALMANAC_MERGES[index]?.into;
+      if (kind) this.drawTowerSprite(kind, cx, bottom, size, frame, 1);
+      return;
+    }
+    const kind = ALMANAC_BUGS[index];
+    if (!kind) return;
+    if (kind === 'roller') this.drawRoller(cx, bottom, size * 0.9, frame, -time * 5);
+    else this.drawCritter(kind, cx, bottom, size, frame, time);
+  }
+
+  private drawAlmanacSpotlight(v: ViewState, box: Rect, frame: number) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const tab = v.almanacTab;
+    const index = v.almanacIndex;
+    const pad = 16;
+    const previewH = L.portrait ? 150 : 188;
+    const window: Rect = { x: box.x + pad, y: box.y + pad, w: box.w - pad * 2, h: previewH };
+    shape(ctx, rectPts(window.x, window.y, window.w, window.h, 12), mulberry32(1700), { fill: '#f4efe3', lw: 3.2 });
+
+    const icon = Math.min(window.w * 0.55, window.h * 0.78, 150);
+    this.drawAlmanacIcon(tab, index, window.x + window.w / 2, window.y + window.h - 12, icon, frame, v.time);
+
+    let name = '';
+    let blurb = '';
+    const badges: string[] = [];
+    if (tab === 'legos') {
+      const kind = ALMANAC_LEGOS[index] ?? 'wall';
+      const stats = TOWERS[kind];
+      name = stats.label;
+      blurb = legoBlurb(kind);
+      badges.push(`${stats.cost} BRICKS`, hpBadge(stats.hp), legoRole(kind));
+    } else if (tab === 'merges') {
+      const recipe = ALMANAC_MERGES[index] ?? ALMANAC_MERGES[0];
+      const stats = TOWERS[recipe.into];
+      name = stats.label;
+      blurb = mergeBlurb(recipe.into);
+      badges.push(hpBadge(stats.hp), mergeRole(recipe.into));
+    } else {
+      const kind = ALMANAC_BUGS[index] ?? 'blob';
+      const stats = ENEMIES[kind];
+      name = stats.label;
+      blurb = bugBlurb(kind);
+      badges.push(...bugTraits(kind), hpBadge(stats.hp), speedFeel(stats.speed));
+    }
+
+    inkText(ctx, name.toUpperCase(), box.x + box.w / 2, window.y + window.h + 28, {
+      size: L.portrait ? 22 : 26,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+      maxWidth: box.w - 24,
+    });
+
+    let badgeX = box.x + 16;
+    let badgeY = window.y + window.h + 50;
+    const badgeH = 26;
+    for (const badge of badges) {
+      ctx.font = `16px "Luckiest Guy"`;
+      const bw = Math.min(box.w - 32, ctx.measureText(badge).width + 18);
+      if (badgeX + bw > box.x + box.w - 16) {
+        badgeX = box.x + 16;
+        badgeY += badgeH + 6;
+      }
+      shape(ctx, rectPts(badgeX, badgeY, bw, badgeH, 10), mulberry32(1710 + badge.length), {
+        fill: PAL.yellowHi,
+        lw: 2.4,
+      });
+      inkText(ctx, badge, badgeX + bw / 2, badgeY + badgeH / 2, {
+        size: 14,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      badgeX += bw + 6;
+    }
+
+    let textY = badgeY + badgeH + 22;
+    if (tab === 'merges') {
+      const recipe = ALMANAC_MERGES[index] ?? ALMANAC_MERGES[0];
+      const rowY = textY + 8;
+      const mini = L.portrait ? 36 : 44;
+      const leftX = box.x + box.w * 0.28;
+      const rightX = box.x + box.w * 0.72;
+      this.drawTowerSprite(recipe.a, leftX, rowY + mini, mini, frame, 1);
+      this.drawTowerSprite(recipe.b, rightX, rowY + mini, mini, frame, 1);
+      inkText(ctx, '+', box.x + box.w / 2, rowY + mini * 0.45, {
+        size: 28,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      inkText(ctx, towerLabel(recipe.a), leftX, rowY + mini + 16, {
+        size: 13,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: box.w * 0.36,
+      });
+      inkText(ctx, towerLabel(recipe.b), rightX, rowY + mini + 16, {
+        size: 13,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: box.w * 0.36,
+      });
+      textY = rowY + mini + 36;
+    }
+
+    const words = blurb.split(' ');
+    const lines: string[] = [];
+    let cur = '';
+    const maxChars = L.portrait ? 28 : 32;
+    for (const word of words) {
+      const next = cur ? `${cur} ${word}` : word;
+      if (next.length > maxChars && cur) {
+        lines.push(cur);
+        cur = word;
+      } else cur = next;
+    }
+    if (cur) lines.push(cur);
+    lines.slice(0, 4).forEach((lineText, i) => {
+      inkText(ctx, lineText, box.x + box.w / 2, textY + i * 22, {
+        size: L.portrait ? 16 : 18,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        maxWidth: box.w - 28,
+      });
     });
   }
 }

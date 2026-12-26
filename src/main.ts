@@ -1,6 +1,7 @@
 import '@fontsource/luckiest-guy/400.css';
 import '@fontsource/patrick-hand/400.css';
 import './style.css';
+import { almanacLayout, legoButtonRect, pageCount, pageSize, tabCount, type AlmanacTab } from './almanac';
 import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, toolsOnPage, type LevelId, type TowerKind } from './config';
 import { mulberry32 } from './ink';
 import { cellAt, hit, toolRect } from './layout';
@@ -39,6 +40,11 @@ const view: ViewState = {
   freezeFx: false,
   reveal: null,
   toolPage: 0,
+  almanacOpen: false,
+  almanacTab: 'legos',
+  almanacIndex: 0,
+  almanacPage: 0,
+  almanacHeldPause: false,
 };
 
 function newGame(level?: LevelId, endless?: boolean) {
@@ -56,6 +62,8 @@ function newGame(level?: LevelId, endless?: boolean) {
   view.freezeFx = false;
   view.reveal = null;
   view.toolPage = 0;
+  view.almanacOpen = false;
+  view.almanacHeldPause = false;
   view.screen = 'play';
   renderer.setTheme(view.game.theme);
   if (view.game.carried > 0) toast(`+${view.game.carried} bricks from the last level!`, 2.4);
@@ -740,8 +748,70 @@ function commitOutcome() {
   };
 }
 
+function clampAlmanac() {
+  const L = renderer.L;
+  const pages = pageCount(L, view.almanacTab);
+  view.almanacPage = Math.max(0, Math.min(view.almanacPage, pages - 1));
+  const max = tabCount(view.almanacTab) - 1;
+  view.almanacIndex = Math.max(0, Math.min(view.almanacIndex, max));
+}
+
+function openAlmanac() {
+  view.almanacOpen = true;
+  clampAlmanac();
+  if (view.screen === 'play' && !view.paused) {
+    view.paused = true;
+    view.almanacHeldPause = true;
+  } else {
+    view.almanacHeldPause = false;
+  }
+}
+
+function closeAlmanac() {
+  if (!view.almanacOpen) return;
+  view.almanacOpen = false;
+  if (view.almanacHeldPause) view.paused = false;
+  view.almanacHeldPause = false;
+}
+
+function setAlmanacTab(tab: AlmanacTab) {
+  view.almanacTab = tab;
+  view.almanacPage = 0;
+  view.almanacIndex = 0;
+}
+
+function turnAlmanacPage(dir: number) {
+  const pages = pageCount(renderer.L, view.almanacTab);
+  if (pages <= 1) return;
+  view.almanacPage = (view.almanacPage + dir + pages) % pages;
+  const start = view.almanacPage * pageSize(renderer.L, view.almanacTab);
+  view.almanacIndex = start;
+}
+
+function almanacTargetAt(x: number, y: number): string | null {
+  const A = almanacLayout(renderer.L, view.almanacTab, view.almanacPage);
+  if (hit(A.close, x, y, 6)) return 'almanac-close';
+  if (hit(A.tabs.legos, x, y, 4)) return 'almanac-tab-legos';
+  if (hit(A.tabs.merges, x, y, 4)) return 'almanac-tab-merges';
+  if (hit(A.tabs.bugs, x, y, 4)) return 'almanac-tab-bugs';
+  if (A.paged && hit(A.prev, x, y, 6)) return 'almanac-prev';
+  if (A.paged && hit(A.next, x, y, 6)) return 'almanac-next';
+  const start = view.almanacPage * pageSize(renderer.L, view.almanacTab);
+  for (let i = 0; i < A.tiles.length; i++) {
+    if (hit(A.tiles[i], x, y, 4)) return `almanac-tile-${start + i}`;
+  }
+  if (hit(A.book, x, y, 0)) return 'almanac-book';
+  return 'almanac-outside';
+}
+
 function uiTargetAt(x: number, y: number): string | null {
   const L = renderer.L;
+  if (view.almanacOpen) return almanacTargetAt(x, y);
+  if (hit(legoButtonRect(L, view.screen), x, y, 6)) {
+    if (view.screen === 'title') return 'lego';
+    const g = view.game;
+    if (g.phase !== 'won' && g.phase !== 'lost' && !g.awaitingPerk) return 'lego';
+  }
   if (view.screen === 'title') {
     const title = titleLayout(L);
     if (hit(title.endless, x, y, 6)) return 'endless';
@@ -775,6 +845,30 @@ function onPointerDown(ev: PointerEvent) {
   const { x, y } = renderer.toDesign(ev.clientX, ev.clientY);
   const target = uiTargetAt(x, y);
   switch (target) {
+    case 'lego':
+      openAlmanac();
+      return;
+    case 'almanac-close':
+    case 'almanac-outside':
+      closeAlmanac();
+      return;
+    case 'almanac-tab-legos':
+      setAlmanacTab('legos');
+      return;
+    case 'almanac-tab-merges':
+      setAlmanacTab('merges');
+      return;
+    case 'almanac-tab-bugs':
+      setAlmanacTab('bugs');
+      return;
+    case 'almanac-prev':
+      turnAlmanacPage(-1);
+      return;
+    case 'almanac-next':
+      turnAlmanacPage(1);
+      return;
+    case 'almanac-book':
+      return;
     case 'endless':
       newGame(3, true);
       return;
@@ -789,6 +883,8 @@ function onPointerDown(ev: PointerEvent) {
     case 'menu':
       view.screen = 'title';
       view.paused = false;
+      view.almanacOpen = false;
+      view.almanacHeldPause = false;
       return;
     case 'resume':
     case 'pause':
@@ -824,6 +920,10 @@ function onPointerDown(ev: PointerEvent) {
         selectTool(target as TowerKind);
         return;
       }
+      if (target?.startsWith('almanac-tile-')) {
+        view.almanacIndex = Number(target.slice('almanac-tile-'.length));
+        return;
+      }
   }
   if (view.screen !== 'play' || view.paused) return;
   const g = view.game;
@@ -847,8 +947,37 @@ function onPointerMove(ev: PointerEvent) {
   canvas.style.cursor = view.hoverUi || (view.hover && view.selected) ? 'pointer' : 'default';
 }
 
-canvas.addEventListener('pointerdown', onPointerDown);
+let swipeX = 0;
+let swipeY = 0;
+let swiping = false;
+
+canvas.addEventListener('pointerdown', (ev) => {
+  swipeX = ev.clientX;
+  swipeY = ev.clientY;
+  swiping = view.almanacOpen;
+  onPointerDown(ev);
+});
+canvas.addEventListener('pointerup', (ev) => {
+  if (!swiping || !view.almanacOpen) {
+    swiping = false;
+    return;
+  }
+  const dx = ev.clientX - swipeX;
+  const dy = ev.clientY - swipeY;
+  swiping = false;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) turnAlmanacPage(dx < 0 ? 1 : -1);
+});
 canvas.addEventListener('pointermove', onPointerMove);
+canvas.addEventListener(
+  'wheel',
+  (ev) => {
+    if (!view.almanacOpen) return;
+    ev.preventDefault();
+    if (Math.abs(ev.deltaY) < 8 && Math.abs(ev.deltaX) < 8) return;
+    turnAlmanacPage(ev.deltaY > 0 || ev.deltaX > 0 ? 1 : -1);
+  },
+  { passive: false },
+);
 canvas.addEventListener('pointerleave', () => {
   view.hover = null;
   view.hoverUi = null;
@@ -864,6 +993,21 @@ canvas.addEventListener('contextmenu', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (view.almanacOpen) {
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      closeAlmanac();
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      turnAlmanacPage(1);
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      turnAlmanacPage(-1);
+      return;
+    }
+    return;
+  }
   if (view.screen === 'title') {
     if (e.key === 'Enter') newGame(1);
     else if (e.key >= '1' && e.key <= '9') {
@@ -962,7 +1106,10 @@ function frame(now: number) {
 let resizeRaf = 0;
 window.addEventListener('resize', () => {
   cancelAnimationFrame(resizeRaf);
-  resizeRaf = requestAnimationFrame(() => renderer.resize());
+  resizeRaf = requestAnimationFrame(() => {
+    renderer.resize();
+    if (view.almanacOpen) clampAlmanac();
+  });
 });
 
 /** Dev-only fast campaign, used by `?shot=win` to reach the real win screen. */
