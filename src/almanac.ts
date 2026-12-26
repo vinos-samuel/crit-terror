@@ -1,0 +1,396 @@
+import {
+  CRITTER_ORDER,
+  ENEMIES,
+  TOWERS,
+  TOOL_ORDER,
+  isFloorKind,
+  isGatherKind,
+  isIceKind,
+  isMineKind,
+  isSpringKind,
+  type EnemyKind,
+  type MergeKind,
+  type ToolKind,
+  type TowerKind,
+} from './config';
+import type { Layout, Rect } from './layout';
+
+export type AlmanacTab = 'legos' | 'merges' | 'bugs';
+
+export interface MergeRecipe {
+  a: ToolKind;
+  b: ToolKind;
+  into: MergeKind;
+}
+
+/** Same 54 recipes as the game. Copied here so config stays untouched. */
+export const ALMANAC_MERGES: readonly MergeRecipe[] = [
+  { a: 'shooter', b: 'wall', into: 'bastion' },
+  { a: 'shooter', b: 'trap', into: 'missiler' },
+  { a: 'wall', b: 'trap', into: 'sticky' },
+  { a: 'shooter', b: 'shooter', into: 'twin' },
+  { a: 'wall', b: 'wall', into: 'spike' },
+  { a: 'ice', b: 'lobber', into: 'haillobber' },
+  { a: 'ice', b: 'smacker', into: 'frostfist' },
+  { a: 'lobber', b: 'smacker', into: 'crashlobber' },
+  { a: 'ice', b: 'wall', into: 'glacier' },
+  { a: 'lobber', b: 'wall', into: 'skybastion' },
+  { a: 'smacker', b: 'wall', into: 'fortfist' },
+  { a: 'ice', b: 'shooter', into: 'frostrepeater' },
+  { a: 'lobber', b: 'shooter', into: 'skyrepeater' },
+  { a: 'smacker', b: 'shooter', into: 'brawler' },
+  { a: 'ice', b: 'trap', into: 'permafrost' },
+  { a: 'lobber', b: 'trap', into: 'goolobber' },
+  { a: 'smacker', b: 'trap', into: 'stickyslammer' },
+  { a: 'ice', b: 'ice', into: 'blizzard' },
+  { a: 'lobber', b: 'lobber', into: 'twinlobber' },
+  { a: 'smacker', b: 'smacker', into: 'megasmacker' },
+  { a: 'spikebrick', b: 'wall', into: 'thornfort' },
+  { a: 'spikebrick', b: 'shooter', into: 'quillshooter' },
+  { a: 'spikebrick', b: 'lobber', into: 'burrlobber' },
+  { a: 'spikebrick', b: 'smacker', into: 'spikedfist' },
+  { a: 'spikebrick', b: 'ice', into: 'iciclespike' },
+  { a: 'spikebrick', b: 'trap', into: 'razorgoo' },
+  { a: 'spikebrick', b: 'spikebrick', into: 'megaspikes' },
+  { a: 'gatherer', b: 'wall', into: 'vaultwall' },
+  { a: 'gatherer', b: 'shooter', into: 'coinshooter' },
+  { a: 'gatherer', b: 'lobber', into: 'skyharvester' },
+  { a: 'gatherer', b: 'smacker', into: 'goldknuckle' },
+  { a: 'gatherer', b: 'ice', into: 'frostbank' },
+  { a: 'gatherer', b: 'spikebrick', into: 'spikemint' },
+  { a: 'gatherer', b: 'trap', into: 'stickymint' },
+  { a: 'gatherer', b: 'gatherer', into: 'turbogatherer' },
+  { a: 'gatherer', b: 'blaster', into: 'jackpotmine' },
+  { a: 'gatherer', b: 'spring', into: 'skybank' },
+  { a: 'blaster', b: 'wall', into: 'blastwall' },
+  { a: 'blaster', b: 'shooter', into: 'boomshooter' },
+  { a: 'blaster', b: 'lobber', into: 'mortarlobber' },
+  { a: 'blaster', b: 'smacker', into: 'boomfist' },
+  { a: 'blaster', b: 'ice', into: 'cryomine' },
+  { a: 'blaster', b: 'spikebrick', into: 'shrapnelmine' },
+  { a: 'blaster', b: 'trap', into: 'stickybomb' },
+  { a: 'blaster', b: 'blaster', into: 'megablaster' },
+  { a: 'blaster', b: 'spring', into: 'flakspring' },
+  { a: 'spring', b: 'wall', into: 'bouncerfort' },
+  { a: 'spring', b: 'shooter', into: 'antiairturret' },
+  { a: 'spring', b: 'lobber', into: 'springlobber' },
+  { a: 'spring', b: 'smacker', into: 'doublepuncher' },
+  { a: 'spring', b: 'ice', into: 'frostspring' },
+  { a: 'spring', b: 'spikebrick', into: 'spikespring' },
+  { a: 'spring', b: 'trap', into: 'snarespring' },
+  { a: 'spring', b: 'spring', into: 'superspring' },
+];
+
+/** 18 campaign critters + 3 Endless bosses + Sap Beetle. Mini Mites stay off the list. */
+export const ALMANAC_BUGS: readonly EnemyKind[] = [
+  ...CRITTER_ORDER,
+  'kingCrab',
+  'skyHornet',
+  'magmaQueen',
+  'sapBeetle',
+];
+
+export const ALMANAC_LEGOS: readonly ToolKind[] = TOOL_ORDER;
+
+const LEGO_ROLE: Record<ToolKind, string> = {
+  wall: 'GROUND',
+  shooter: 'GROUND',
+  lobber: 'AIR',
+  smacker: 'GROUND',
+  ice: 'GROUND',
+  spikebrick: 'TRAP',
+  trap: 'TRAP',
+  gatherer: 'ECONOMY',
+  blaster: 'TRAP',
+  spring: 'AIR',
+};
+
+const LEGO_BLURB: Record<ToolKind, string> = {
+  wall: 'A tough brick wall. Bugs stop and chew it, so your shooters get more time.',
+  shooter: 'Fires studs down its lane. Flat shots miss high flyers, so use a Lobber for those.',
+  lobber: 'Lobs studs in a high arc. Hits flyers and ground bugs in its lane.',
+  smacker: 'Punches ground bugs up close. Heavy hits crack shell bugs.',
+  ice: 'Fires icy studs that chill ground bugs. Ice also cools Lava Leeches.',
+  spikebrick: 'Floor spikes. Ground bugs walk over it and get poked. Flyers pass over it.',
+  trap: 'Sticky glue on the floor. Walking bugs slow way down. Flyers skip it.',
+  gatherer: 'Catches +10 bricks every 10 seconds during a wave. Guard it — it has low HP.',
+  blaster: 'A floor bomb. Ground bugs step on it and it goes KABOOM! It cracks shells.',
+  spring: 'Spring-punches flyers ahead of it. Heavy hits crack flying shells.',
+};
+
+const MERGE_BLURB: Record<MergeKind, string> = {
+  bastion: 'A wall that also shoots. Drop a Shooter on a Wall, or a Wall on a Shooter.',
+  missiler: 'Fires missiles that crack shells. The go-to tool when armored bugs show up.',
+  sticky: 'Blocks the lane and gums up neighbors with glue-slow.',
+  twin: 'Two Shooters on one square. Fires two studs in every volley.',
+  spike: 'A double wall with nails. Stops flyers and pokes whoever chews it.',
+  haillobber: 'Lobs icy studs. Hits flyers, chills ground bugs, and cools lava.',
+  frostfist: 'A freezing punch. Cracks shells and hits Lava Leeches hard.',
+  crashlobber: 'Lobs slamming studs. Hits flyers and cracks shells.',
+  glacier: 'A high-HP icy wall. Chills chewers and frosts Lava Leeches.',
+  skybastion: 'A wall that blocks and lobs studs at flyers and ground bugs.',
+  fortfist: 'A high-HP wall that punches bugs in front and cracks shells.',
+  frostrepeater: 'Fast icy studs. Chills ground bugs and cools Lava Leeches.',
+  skyrepeater: 'Fires flat studs and lobbed studs, so it covers ground and air.',
+  brawler: 'Shoots down the lane and punches any ground bug within one tile.',
+  permafrost: 'Icy glue on the floor. Extra-strong slow plus frost damage.',
+  goolobber: 'Lobs glue studs. Hits flyers and slows bugs on hit.',
+  stickyslammer: 'Punches, cracks shells, and gums the bugs it hits.',
+  blizzard: 'Two Ice Shocks on one square. Fires two ice studs per volley.',
+  twinlobber: 'Two Lobbers on one square. Lobs two arcing studs per volley.',
+  megasmacker: 'A tougher double-fisted puncher. Faster, heavier punches.',
+  thornfort: 'Blocks ground bugs and flyers, and pokes whoever chews it.',
+  quillshooter: 'Fires sharp spiky studs down the lane. Flat shots still miss high flyers.',
+  burrlobber: 'Lobs spiky burrs at flyers and ground bugs.',
+  spikedfist: 'A close-range spiky punch. Extra crack on shells.',
+  iciclespike: 'Icy shards chill ground bugs and cool Lava Leeches.',
+  razorgoo: 'Glue that also shreds walkers on the floor.',
+  megaspikes: 'A dense double spike bed. Heavy floor damage on walkers.',
+  vaultwall: 'A sturdy wall that also gathers +10 bricks.',
+  coinshooter: 'Shoots studs down the lane and gathers +10 bricks.',
+  skyharvester: 'Lobs studs at flyers and ground bugs, and gathers bricks.',
+  goldknuckle: 'Punches shells up close and gathers +10 bricks.',
+  frostbank: 'Icy studs that cool lava, plus brick gathering.',
+  spikemint: 'Floor spikes that also gather bricks.',
+  stickymint: 'Floor glue that also gathers bricks.',
+  turbogatherer: 'Two Gatherers on one square. Pulls +20 bricks every 8 seconds.',
+  jackpotmine: 'Explodes on walkers, cracks shells, and drops +45 bricks.',
+  skybank: 'Spring-punches flyers and gathers bricks.',
+  blastwall: 'A tough wall that explodes when bugs chew it down.',
+  boomshooter: 'Fires explosive mini-blasts down the lane.',
+  mortarlobber: 'Lobs explosive shells at flyers and ground bugs.',
+  boomfist: 'An explosive punch with massive shell damage.',
+  cryomine: 'An icy mine. Blasts shells and Lava Leeches.',
+  shrapnelmine: 'Pokes walkers, then explodes.',
+  stickybomb: 'Slows bugs, then detonates a wide blast.',
+  megablaster: 'A giant floor bomb with a huge shell-cracking blast.',
+  flakspring: 'An explosive spring punch made for flyers.',
+  bouncerfort: 'Blocks ground and flyers, and spring-punches the air.',
+  antiairturret: 'Shoots the lane and spring-punches flyers.',
+  springlobber: 'Lobs studs and spring-punches nearby flyers.',
+  doublepuncher: 'Punches ground shells and flying shells.',
+  frostspring: 'Icy studs plus a spring punch for flyers.',
+  spikespring: 'Spiked springs with an extra crack on flying shells.',
+  snarespring: 'Slows ground bugs and spring-punches flyers.',
+  superspring: 'Twin springs. Fast, heavy hits on flyers.',
+};
+
+const BUG_TRAITS: Record<EnemyKind, string[]> = {
+  blob: ['GROUND'],
+  beetle: ['SHELL', 'GROUND'],
+  roller: ['FAST', 'GROUND'],
+  pogo: ['HOPS', 'GROUND'],
+  crab: ['SHELL', 'GROUND'],
+  wisp: ['FOG', 'GROUND'],
+  skitter: ['FAST', 'NIGHT'],
+  moth: ['SHELL', 'FLYING'],
+  flyingAnt: ['FLYING'],
+  leech: ['LAVA', 'GROUND'],
+  bumble: ['FLYING'],
+  stink: ['STINK', 'GROUND'],
+  flea: ['HOPS', 'FAST'],
+  kingCrab: ['BOSS', 'SHELL'],
+  skyHornet: ['BOSS', 'FLYING'],
+  magmaQueen: ['BOSS', 'LAVA'],
+  sapBeetle: ['ZAPS', 'GROUND'],
+  ironHornet: ['SHELL', 'FLYING'],
+  shellTank: ['SHELL', 'GROUND'],
+  thief: ['STEALS BRICKS', 'GROUND'],
+  hopper: ['HOPS', 'GROUND'],
+  splitMite: ['SPLITS', 'GROUND'],
+  miniMite: ['FAST', 'GROUND'],
+};
+
+const BUG_BLURB: Record<EnemyKind, string> = {
+  blob: 'Bouncy and slow. Any shooter can pop it. On later levels it gets back up once.',
+  beetle: 'Hard shell takes less stud damage. Brick Blaster or Missiler cracks it.',
+  roller: 'Low health, very fast. Shoot it early. Later, it hops over plain walls.',
+  pogo: 'Springs over any tower. Glue Trap buys time so shooters can hit it.',
+  crab: 'Shell holds while it walks. Brick Blaster or Missiler cracks it.',
+  wisp: 'Hides in fog on the side lanes. Traps still slow what you cannot see.',
+  skitter: 'Zips out of the dark. Shoot early, before it reaches your towers.',
+  moth: 'Flies over plain walls. Spike Wall snags it. Missiler cracks the shell.',
+  flyingAnt: 'Flies high, so flat studs miss. Stud Lobber hits it. Spikes snag it.',
+  leech: 'Molten coat. Regular studs tickle it. Ice Shock cools it.',
+  bumble: 'Flies high like a Flying Ant. Stud Lobber hits it. First hit makes it zip.',
+  stink: 'Puffs a cloud that slows nearby towers. Floor traps keep working.',
+  flea: 'Tiny, fast, and hops walls. Spike Brick and Glue Trap catch it on the floor.',
+  kingCrab: 'Giant armored crab. Brick Blaster or Missiler cracks the crown shell.',
+  skyHornet: 'Giant flying hornet. Flat studs miss. Lobber, Spring, or spikes hit it.',
+  magmaQueen: 'Molten queen. Studs tickle her. Ice Shock cools her.',
+  sapBeetle: 'Zaps a tower offline for a few seconds. Floor traps ignore the zap.',
+  ironHornet: 'Armored flyer. Spring Hitter cracks its flying shell!',
+  shellTank: 'Slow armored crawler. Brick Blaster blows through its heavy shell!',
+  thief: 'Steals bricks while chewing. Guard Gatherers and pop it fast.',
+  hopper: 'Leaps over blocking walls. Floor traps still catch it.',
+  splitMite: 'Pops into two tiny mites when defeated. Keep shooting the extras.',
+  miniMite: 'Tiny and fast. Does not split again.',
+};
+
+export function hpBadge(hp: number): string {
+  if (!Number.isFinite(hp)) return 'FLOOR TRAP';
+  return `HP ${Math.round(hp)}`;
+}
+
+export function speedFeel(speed: number): string {
+  if (speed >= 1.2) return 'ZOOMY';
+  if (speed >= 0.8) return 'FAST';
+  if (speed >= 0.4) return 'STEADY';
+  return 'SLOW';
+}
+
+export function legoRole(kind: ToolKind): string {
+  return LEGO_ROLE[kind];
+}
+
+export function legoBlurb(kind: ToolKind): string {
+  return LEGO_BLURB[kind];
+}
+
+const AIR_MERGES: ReadonlySet<MergeKind> = new Set([
+  'haillobber',
+  'crashlobber',
+  'skybastion',
+  'goolobber',
+  'twinlobber',
+  'skyrepeater',
+  'burrlobber',
+  'mortarlobber',
+]);
+
+export function mergeRole(kind: MergeKind): string {
+  if (isGatherKind(kind)) return 'ECONOMY';
+  if (isSpringKind(kind) || AIR_MERGES.has(kind)) return 'AIR';
+  if (isMineKind(kind) || isFloorKind(kind)) return 'TRAP';
+  if (isIceKind(kind)) return 'GROUND';
+  return 'GROUND';
+}
+
+export function mergeBlurb(kind: MergeKind): string {
+  return MERGE_BLURB[kind];
+}
+
+export function bugTraits(kind: EnemyKind): string[] {
+  return BUG_TRAITS[kind];
+}
+
+export function bugBlurb(kind: EnemyKind): string {
+  return BUG_BLURB[kind];
+}
+
+export function tabCount(tab: AlmanacTab): number {
+  if (tab === 'legos') return ALMANAC_LEGOS.length;
+  if (tab === 'merges') return ALMANAC_MERGES.length;
+  return ALMANAC_BUGS.length;
+}
+
+export function pageSize(L: Layout, tab: AlmanacTab): number {
+  if (tab === 'legos') return 10;
+  if (L.portrait) return tab === 'merges' ? 8 : 8;
+  return 12;
+}
+
+export function pageCount(L: Layout, tab: AlmanacTab): number {
+  return Math.max(1, Math.ceil(tabCount(tab) / pageSize(L, tab)));
+}
+
+export function legoButtonRect(L: Layout, screen: 'title' | 'play'): Rect {
+  if (screen === 'title') {
+    if (L.portrait) return { x: 8, y: 8, w: 118, h: 52 };
+    return { x: 16, y: 8, w: 132, h: 56 };
+  }
+  if (L.portrait) {
+    return { x: 8, y: L.lawn.y + L.lawn.h + 6, w: 112, h: 56 };
+  }
+  // Bottom-left of the fort column: under the keep, clear of the flag, lawn, and toolbar.
+  return { x: 10, y: 484, w: 122, h: 86 };
+}
+
+export interface AlmanacLayout {
+  book: Rect;
+  close: Rect;
+  tabs: Record<AlmanacTab, Rect>;
+  grid: Rect;
+  tiles: Rect[];
+  prev: Rect;
+  next: Rect;
+  pageLabel: { x: number; y: number };
+  spotlight: Rect;
+  paged: boolean;
+}
+
+export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): AlmanacLayout {
+  const book: Rect = L.portrait
+    ? { x: 16, y: 16, w: L.W - 32, h: L.H - 32 }
+    : { x: 28, y: 16, w: L.W - 56, h: L.H - 32 };
+  const close: Rect = { x: book.x + book.w - (L.portrait ? 118 : 132), y: book.y + 14, w: L.portrait ? 102 : 116, h: L.portrait ? 48 : 52 };
+  const tabY = book.y + (L.portrait ? 70 : 18);
+  const tabH = L.portrait ? 46 : 50;
+  const tabW = L.portrait ? (book.w - 48) / 3 : 168;
+  const tabX0 = L.portrait ? book.x + 16 : book.x + 250;
+  const tabs: Record<AlmanacTab, Rect> = {
+    legos: { x: tabX0, y: tabY, w: tabW - 8, h: tabH },
+    merges: { x: tabX0 + tabW, y: tabY, w: tabW - 8, h: tabH },
+    bugs: { x: tabX0 + tabW * 2, y: tabY, w: tabW - 8, h: tabH },
+  };
+  const bodyY = L.portrait ? tabY + tabH + 12 : book.y + 84;
+  const bodyH = book.y + book.h - bodyY - 16;
+  const split = L.portrait ? 0.52 : 0.58;
+  const grid: Rect = {
+    x: book.x + 16,
+    y: bodyY,
+    w: Math.round((book.w - 40) * split),
+    h: bodyH,
+  };
+  const spotlight: Rect = {
+    x: grid.x + grid.w + 12,
+    y: bodyY,
+    w: book.x + book.w - 16 - (grid.x + grid.w + 12),
+    h: bodyH,
+  };
+  const paged = pageCount(L, tab) > 1;
+  const pagerH = paged ? (L.portrait ? 52 : 56) : 0;
+  const cols = tab === 'legos' ? (L.portrait ? 2 : 5) : L.portrait ? 2 : 4;
+  const rows = tab === 'legos' ? (L.portrait ? 5 : 2) : L.portrait ? 4 : 3;
+  const gap = L.portrait ? 8 : 10;
+  const innerW = grid.w - 16;
+  const innerH = grid.h - 16 - pagerH;
+  const tw = (innerW - gap * (cols - 1)) / cols;
+  const th = (innerH - gap * (rows - 1)) / rows;
+  const tiles: Rect[] = [];
+  const size = pageSize(L, tab);
+  const start = page * size;
+  const count = Math.min(size, tabCount(tab) - start);
+  for (let i = 0; i < count; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    tiles.push({
+      x: grid.x + 8 + col * (tw + gap),
+      y: grid.y + 8 + row * (th + gap),
+      w: tw,
+      h: th,
+    });
+  }
+  const prev: Rect = { x: grid.x + 8, y: grid.y + grid.h - pagerH + 4, w: L.portrait ? 110 : 128, h: pagerH - 10 };
+  const next: Rect = { x: grid.x + grid.w - (L.portrait ? 118 : 136), y: prev.y, w: L.portrait ? 110 : 128, h: prev.h };
+  return {
+    book,
+    close,
+    tabs,
+    grid,
+    tiles,
+    prev,
+    next,
+    pageLabel: { x: grid.x + grid.w / 2, y: prev.y + prev.h / 2 },
+    spotlight,
+    paged,
+  };
+}
+
+export function towerLabel(kind: TowerKind): string {
+  return TOWERS[kind].label;
+}
+
+export function bugLabel(kind: EnemyKind): string {
+  return ENEMIES[kind].label;
+}

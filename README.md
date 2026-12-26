@@ -16,6 +16,8 @@ A ten-level tower-defense game for Savyr. Snap brick towers onto the grid, merge
 
 Keyboard shortcuts: `1` `2` `3` `4` `5` pick a tower on the current toolbar page. `Tab` or `Q` flips the toolbar page. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 10).
 
+The **LEGO** button opens the Almanac: every Lego, merge recipe, and bug, unlocked from the start. It pauses a live wave. **CLOSE**, `Esc`, or a tap outside the book puts you back.
+
 ### Merges
 
 The toolbar shows **5 towers at a time**. Page 1 is **Wall, Shooter, Lobber, Smacker, Ice Shock**. Page 2 is **Spike Brick, Trap, Gatherer, Blaster, Spring**. Flip with the **1/2** button, or `Tab` / `Q`. Merges are never buttons.
