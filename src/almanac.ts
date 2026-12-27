@@ -241,18 +241,18 @@ const MERGE_BLURB: Record<MergeKind, string> = {
 };
 
 const TRIPLE_BLURB: Record<TripleKind, string> = {
-  missilefort: 'A wall that blocks and fires shell-cracking missiles. Drop the third piece on a Bastion, Missiler, or Sticky Barricade.',
-  tripleshot: 'Three Shooters on one square. Fires three studs in every volley.',
-  megafortress: 'Three Walls stacked high. Very tough, stops flyers, and pokes whoever chews it.',
-  elementcannon: 'Ice, Tingling, and Corroding together. Fires icy, electric, and acid studs.',
-  frostmortar: 'Lobs icy explosive shells at flyers and ground bugs. Chills and cracks.',
-  spikedbruiser: 'Spiky punches on ground bugs and flying bugs. Extra crack on shells.',
-  coinbastion: 'A wall that blocks, shoots studs, and gathers bricks.',
-  hazardfloor: 'A floor that slows walkers and pokes them, then explodes.',
-  stormsky: 'Lobs electric arcs and spring-punches flyers.',
-  meltcrusher: 'A corrosive explosive punch. Heavy hits on shells and Metal Ants.',
-  megagatherer: 'Three Gatherers on one square. Pulls more bricks than a Turbo Gatherer.',
-  frozenrazor: 'Icy sticky spikes on the floor. Slows, chills, and shreds walkers.',
+  missilefort: 'A wall that blocks and fires shell-cracking missiles. Any order works.',
+  tripleshot: 'Three Shooters on one square. Fires three studs in every volley. Any order works.',
+  megafortress: 'Three Walls stacked high. Very tough, stops flyers, and pokes whoever chews it. Any order works.',
+  elementcannon: 'Ice, Tingling, and Corroding together. Fires icy, electric, and acid studs. Any order works.',
+  frostmortar: 'Lobs icy explosive shells at flyers and ground bugs. Chills and cracks. Any order works.',
+  spikedbruiser: 'Spiky punches on ground bugs and flying bugs. Extra crack on shells. Any order works.',
+  coinbastion: 'A wall that blocks, shoots studs, and gathers bricks. Any order works.',
+  hazardfloor: 'A floor that slows walkers and pokes them, then explodes. Any order works.',
+  stormsky: 'Lobs electric arcs and spring-punches flyers. Any order works.',
+  meltcrusher: 'A corrosive explosive punch. Heavy hits on shells and Metal Ants. Any order works.',
+  megagatherer: 'Three Gatherers on one square. Pulls more bricks than a Turbo Gatherer. Any order works.',
+  frozenrazor: 'Icy sticky spikes on the floor. Slows, chills, and shreds walkers. Any order works.',
 };
 
 const BUG_TRAITS: Record<EnemyKind, string[]> = {
@@ -460,8 +460,8 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
   const close: Rect = { x: book.x + book.w - (L.portrait ? 118 : 132), y: book.y + 14, w: L.portrait ? 102 : 116, h: L.portrait ? 48 : 52 };
   const tabY = book.y + (L.portrait ? 70 : 18);
   const tabH = L.portrait ? 46 : 50;
-  const tabW = L.portrait ? (book.w - 40) / 4 : 142;
-  const tabX0 = L.portrait ? book.x + 12 : book.x + 250;
+  const tabW = L.portrait ? (book.w - 40) / 4 : 132;
+  const tabX0 = L.portrait ? book.x + 12 : book.x + 292;
   const tabs: Record<AlmanacTab, Rect> = {
     legos: { x: tabX0, y: tabY, w: tabW - 6, h: tabH },
     merges: { x: tabX0 + tabW, y: tabY, w: tabW - 6, h: tabH },

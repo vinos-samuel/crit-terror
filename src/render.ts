@@ -13,7 +13,6 @@ import {
   mergeInto,
   nextLevelId,
   toolsOnPage,
-  tripleParents,
   type AnyMergeKind,
   type EnemyKind,
   type Theme,
@@ -801,10 +800,6 @@ export class Renderer {
   }
 
   private drawTowerSprite(kind: TowerKind, cx: number, bottom: number, size: number, frame: number, hpRatio: number, alpha?: number) {
-    if (isTripleKind(kind)) {
-      this.drawTripleStack(kind, cx, bottom, size, frame, hpRatio, alpha);
-      return;
-    }
     let name: SpriteName;
     if (kind === 'wall') name = hpRatio < 0.34 ? 'wall2' : hpRatio < 0.67 ? 'wall1' : 'wall0';
     else if (kind === 'bastion') name = hpRatio < 0.34 ? 'bastion2' : hpRatio < 0.67 ? 'bastion1' : 'bastion0';
@@ -829,39 +824,6 @@ export class Renderer {
     else this.drawSprite(name, cx, bottom, size, frame, o);
   }
 
-  /** Stack the three painted parent Legos so a triple reads as a bigger combined tower. */
-  private drawTripleStack(
-    kind: TowerKind,
-    cx: number,
-    bottom: number,
-    size: number,
-    frame: number,
-    hpRatio: number,
-    alpha?: number,
-  ) {
-    const parents = tripleParents(kind);
-    if (!parents) return;
-    const floor = isFloorKind(kind);
-    const piece = size * (floor ? 0.72 : 0.7);
-    const o = alpha === undefined ? {} : { alpha };
-    const spots: Array<readonly [number, number, number]> = floor
-      ? [
-          [-size * 0.22, bottom + size * 0.04, piece * 0.92],
-          [size * 0.22, bottom + size * 0.04, piece * 0.92],
-          [0, bottom - size * 0.08, piece],
-        ]
-      : [
-          [-size * 0.2, bottom, piece * 0.92],
-          [size * 0.2, bottom, piece * 0.92],
-          [0, bottom - size * 0.28, piece],
-        ];
-    parents.forEach((part, i) => {
-      const [dx, by, sz] = spots[i];
-      this.drawTowerSprite(part, cx + dx, by, sz, frame, hpRatio, alpha ?? o.alpha);
-    });
-    this.drawTripleBadge(cx - size * 0.4, bottom - size * (floor ? 0.42 : 0.92));
-  }
-
   private drawTripleBadge(x: number, y: number) {
     const w = 22;
     const h = 16;
@@ -872,6 +834,13 @@ export class Renderer {
       outline: 'none',
       shadow: false,
     });
+  }
+
+  /** Keep the gold 3 and upgrade badges on the stacked tower art. */
+  private tripleBadgeY(bottom: number, size: number, floor: boolean, cellTop?: number) {
+    const y = bottom - size * (floor ? 0.38 : 0.52);
+    if (cellTop === undefined) return y;
+    return Math.max(cellTop + 4, Math.min(y, bottom - 18));
   }
 
   private drawTower(tw: Tower, size: number, frame: number) {
@@ -1001,8 +970,9 @@ export class Renderer {
                                         ? 'springPunch'
                                         : null
         : null;
+    const drawSize = isTripleKind(tw.kind) ? Math.min(size * 1.02, L.cellW * 0.94, L.cellH * 0.98) : size;
     if (punchName) this.drawSprite(punchName, 0, 0, size, frame);
-    else this.drawTowerSprite(tw.kind, 0, 0, size, frame, ratio);
+    else this.drawTowerSprite(tw.kind, 0, 0, drawSize, frame, ratio);
     this.ctx.restore();
     if (gun && tw.recoil > 0.6) {
       const mx = cx + size * (tw.kind === 'twin' || tw.kind === 'tripleshot' || tw.kind === 'blizzard' || tw.kind === 'twinlobber' ? 0.28 : lobGun ? 0.22 : 0.44);
@@ -1031,7 +1001,15 @@ export class Renderer {
     if (tw.kind !== 'trap' && tw.kind !== 'permafrost' && ratio < 1) this.hpBar(cx, bottom - size * 0.9, size * 0.6, ratio);
     if (tw.zapT > 0 && !isFloorKind(tw.kind)) this.drawZap(tw, size);
     const shown = displayLevel(tw.kind, this.boardLevels);
-    if (shown > 1) this.drawLevelBadge(cx + size * 0.38, bottom - size * 0.92, shown);
+    if (isTripleKind(tw.kind)) {
+      const cellTop = L.lawn.y + tw.row * L.cellH;
+      const drawSize = Math.min(size * 1.02, L.cellW * 0.94, L.cellH * 0.98);
+      const badgeY = this.tripleBadgeY(bottom, drawSize, isFloorKind(tw.kind), cellTop);
+      this.drawTripleBadge(cx - drawSize * 0.4, badgeY);
+      if (shown > 1) this.drawLevelBadge(cx + drawSize * 0.38, badgeY, shown);
+    } else if (shown > 1) {
+      this.drawLevelBadge(cx + size * 0.38, bottom - size * 0.92, shown);
+    }
   }
 
   private drawZap(tw: Tower, size: number) {
@@ -2555,10 +2533,16 @@ export class Renderer {
           fill: undefined,
         });
       }
-      const icon = Math.min(tile.w * 0.62, tile.h * 0.58, L.portrait ? 52 : 64);
+      const icon = tab === 'triples'
+        ? Math.min(tile.w * 0.78, tile.h * 0.72, L.portrait ? 64 : 82)
+        : Math.min(tile.w * 0.62, tile.h * 0.58, L.portrait ? 52 : 64);
       const cx = tile.x + tile.w / 2;
       const bottom = tile.y + tile.h - (L.portrait ? 22 : 24);
       this.drawAlmanacIcon(tab, index, cx, bottom, icon, frame, v.time);
+      if (tab === 'triples') {
+        const kind = ALMANAC_TRIPLES[index]?.into;
+        if (kind) this.drawTripleBadge(cx - icon * 0.42, this.tripleBadgeY(bottom, icon, isFloorKind(kind), tile.y + 4));
+      }
       inkText(ctx, this.almanacShortName(tab, index), cx, tile.y + tile.h - 12, {
         size: L.portrait ? 12 : 13,
         fill: INK,
@@ -2644,12 +2628,24 @@ export class Renderer {
     const tab = v.almanacTab;
     const index = v.almanacIndex;
     const pad = 16;
-    const previewH = tab === 'legos' || tab === 'triples' ? (L.portrait ? 112 : 132) : L.portrait ? 150 : 188;
+    const previewH = tab === 'triples' ? (L.portrait ? 128 : 156) : tab === 'legos' ? (L.portrait ? 112 : 132) : L.portrait ? 150 : 188;
     const window: Rect = { x: box.x + pad, y: box.y + pad, w: box.w - pad * 2, h: previewH };
     shape(ctx, rectPts(window.x, window.y, window.w, window.h, 12), mulberry32(1700), { fill: '#f4efe3', lw: 3.2 });
 
-    const icon = Math.min(window.w * 0.55, window.h * 0.78, 150);
-    this.drawAlmanacIcon(tab, index, window.x + window.w / 2, window.y + window.h - 12, icon, frame, v.time);
+    const icon = tab === 'triples'
+      ? Math.min(window.w * 0.72, window.h * 0.86, 168)
+      : Math.min(window.w * 0.55, window.h * 0.78, 150);
+    const iconBottom = window.y + window.h - 12;
+    this.drawAlmanacIcon(tab, index, window.x + window.w / 2, iconBottom, icon, frame, v.time);
+    if (tab === 'triples') {
+      const kind = ALMANAC_TRIPLES[index]?.into;
+      if (kind) {
+        this.drawTripleBadge(
+          window.x + window.w / 2 - icon * 0.42,
+          this.tripleBadgeY(iconBottom, icon, isFloorKind(kind), window.y + 8),
+        );
+      }
+    }
 
     let name = '';
     let blurb = '';
@@ -2769,10 +2765,10 @@ export class Renderer {
     if (tab === 'triples') {
       const recipe = ALMANAC_TRIPLES[index] ?? ALMANAC_TRIPLES[0];
       const rowY = textY + 4;
-      const mini = L.portrait ? 30 : 36;
-      const leftX = box.x + box.w * 0.2;
+      const mini = L.portrait ? 40 : 48;
+      const leftX = box.x + box.w * 0.22;
       const midX = box.x + box.w * 0.5;
-      const rightX = box.x + box.w * 0.8;
+      const rightX = box.x + box.w * 0.78;
       this.drawTowerSprite(recipe.a, leftX, rowY + mini, mini, frame, 1);
       this.drawTowerSprite(recipe.b, midX, rowY + mini, mini, frame, 1);
       this.drawTowerSprite(recipe.c, rightX, rowY + mini, mini, frame, 1);

@@ -260,7 +260,19 @@ export type SpriteName =
   | 'lakeLiceA'
   | 'lakeLiceB'
   | 'metalAntA'
-  | 'metalAntB';
+  | 'metalAntB'
+  | 'missilefort'
+  | 'tripleshot'
+  | 'megafortress'
+  | 'elementcannon'
+  | 'frostmortar'
+  | 'spikedbruiser'
+  | 'coinbastion'
+  | 'hazardfloor'
+  | 'stormsky'
+  | 'meltcrusher'
+  | 'megagatherer'
+  | 'frozenrazor';
 
 export const BOIL_FRAMES = 3;
 
@@ -2518,6 +2530,160 @@ function drawMetalAnt(step: number): Drawer {
   };
 }
 
+const drawMissileFort: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 44);
+  const pad = ellipsePts(50, 84, 38, 12, 16, rng, 0.2);
+  shape(ctx, pad, rng, { fill: PAL.yellow, lw: 2.4 });
+  brickBlock(ctx, rng, 8, 46, 72, 38, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+  mortar(ctx, rng, 8, 46, 72, 38, 2);
+  brickBlock(ctx, rng, 22, 24, 36, 24, 7, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 2);
+  const tube: Pt[] = [
+    { x: 52, y: 40 },
+    { x: 62, y: 12 },
+    { x: 78, y: 10 },
+    { x: 72, y: 40 },
+  ];
+  shape(ctx, tube, rng, { fill: PAL.orange, lw: 2.8 });
+  shape(ctx, ellipsePts(70, 10, 8, 5, 10), rng, { fill: PAL.yellowHi, lw: 2, sketch: false });
+  eye(ctx, rng, 28, 64, 5, 0.5, 0, 0.5);
+  eye(ctx, rng, 46, 64, 5, 0.5, 0, 0.5);
+};
+
+const drawTripleShot: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 44);
+  brickBlock(ctx, rng, 6, 54, 82, 30, 7, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 4);
+  const barrel = (x: number) => {
+    shape(ctx, rectPts(x, 28, 18, 16, 3), rng, { fill: PAL.gray, lw: 2.5 });
+    shape(ctx, rectPts(x + 13, 25, 7, 22, 2), rng, { fill: PAL.grayDark, lw: 2.2 });
+    shape(ctx, ellipsePts(x + 20, 36, 2.6, 6, 8), rng, { fill: INK, lw: 1.5, sketch: false });
+  };
+  barrel(12);
+  barrel(38);
+  barrel(64);
+  eye(ctx, rng, 34, 68, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 58, 68, 4.2, 0.4, 0, 0.5);
+};
+
+const drawMegaFortress: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 92, 44);
+  brickBlock(ctx, rng, 8, 18, 66, 68, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+  mortar(ctx, rng, 8, 18, 66, 68, 4);
+  const nail = (ny: number, len: number) => {
+    shape(ctx, [{ x: 72, y: ny - 6 }, { x: 72 + len, y: ny }, { x: 72, y: ny + 6 }], rng, { fill: PAL.slateHi, lw: 2.2, sketch: false });
+    shape(ctx, ellipsePts(72 + len, ny, 3, 3, 8), rng, { fill: PAL.yellow, lw: 1.5, sketch: false });
+  };
+  nail(36, 18);
+  nail(52, 22);
+  nail(68, 18);
+  eye(ctx, rng, 30, 48, 6.2, 0.3, 0, 0.48);
+  eye(ctx, rng, 50, 48, 6.2, 0.3, 0, 0.48);
+};
+
+const drawElementCannon: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 10, 54, 70, 30, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 3);
+  shape(ctx, rectPts(28, 30, 46, 16, 3), rng, { fill: PAL.zapBlue, lw: 2.6 });
+  shape(ctx, rectPts(28, 42, 46, 10, 2), rng, { fill: PAL.acid, lw: 2.2 });
+  shape(ctx, rectPts(70, 28, 10, 26, 2), rng, { fill: PAL.grayDark, lw: 2.4 });
+  shape(ctx, ellipsePts(82, 40, 3.2, 8, 10), rng, { fill: INK, lw: 1.6, sketch: false });
+  shape(ctx, ellipsePts(24, 24, 5, 5, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+  shape(ctx, ellipsePts(40, 20, 5, 5, 8), rng, { fill: PAL.zapHi, lw: 1.8, sketch: false });
+  shape(ctx, ellipsePts(56, 22, 5, 5, 8), rng, { fill: PAL.acidHi, lw: 1.8, sketch: false });
+  eye(ctx, rng, 30, 68, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 48, 68, 4.2, 0.4, 0, 0.5);
+};
+
+const drawFrostMortar: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 12, 52, 62, 32, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 3);
+  shape(ctx, ellipsePts(58, 36, 16, 14, 14), rng, { fill: PAL.crimson, lw: 2.8 });
+  shape(ctx, ellipsePts(58, 30, 8, 5, 10), rng, { fill: PAL.iceTop, stroke: 'none' });
+  line(ctx, [{ x: 58, y: 22 }, { x: 66, y: 10 }], rng, 2.4, PAL.gold);
+  shape(ctx, ellipsePts(68, 8, 3.5, 3.5, 8), rng, { fill: PAL.yellow, lw: 1.5, sketch: false });
+  eye(ctx, rng, 30, 66, 4.2, 0.3, 0, 0.5);
+  eye(ctx, rng, 46, 66, 4.2, 0.3, 0, 0.5);
+};
+
+const drawSpikedBruiser: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 91, 42);
+  brickBlock(ctx, rng, 10, 52, 58, 32, 7, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+  coil(ctx, rng, 62, 56, 34, false);
+  shape(ctx, ellipsePts(78, 40, 12, 10, 12), rng, { fill: PAL.glove, lw: 2.6 });
+  spikeNub(ctx, rng, 22, 50, 16);
+  spikeNub(ctx, rng, 38, 48, 18);
+  eye(ctx, rng, 28, 66, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 44, 66, 4.2, 0.4, 0, 0.5);
+};
+
+const drawCoinBastion: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 44);
+  brickBlock(ctx, rng, 8, 44, 70, 40, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+  mortar(ctx, rng, 8, 44, 70, 40, 2);
+  brickBlock(ctx, rng, 24, 22, 32, 22, 6, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 2);
+  shape(ctx, rectPts(54, 26, 24, 12, 3), rng, { fill: PAL.gray, lw: 2.4 });
+  shape(ctx, ellipsePts(80, 32, 3, 6, 8), rng, { fill: INK, lw: 1.5, sketch: false });
+  stud(ctx, rng, 78, 58, 7, PAL.goldHi, PAL.gold);
+  eye(ctx, rng, 28, 62, 4.6, 0.4, 0, 0.5);
+  eye(ctx, rng, 46, 62, 4.6, 0.4, 0, 0.5);
+};
+
+const drawHazardFloor: Drawer = (ctx, rng) => {
+  const plate = rectPts(6, 56, 88, 30, 4);
+  shape(ctx, plate, rng, { fill: PAL.yellow, lw: 3 });
+  hatch(ctx, rectPts(8, 72, 84, 12, 3), rng, PAL.orangeDark, 4, 1, 0.25);
+  spikeNub(ctx, rng, 22, 58, 18);
+  spikeNub(ctx, rng, 38, 56, 22);
+  spikeNub(ctx, rng, 54, 56, 20);
+  shape(ctx, ellipsePts(74, 58, 12, 10, 12), rng, { fill: PAL.crimson, lw: 2.4 });
+  line(ctx, [{ x: 74, y: 48 }, { x: 80, y: 36 }], rng, 2.2, PAL.gold);
+  eye(ctx, rng, 40, 74, 3.8, 0.2, 0, 0.5);
+  eye(ctx, rng, 54, 74, 3.8, 0.2, 0, 0.5);
+};
+
+const drawStormSky: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 12, 52, 60, 32, 7, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 3);
+  coil(ctx, rng, 64, 54, 32, false);
+  shape(ctx, ellipsePts(40, 28, 14, 10, 12), rng, { fill: PAL.zap, lw: 2.6 });
+  line(ctx, [{ x: 34, y: 22 }, { x: 40, y: 12 }, { x: 36, y: 18 }, { x: 46, y: 8 }], rng, 2.2, PAL.zapHi);
+  eye(ctx, rng, 30, 66, 4.2, 0.3, 0, 0.5);
+  eye(ctx, rng, 46, 66, 4.2, 0.3, 0, 0.5);
+};
+
+const drawMeltCrusher: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 91, 42);
+  brickBlock(ctx, rng, 10, 52, 58, 32, 7, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 3);
+  shape(ctx, ellipsePts(74, 42, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+  shape(ctx, ellipsePts(58, 30, 12, 10, 12), rng, { fill: PAL.crimson, lw: 2.4 });
+  shape(ctx, ellipsePts(58, 26, 6, 4, 8), rng, { fill: PAL.orange, stroke: 'none' });
+  eye(ctx, rng, 28, 66, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 44, 66, 4.2, 0.4, 0, 0.5);
+};
+
+const drawMegaGatherer: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 42);
+  brickBlock(ctx, rng, 10, 46, 70, 38, 8, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 4);
+  line(ctx, [{ x: 46, y: 46 }, { x: 46, y: 16 }], rng, 3.2, PAL.steelDark);
+  shape(ctx, ellipsePts(46, 14, 18, 9, 12), rng, { fill: PAL.steel, lw: 2.6 });
+  stud(ctx, rng, 24, 28, 6, PAL.yellowHi, PAL.gold);
+  stud(ctx, rng, 68, 26, 6, PAL.yellowHi, PAL.gold);
+  stud(ctx, rng, 80, 58, 7, PAL.goldHi, PAL.gold);
+  eye(ctx, rng, 34, 64, 4.4, 0.4, 0, 0.5);
+  eye(ctx, rng, 52, 64, 4.4, 0.4, 0, 0.5);
+};
+
+const drawFrozenRazor: Drawer = (ctx, rng) => {
+  const plate = rectPts(6, 56, 88, 30, 4);
+  shape(ctx, plate, rng, { fill: PAL.ice, lw: 3 });
+  shape(ctx, ellipsePts(50, 78, 34, 8, 14), rng, { fill: PAL.yellow, lw: 2, sketch: false });
+  spikeNub(ctx, rng, 22, 58, 20);
+  spikeNub(ctx, rng, 40, 54, 26);
+  spikeNub(ctx, rng, 58, 54, 24);
+  spikeNub(ctx, rng, 74, 58, 18);
+  eye(ctx, rng, 40, 74, 3.8, 0.2, 0, 0.5);
+  eye(ctx, rng, 56, 74, 3.8, 0.2, 0, 0.5);
+};
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -2685,4 +2851,16 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   lakeLiceB: drawLakeLice(1),
   metalAntA: drawMetalAnt(0),
   metalAntB: drawMetalAnt(1),
+  missilefort: drawMissileFort,
+  tripleshot: drawTripleShot,
+  megafortress: drawMegaFortress,
+  elementcannon: drawElementCannon,
+  frostmortar: drawFrostMortar,
+  spikedbruiser: drawSpikedBruiser,
+  coinbastion: drawCoinBastion,
+  hazardfloor: drawHazardFloor,
+  stormsky: drawStormSky,
+  meltcrusher: drawMeltCrusher,
+  megagatherer: drawMegaGatherer,
+  frozenrazor: drawFrozenRazor,
 };
