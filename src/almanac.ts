@@ -8,14 +8,17 @@ import {
   isIceKind,
   isMineKind,
   isSpringKind,
+  TRIPLE_ORDER,
+  tripleParents,
   type EnemyKind,
   type MergeKind,
   type ToolKind,
   type TowerKind,
+  type TripleKind,
 } from './config';
 import type { Layout, Rect } from './layout';
 
-export type AlmanacTab = 'legos' | 'merges' | 'bugs';
+export type AlmanacTab = 'legos' | 'merges' | 'triples' | 'bugs';
 
 export interface MergeRecipe {
   a: ToolKind;
@@ -114,6 +117,18 @@ export const ALMANAC_BUGS: readonly EnemyKind[] = [
 ];
 
 export const ALMANAC_LEGOS: readonly ToolKind[] = TOOL_ORDER;
+
+export interface TripleRecipe {
+  a: ToolKind;
+  b: ToolKind;
+  c: ToolKind;
+  into: TripleKind;
+}
+
+export const ALMANAC_TRIPLES: readonly TripleRecipe[] = TRIPLE_ORDER.map((into) => {
+  const parents = tripleParents(into)!;
+  return { a: parents[0], b: parents[1], c: parents[2], into };
+});
 
 const LEGO_ROLE: Record<ToolKind, string> = {
   wall: 'GROUND',
@@ -225,6 +240,21 @@ const MERGE_BLURB: Record<MergeKind, string> = {
   acidblaster: 'A heavy corrosive cannon that dissolves Metal Ants and shells.',
 };
 
+const TRIPLE_BLURB: Record<TripleKind, string> = {
+  missilefort: 'A wall that blocks and fires shell-cracking missiles. Any order works.',
+  tripleshot: 'Three Shooters on one square. Fires three studs in every volley. Any order works.',
+  megafortress: 'Three Walls stacked high. Very tough, stops flyers, and pokes whoever chews it. Any order works.',
+  elementcannon: 'Ice, Tingling, and Corroding together. Fires icy, electric, and acid studs. Any order works.',
+  frostmortar: 'Lobs icy explosive shells at flyers and ground bugs. Chills and cracks. Any order works.',
+  spikedbruiser: 'Spiky punches on ground bugs and flying bugs. Extra crack on shells. Any order works.',
+  coinbastion: 'A wall that blocks, shoots studs, and gathers bricks. Any order works.',
+  hazardfloor: 'A floor that slows walkers and pokes them, then explodes. Any order works.',
+  stormsky: 'Lobs electric arcs and spring-punches flyers. Any order works.',
+  meltcrusher: 'A corrosive explosive punch. Heavy hits on shells and Metal Ants. Any order works.',
+  megagatherer: 'Three Gatherers on one square. Pulls more bricks than a Turbo Gatherer. Any order works.',
+  frozenrazor: 'Icy sticky spikes on the floor. Slows, chills, and shreds walkers. Any order works.',
+};
+
 const BUG_TRAITS: Record<EnemyKind, string[]> = {
   blob: ['GROUND'],
   beetle: ['SHELL', 'GROUND'],
@@ -329,7 +359,7 @@ export function legoBlurb(kind: ToolKind): string {
   return LEGO_BLURB[kind];
 }
 
-const AIR_MERGES: ReadonlySet<MergeKind> = new Set([
+const AIR_MERGES: ReadonlySet<string> = new Set([
   'haillobber',
   'crashlobber',
   'skybastion',
@@ -340,6 +370,8 @@ const AIR_MERGES: ReadonlySet<MergeKind> = new Set([
   'mortarlobber',
   'stormlobber',
   'acidmortar',
+  'frostmortar',
+  'stormsky',
 ]);
 
 export function mergeRole(kind: MergeKind): string {
@@ -352,6 +384,17 @@ export function mergeRole(kind: MergeKind): string {
 
 export function mergeBlurb(kind: MergeKind): string {
   return MERGE_BLURB[kind];
+}
+
+export function tripleBlurb(kind: TripleKind): string {
+  return TRIPLE_BLURB[kind];
+}
+
+export function tripleRole(kind: TripleKind): string {
+  if (isGatherKind(kind)) return 'ECONOMY';
+  if (isSpringKind(kind) || kind === 'frostmortar') return 'AIR';
+  if (isMineKind(kind) || isFloorKind(kind)) return 'TRAP';
+  return 'GROUND';
 }
 
 export function bugTraits(kind: EnemyKind): string[] {
@@ -369,11 +412,12 @@ export function bugWeakAgainst(kind: EnemyKind): string {
 export function tabCount(tab: AlmanacTab): number {
   if (tab === 'legos') return ALMANAC_LEGOS.length;
   if (tab === 'merges') return ALMANAC_MERGES.length;
+  if (tab === 'triples') return ALMANAC_TRIPLES.length;
   return ALMANAC_BUGS.length;
 }
 
 export function pageSize(L: Layout, tab: AlmanacTab): number {
-  if (tab === 'legos') return 12;
+  if (tab === 'legos' || tab === 'triples') return 12;
   if (L.portrait) return tab === 'merges' ? 8 : 8;
   return 12;
 }
@@ -416,12 +460,13 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
   const close: Rect = { x: book.x + book.w - (L.portrait ? 118 : 132), y: book.y + 14, w: L.portrait ? 102 : 116, h: L.portrait ? 48 : 52 };
   const tabY = book.y + (L.portrait ? 70 : 18);
   const tabH = L.portrait ? 46 : 50;
-  const tabW = L.portrait ? (book.w - 48) / 3 : 168;
-  const tabX0 = L.portrait ? book.x + 16 : book.x + 250;
+  const tabW = L.portrait ? (book.w - 40) / 4 : 132;
+  const tabX0 = L.portrait ? book.x + 12 : book.x + 292;
   const tabs: Record<AlmanacTab, Rect> = {
-    legos: { x: tabX0, y: tabY, w: tabW - 8, h: tabH },
-    merges: { x: tabX0 + tabW, y: tabY, w: tabW - 8, h: tabH },
-    bugs: { x: tabX0 + tabW * 2, y: tabY, w: tabW - 8, h: tabH },
+    legos: { x: tabX0, y: tabY, w: tabW - 6, h: tabH },
+    merges: { x: tabX0 + tabW, y: tabY, w: tabW - 6, h: tabH },
+    triples: { x: tabX0 + tabW * 2, y: tabY, w: tabW - 6, h: tabH },
+    bugs: { x: tabX0 + tabW * 3, y: tabY, w: tabW - 6, h: tabH },
   };
   const bodyY = L.portrait ? tabY + tabH + 12 : book.y + 84;
   const bodyH = book.y + book.h - bodyY - 16;
@@ -440,8 +485,8 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
   };
   const paged = pageCount(L, tab) > 1;
   const pagerH = paged ? (L.portrait ? 52 : 56) : 0;
-  const cols = tab === 'legos' ? (L.portrait ? 2 : 6) : L.portrait ? 2 : 4;
-  const rows = tab === 'legos' ? (L.portrait ? 6 : 2) : L.portrait ? 4 : 3;
+  const cols = tab === 'legos' || tab === 'triples' ? (L.portrait ? 2 : 6) : L.portrait ? 2 : 4;
+  const rows = tab === 'legos' || tab === 'triples' ? (L.portrait ? 6 : 2) : L.portrait ? 4 : 3;
   const gap = L.portrait ? 8 : 10;
   const innerW = grid.w - 16;
   const innerH = grid.h - 16 - pagerH;
@@ -465,7 +510,7 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
   const next: Rect = { x: grid.x + grid.w - (L.portrait ? 118 : 136), y: prev.y, w: L.portrait ? 110 : 128, h: prev.h };
   const cashPill: Rect = L.portrait
     ? { x: close.x - 118, y: book.y + 16, w: 108, h: 40 }
-    : { x: A_tabsEnd(tabs) + 10, y: tabY + 6, w: 108, h: tabH - 12 };
+    : { x: Math.min(A_tabsEnd(tabs) + 8, close.x - 118), y: tabY + 6, w: 108, h: tabH - 12 };
   const upgradeH = L.portrait ? 46 : 52;
   const upgradeBtn: Rect = {
     x: spotlight.x + 14,

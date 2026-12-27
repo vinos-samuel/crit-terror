@@ -2,11 +2,13 @@ import {
   GATHER_AMOUNT,
   GLUE_SLOW,
   JACKPOT_BRICKS,
+  MEGA_GATHER_AMOUNT,
   TOWERS,
   TURBO_GATHER_AMOUNT,
   isGatherKind,
   isToolKind,
   mergeParents,
+  tripleParents,
   type ToolKind,
   type TowerKind,
 } from './config';
@@ -78,9 +80,15 @@ export function legoLevel(levels: LegoLevels, kind: ToolKind): number {
   return clampLevel(levels[kind] ?? START_LEGO_LEVEL);
 }
 
-/** bonus = level - 1, max 4 at LVL 5. Merges use the average of their two base Legos. */
+/** bonus = level - 1, max 4 at LVL 5. Two-Lego merges average two parents. Triples average three. */
 export function upgradeBonus(kind: TowerKind, levels: LegoLevels): number {
   if (isToolKind(kind)) return legoLevel(levels, kind) - 1;
+  const triple = tripleParents(kind);
+  if (triple) {
+    return (
+      ((legoLevel(levels, triple[0]) - 1) + (legoLevel(levels, triple[1]) - 1) + (legoLevel(levels, triple[2]) - 1)) / 3
+    );
+  }
   const parents = mergeParents(kind);
   if (!parents) return 0;
   return ((legoLevel(levels, parents[0]) - 1) + (legoLevel(levels, parents[1]) - 1)) / 2;
@@ -103,7 +111,8 @@ export function gatherBonus(levels: LegoLevels): number {
 
 export function gatherAmount(kind: TowerKind, levels: LegoLevels): number {
   if (!isGatherKind(kind)) return 0;
-  const base = kind === 'turbogatherer' ? TURBO_GATHER_AMOUNT : GATHER_AMOUNT;
+  const base =
+    kind === 'megagatherer' ? MEGA_GATHER_AMOUNT : kind === 'turbogatherer' ? TURBO_GATHER_AMOUNT : GATHER_AMOUNT;
   return base + gatherBonus(levels);
 }
 

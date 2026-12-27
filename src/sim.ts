@@ -21,6 +21,27 @@ import {
   FLAK_SPRING_SHELL,
   FLAK_SPRING_SOFT,
   GATHER_EVERY,
+  MEGA_GATHER_EVERY,
+  MEGA_FORTRESS_DPS,
+  TRIPLE_SHOT_COOLDOWN,
+  FROST_MORTAR_SOFT,
+  FROST_MORTAR_SHELL,
+  FROST_MORTAR_LAVA,
+  SPIKED_BRUISER_SOFT,
+  SPIKED_BRUISER_SHELL,
+  SPIKED_BRUISER_SPRING_SOFT,
+  SPIKED_BRUISER_SPRING_SHELL,
+  MELT_CRUSHER_SOFT,
+  MELT_CRUSHER_SHELL,
+  MELT_CRUSHER_METAL,
+  HAZARD_FLOOR_DPS,
+  HAZARD_FLOOR_AOE,
+  HAZARD_FLOOR_SOFT,
+  HAZARD_FLOOR_SHELL,
+  FROZEN_RAZOR_DPS,
+  FROZEN_RAZOR_LAVA_DPS,
+  ELEMENT_CANNON_COOLDOWN,
+  STORM_SKY_COOLDOWN,
   HOPPER_HOP_DIST,
   HOPPER_HOP_DUR,
   MEGA_BLAST_AOE,
@@ -175,7 +196,7 @@ import {
   mergeInto,
   type EnemyKind,
   type LevelId,
-  type MergeKind,
+  type AnyMergeKind,
   type Theme,
   type ToolKind,
   type TowerKind,
@@ -213,6 +234,12 @@ import {
   sellRefund,
   type PerkId,
 } from './endless';
+
+function gatherEvery(kind: TowerKind) {
+  if (kind === 'megagatherer') return MEGA_GATHER_EVERY;
+  if (kind === 'turbogatherer') return TURBO_GATHER_EVERY;
+  return GATHER_EVERY;
+}
 
 export interface Tower {
   id: number;
@@ -305,6 +332,7 @@ export interface Stud {
   icicle?: boolean;
   boom?: boolean;
   mortar?: boolean;
+  frostmortar?: boolean;
   zap?: boolean;
   acid?: boolean;
   volt?: boolean;
@@ -336,7 +364,7 @@ export type GameEvent =
   | { type: 'kill'; row: number; x: number; reward: number; kind: EnemyKind }
   | { type: 'leak'; row: number }
   | { type: 'place'; row: number; col: number; kind: TowerKind }
-  | { type: 'merge'; row: number; col: number; paid: number; into: MergeKind }
+  | { type: 'merge'; row: number; col: number; paid: number; into: AnyMergeKind }
   | { type: 'crunch'; row: number; col: number }
   | { type: 'waveStart'; wave: number }
   | { type: 'waveClear'; wave: number; bonus: number }
@@ -556,7 +584,7 @@ export class Game {
       existing.recoil = 0;
       existing.hitT = 0;
       existing.placedT = 0;
-      existing.gatherT = into === 'turbogatherer' ? TURBO_GATHER_EVERY : GATHER_EVERY;
+      existing.gatherT = gatherEvery(into);
       existing.mineT = 0;
       this.bastionsBuilt++;
       this.events.push({ type: 'merge', row, col, paid: cost, into });
@@ -577,7 +605,7 @@ export class Game {
       recoil: 0,
       hitT: 0,
       placedT: 0,
-      gatherT: kind === 'turbogatherer' ? TURBO_GATHER_EVERY : GATHER_EVERY,
+      gatherT: gatherEvery(kind),
       mineT: 0,
     };
     this.towersBuilt++;
@@ -881,7 +909,11 @@ export class Game {
       kind === 'acidmint' ||
       kind === 'acidzapper' ||
       kind === 'voltcannon' ||
-      kind === 'acidblaster'
+      kind === 'acidblaster' ||
+      kind === 'missilefort' ||
+      kind === 'tripleshot' ||
+      kind === 'elementcannon' ||
+      kind === 'coinbastion'
     );
   }
 
@@ -899,7 +931,9 @@ export class Game {
       kind === 'mortarlobber' ||
       kind === 'springlobber' ||
       kind === 'stormlobber' ||
-      kind === 'acidmortar'
+      kind === 'acidmortar' ||
+      kind === 'frostmortar' ||
+      kind === 'stormsky'
     );
   }
 
@@ -916,7 +950,9 @@ export class Game {
       kind === 'boomfist' ||
       kind === 'doublepuncher' ||
       kind === 'thunderfist' ||
-      kind === 'meltknuckle'
+      kind === 'meltknuckle' ||
+      kind === 'spikedbruiser' ||
+      kind === 'meltcrusher'
     );
   }
 
@@ -1050,6 +1086,15 @@ export class Game {
       if (shell) return { damage: MELT_KNUCKLE_SHELL, shell: true, steam: false, melt: false };
       return { damage: MELT_KNUCKLE_SOFT, shell: false, steam: false, melt: false };
     }
+    if (kind === 'spikedbruiser') {
+      if (shell) return { damage: SPIKED_BRUISER_SHELL, shell: true, steam: false };
+      return { damage: SPIKED_BRUISER_SOFT, shell: false, steam: false };
+    }
+    if (kind === 'meltcrusher') {
+      if (this.metal(target)) return { damage: MELT_CRUSHER_METAL, shell: true, steam: false, melt: true };
+      if (shell) return { damage: MELT_CRUSHER_SHELL, shell: true, steam: false, melt: false };
+      return { damage: MELT_CRUSHER_SOFT, shell: false, steam: false, melt: false };
+    }
     if (shell) return { damage: SMACK_SHELL, shell: true, steam: false };
     return { damage: SMACK_SOFT, shell: false, steam: false };
   }
@@ -1076,6 +1121,10 @@ export class Game {
       if (shell) return { damage: ACID_SPRING_SHELL, shell: true };
       return { damage: ACID_SPRING_SOFT, shell: false };
     }
+    if (kind === 'spikedbruiser') {
+      if (shell) return { damage: SPIKED_BRUISER_SPRING_SHELL, shell: true };
+      return { damage: SPIKED_BRUISER_SPRING_SOFT, shell: false };
+    }
     if (shell) return { damage: SPRING_SHELL, shell: true };
     return { damage: SPRING_SOFT, shell: false };
   }
@@ -1093,6 +1142,7 @@ export class Game {
     });
     if (t.kind === 'frostfist') this.chill(target);
     if (t.kind === 'stickyslammer') this.glueHit(target);
+    if (t.kind === 'meltcrusher') this.splash(target.row, target.x, 0.7, MELT_CRUSHER_SOFT * 0.4, MELT_CRUSHER_SHELL * 0.4, target.id);
     t.punchCd = this.punchCooldown(t.kind);
     t.recoil = 1;
     return true;
@@ -1115,7 +1165,7 @@ export class Game {
       }
     });
     const cd = t.kind === 'superspring' ? SUPER_SPRING_COOLDOWN : SPRING_COOLDOWN;
-    if (t.kind === 'doublepuncher') t.cooldown = cd;
+    if (t.kind === 'doublepuncher' || t.kind === 'spikedbruiser') t.cooldown = cd;
     else t.punchCd = cd;
     t.recoil = 1;
     return true;
@@ -1144,7 +1194,7 @@ export class Game {
   }
 
   private fireFlat(t: Tower) {
-    const missile = t.kind === 'missiler';
+    const missile = t.kind === 'missiler' || t.kind === 'missilefort';
     const ice =
       t.kind === 'ice' ||
       t.kind === 'frostrepeater' ||
@@ -1161,6 +1211,12 @@ export class Game {
     const slushacid = t.kind === 'slushacid';
     const volt = t.kind === 'voltcannon';
     const acidblast = t.kind === 'acidblaster';
+    if (t.kind === 'elementcannon') {
+      this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.85, ice: true, src: t.kind });
+      this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.43, zap: true, src: t.kind });
+      this.studs.push({ id: this.nextId++, row: t.row, x: t.col + 0.12, acid: true, src: t.kind });
+      return;
+    }
     if (t.kind === 'sparkrepeater' || t.kind === 'venomrepeater' || t.kind === 'acidzapper') {
       this.studs.push({
         id: this.nextId++,
@@ -1183,7 +1239,7 @@ export class Game {
       });
       return;
     }
-    const shots = t.kind === 'twin' || t.kind === 'blizzard' || t.kind === 'voltcannon' ? 2 : 1;
+    const shots = t.kind === 'tripleshot' ? 3 : t.kind === 'twin' || t.kind === 'blizzard' || t.kind === 'voltcannon' ? 2 : 1;
     for (let i = 0; i < shots; i++) {
       this.studs.push({
         id: this.nextId++,
@@ -1206,7 +1262,9 @@ export class Game {
   }
 
   private flatCooldown(kind: TowerKind) {
-    if (kind === 'missiler') return MISSILE_COOLDOWN;
+    if (kind === 'missiler' || kind === 'missilefort') return MISSILE_COOLDOWN;
+    if (kind === 'tripleshot') return TRIPLE_SHOT_COOLDOWN;
+    if (kind === 'elementcannon') return ELEMENT_CANNON_COOLDOWN;
     if (kind === 'frostrepeater') return FROST_REPEATER_COOLDOWN;
     if (kind === 'ice' || kind === 'blizzard' || kind === 'iciclespike' || kind === 'frostbank' || kind === 'frostspring') {
       return ICE_COOLDOWN;
@@ -1234,7 +1292,7 @@ export class Game {
       t.punchCd = Math.max(0, t.punchCd - dt * rate);
       if (this.punches(t.kind) && t.punchCd <= 0) this.firePunch(t);
       if (isSpringKind(t.kind)) {
-        if (t.kind === 'doublepuncher') {
+        if (t.kind === 'doublepuncher' || t.kind === 'spikedbruiser') {
           t.cooldown = Math.max(0, t.cooldown - dt * rate);
           if (t.cooldown <= 0) this.fireSpring(t);
         } else if (t.punchCd <= 0) {
@@ -1244,10 +1302,9 @@ export class Game {
       if (isGatherKind(t.kind) && this.phase === 'wave') {
         t.gatherT -= dt;
         if (t.gatherT <= 0) {
-          const turbo = t.kind === 'turbogatherer';
           const amount = gatherAmount(t.kind, this.upgrades);
           this.bricks += amount;
-          t.gatherT = turbo ? TURBO_GATHER_EVERY : GATHER_EVERY;
+          t.gatherT = gatherEvery(t.kind);
           this.events.push({ type: 'gather', row: t.row, col: t.col, amount });
         }
       }
@@ -1270,14 +1327,18 @@ export class Game {
                       ? { storm: true, zap: true }
                       : t.kind === 'acidmortar'
                         ? { acidmortar: true, acid: true }
-                        : {};
+                        : t.kind === 'frostmortar'
+                          ? { frostmortar: true, ice: true, mortar: true }
+                          : t.kind === 'stormsky'
+                            ? { storm: true, zap: true }
+                            : {};
         const shots = t.kind === 'twinlobber' ? 2 : 1;
         let fired = false;
         for (let i = 0; i < shots; i++) {
           if (this.lobShot(t, extra)) fired = true;
         }
         if (!fired) continue;
-        t.cooldown = LOBBER_COOLDOWN;
+        t.cooldown = t.kind === 'stormsky' ? STORM_SKY_COOLDOWN : LOBBER_COOLDOWN;
         t.recoil = 1;
         continue;
       }
@@ -1342,6 +1403,19 @@ export class Game {
   private applyLobHit(s: Stud, target: Enemy) {
     const stats = this.statsFor(target.kind);
     const shell = !!stats.shell;
+    if (s.frostmortar) {
+      if (this.lava(target)) {
+        this.hurt(target, FROST_MORTAR_LAVA * this.iceMul * this.lobMul, false, false, shell, false, true);
+      } else if (shell) {
+        this.hurt(target, FROST_MORTAR_SHELL * this.lobMul, false, false, true);
+      } else {
+        const armor = this.armorOf(target);
+        this.hurt(target, FROST_MORTAR_SOFT * armor * this.lobMul, armor < 1, false, false);
+      }
+      this.splash(target.row, target.x, 0.75, FROST_MORTAR_SOFT * 0.4, FROST_MORTAR_SHELL * 0.4, target.id);
+      this.chill(target);
+      return;
+    }
     if (s.ice) {
       const ice = this.iceDamage(target, HAIL_LOB_DAMAGE);
       this.hurt(target, ice.damage * this.lobMul, ice.armored, false, shell, false, ice.steam);
@@ -1573,19 +1647,31 @@ export class Game {
   private detonateMine(t: Tower) {
     const kind = t.kind;
     const aoe =
-      kind === 'megablaster' ? MEGA_BLAST_AOE : kind === 'stickybomb' ? STICKY_BOMB_AOE : kind === 'blastwall' ? BLAST_WALL_AOE : BLAST_AOE;
+      kind === 'megablaster'
+        ? MEGA_BLAST_AOE
+        : kind === 'stickybomb'
+          ? STICKY_BOMB_AOE
+          : kind === 'blastwall'
+            ? BLAST_WALL_AOE
+            : kind === 'hazardfloor'
+              ? HAZARD_FLOOR_AOE
+              : BLAST_AOE;
     const soft =
       kind === 'megablaster'
         ? MEGA_BLAST_SOFT
         : kind === 'blastwall'
           ? BLAST_WALL_SOFT
-          : BLAST_SOFT;
+          : kind === 'hazardfloor'
+            ? HAZARD_FLOOR_SOFT
+            : BLAST_SOFT;
     const shellDmg =
       kind === 'megablaster'
         ? MEGA_BLAST_SHELL
         : kind === 'blastwall'
           ? BLAST_WALL_SHELL
-          : BLAST_SHELL;
+          : kind === 'hazardfloor'
+            ? HAZARD_FLOOR_SHELL
+            : BLAST_SHELL;
     this.events.push({ type: 'kaboom', row: t.row, col: t.col });
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
@@ -1674,6 +1760,8 @@ export class Game {
   }
 
   private spikeFloorDps(kind: Tower['kind'], e?: Enemy) {
+    if (kind === 'hazardfloor') return HAZARD_FLOOR_DPS;
+    if (kind === 'frozenrazor') return FROZEN_RAZOR_DPS;
     if (kind === 'megaspikes') return MEGA_SPIKES_DPS;
     if (kind === 'razorgoo') return RAZOR_GOO_DPS;
     if (kind === 'spikebrick' || kind === 'spikemint') return SPIKE_BRICK_DPS;
@@ -1805,12 +1893,20 @@ export class Game {
         if (floor && isMineKind(floor.kind)) {
           floor.mineT += dt;
           const arm =
-            floor.kind === 'shrapnelmine' ? SHRAPNEL_POKE_DUR : floor.kind === 'stickybomb' ? STICKY_BOMB_ARM : 0;
+            floor.kind === 'shrapnelmine' || floor.kind === 'hazardfloor'
+              ? SHRAPNEL_POKE_DUR
+              : floor.kind === 'stickybomb'
+                ? STICKY_BOMB_ARM
+                : 0;
           if (floor.mineT >= arm) this.explodeMine(floor);
         }
         if (trap?.kind === 'permafrost') {
           if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
           this.withMul(trap.kind, () => this.frostTick(e, PERMAFROST_DPS, PERMAFROST_LAVA_DPS, dt));
+        } else if (trap?.kind === 'frozenrazor') {
+          if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
+          this.chill(e);
+          this.withMul(trap.kind, () => this.frostTick(e, FROZEN_RAZOR_DPS * 0.35, FROZEN_RAZOR_LAVA_DPS, dt));
         } else if (trap?.kind === 'staticglue') {
           if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
           this.withMul(trap.kind, () => this.zapTick(e, STATIC_GLUE_DPS, STATIC_GLUE_WATER_DPS, dt));
@@ -1861,8 +1957,8 @@ export class Game {
                 if (stolen > 0) this.events.push({ type: 'yoink', row: e.row, x: e.x, amount: stolen });
               }
             }
-            if (blocker.kind === 'spike' || blocker.kind === 'thornfort' || blocker.kind === 'spikespring' || blocker.kind === 'bouncerfort') {
-              e.hp -= (blocker.kind === 'thornfort' || blocker.kind === 'spikespring' || blocker.kind === 'bouncerfort' ? THORN_FORT_DPS : SPIKE_DPS) * this.dmgMul(blocker.kind) * dt;
+            if (blocker.kind === 'spike' || blocker.kind === 'thornfort' || blocker.kind === 'spikespring' || blocker.kind === 'bouncerfort' || blocker.kind === 'megafortress') {
+              e.hp -= (blocker.kind === 'megafortress' ? MEGA_FORTRESS_DPS : blocker.kind === 'thornfort' || blocker.kind === 'spikespring' || blocker.kind === 'bouncerfort' ? THORN_FORT_DPS : SPIKE_DPS) * this.dmgMul(blocker.kind) * dt;
               e.hitT = Math.max(e.hitT, 0.1);
               if (this.barbed) e.slowT = Math.max(e.slowT, BARBED_SLOW_DUR);
               if (!e.poked) {

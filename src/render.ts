@@ -9,11 +9,12 @@ import {
   TOWERS,
   isFloorKind,
   isSpringKind,
+  isTripleKind,
   mergeInto,
   nextLevelId,
   toolsOnPage,
+  type AnyMergeKind,
   type EnemyKind,
-  type MergeKind,
   type Theme,
   type TowerKind,
 } from './config';
@@ -37,6 +38,7 @@ import {
   ALMANAC_BUGS,
   ALMANAC_LEGOS,
   ALMANAC_MERGES,
+  ALMANAC_TRIPLES,
   almanacLayout,
   bugBlurb,
   bugLabel,
@@ -48,6 +50,8 @@ import {
   legoRole,
   mergeBlurb,
   mergeRole,
+  tripleBlurb,
+  tripleRole,
   pageCount,
   pageSize,
   speedFeel,
@@ -127,7 +131,7 @@ const LAWN_B = '#87c65a';
 const DARK_PILL = '#3a3835';
 const GREEN_BTN = '#86d06b';
 
-const MERGE_TINT: Record<MergeKind, string> = {
+const MERGE_TINT: Record<AnyMergeKind, string> = {
   bastion: 'rgba(248,213,90,0.95)',
   missiler: 'rgba(244,160,90,0.95)',
   sticky: 'rgba(248,213,90,0.95)',
@@ -205,6 +209,18 @@ const MERGE_TINT: Record<MergeKind, string> = {
   acidzapper: 'rgba(90,160,240,0.95)',
   voltcannon: 'rgba(248,213,90,0.95)',
   acidblaster: 'rgba(125,190,74,0.95)',
+  missilefort: 'rgba(244,160,90,0.95)',
+  tripleshot: 'rgba(163,194,245,0.95)',
+  megafortress: 'rgba(244,161,154,0.95)',
+  elementcannon: 'rgba(90,160,240,0.95)',
+  frostmortar: 'rgba(126,212,240,0.95)',
+  spikedbruiser: 'rgba(196,69,60,0.95)',
+  coinbastion: 'rgba(232,180,35,0.95)',
+  hazardfloor: 'rgba(248,213,90,0.95)',
+  stormsky: 'rgba(90,160,240,0.95)',
+  meltcrusher: 'rgba(125,190,74,0.95)',
+  megagatherer: 'rgba(232,180,35,0.95)',
+  frozenrazor: 'rgba(126,212,240,0.95)',
 };
 
 const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0'];
@@ -808,6 +824,25 @@ export class Renderer {
     else this.drawSprite(name, cx, bottom, size, frame, o);
   }
 
+  private drawTripleBadge(x: number, y: number) {
+    const w = 22;
+    const h = 16;
+    shape(this.ctx, rectPts(x, y, w, h, 6), mulberry32(1818), { fill: PAL.gold, lw: 2.1 });
+    inkText(this.ctx, '3', x + w / 2, y + h / 2, {
+      size: 12,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+    });
+  }
+
+  /** Keep the gold 3 and upgrade badges on the stacked tower art. */
+  private tripleBadgeY(bottom: number, size: number, floor: boolean, cellTop?: number) {
+    const y = bottom - size * (floor ? 0.38 : 0.52);
+    if (cellTop === undefined) return y;
+    return Math.max(cellTop + 4, Math.min(y, bottom - 18));
+  }
+
   private drawTower(tw: Tower, size: number, frame: number) {
     const L = this.L;
     let cx = L.lawn.x + (tw.col + 0.5) * L.cellW;
@@ -827,7 +862,9 @@ export class Renderer {
       tw.kind === 'mortarlobber' ||
       tw.kind === 'springlobber' ||
       tw.kind === 'stormlobber' ||
-      tw.kind === 'acidmortar';
+      tw.kind === 'acidmortar' ||
+      tw.kind === 'frostmortar' ||
+      tw.kind === 'stormsky';
     const gun =
       tw.kind === 'shooter' ||
       tw.kind === 'bastion' ||
@@ -857,6 +894,10 @@ export class Renderer {
       tw.kind === 'acidzapper' ||
       tw.kind === 'voltcannon' ||
       tw.kind === 'acidblaster' ||
+      tw.kind === 'missilefort' ||
+      tw.kind === 'tripleshot' ||
+      tw.kind === 'elementcannon' ||
+      tw.kind === 'coinbastion' ||
       lobGun;
     const punch =
       tw.kind === 'smacker' ||
@@ -871,6 +912,8 @@ export class Renderer {
       tw.kind === 'doublepuncher' ||
       tw.kind === 'thunderfist' ||
       tw.kind === 'meltknuckle' ||
+      tw.kind === 'spikedbruiser' ||
+      tw.kind === 'meltcrusher' ||
       isSpringKind(tw.kind);
     if (gun) cx -= tw.recoil * (lobGun ? 7 : 4);
     if (punch) cx += tw.recoil * 3;
@@ -927,11 +970,12 @@ export class Renderer {
                                         ? 'springPunch'
                                         : null
         : null;
+    const drawSize = isTripleKind(tw.kind) ? Math.min(size * 1.02, L.cellW * 0.94, L.cellH * 0.98) : size;
     if (punchName) this.drawSprite(punchName, 0, 0, size, frame);
-    else this.drawTowerSprite(tw.kind, 0, 0, size, frame, ratio);
+    else this.drawTowerSprite(tw.kind, 0, 0, drawSize, frame, ratio);
     this.ctx.restore();
     if (gun && tw.recoil > 0.6) {
-      const mx = cx + size * (tw.kind === 'twin' || tw.kind === 'blizzard' || tw.kind === 'twinlobber' ? 0.28 : lobGun ? 0.22 : 0.44);
+      const mx = cx + size * (tw.kind === 'twin' || tw.kind === 'tripleshot' || tw.kind === 'blizzard' || tw.kind === 'twinlobber' ? 0.28 : lobGun ? 0.22 : 0.44);
       const my = bottom - size * (tw.kind === 'missiler' ? 0.62 : lobGun ? 0.7 : 0.46);
       const flash =
         tw.kind === 'missiler'
@@ -946,7 +990,7 @@ export class Renderer {
         lw: 2,
         sketch: false,
       });
-      if (tw.kind === 'twin' || tw.kind === 'blizzard' || tw.kind === 'twinlobber') {
+      if (tw.kind === 'twin' || tw.kind === 'tripleshot' || tw.kind === 'blizzard' || tw.kind === 'twinlobber') {
         shape(this.ctx, starburstPts(cx + size * 0.52, my, size * 0.1, size * 0.04, 6, mulberry32(tw.id + frame + 2)), mulberry32(4), {
           fill: flash,
           lw: 2,
@@ -957,7 +1001,15 @@ export class Renderer {
     if (tw.kind !== 'trap' && tw.kind !== 'permafrost' && ratio < 1) this.hpBar(cx, bottom - size * 0.9, size * 0.6, ratio);
     if (tw.zapT > 0 && !isFloorKind(tw.kind)) this.drawZap(tw, size);
     const shown = displayLevel(tw.kind, this.boardLevels);
-    if (shown > 1) this.drawLevelBadge(cx + size * 0.38, bottom - size * 0.92, shown);
+    if (isTripleKind(tw.kind)) {
+      const cellTop = L.lawn.y + tw.row * L.cellH;
+      const drawSize = Math.min(size * 1.02, L.cellW * 0.94, L.cellH * 0.98);
+      const badgeY = this.tripleBadgeY(bottom, drawSize, isFloorKind(tw.kind), cellTop);
+      this.drawTripleBadge(cx - drawSize * 0.4, badgeY);
+      if (shown > 1) this.drawLevelBadge(cx + drawSize * 0.38, badgeY, shown);
+    } else if (shown > 1) {
+      this.drawLevelBadge(cx + size * 0.38, bottom - size * 0.92, shown);
+    }
   }
 
   private drawZap(tw: Tower, size: number) {
@@ -1662,6 +1714,18 @@ export class Renderer {
       acidzapper: PAL.acid,
       voltcannon: PAL.zap,
       acidblaster: PAL.acidDeep,
+      missilefort: PAL.orange,
+      tripleshot: PAL.blue,
+      megafortress: PAL.red,
+      elementcannon: PAL.zapBlue,
+      frostmortar: PAL.ice,
+      spikedbruiser: PAL.red,
+      coinbastion: PAL.gold,
+      hazardfloor: PAL.yellow,
+      stormsky: PAL.zapBlue,
+      meltcrusher: PAL.acid,
+      megagatherer: PAL.gold,
+      frozenrazor: PAL.ice,
     };
     toolsOnPage(v.toolPage).forEach((kind, i) => {
       const r = toolRect(L, kind, v.toolPage) ?? L.tools[kind];
@@ -2400,6 +2464,7 @@ export class Renderer {
     const tabMeta: { id: AlmanacTab; label: string }[] = [
       { id: 'legos', label: 'LEGOS (12)' },
       { id: 'merges', label: 'MERGES (77)' },
+      { id: 'triples', label: 'TRIPLES (12)' },
       { id: 'bugs', label: 'BUGS (24)' },
     ];
     for (const t of tabMeta) {
@@ -2417,7 +2482,7 @@ export class Renderer {
         ctx.restore();
       }
       inkText(ctx, t.label, rect.x + rect.w / 2, rect.y + rect.h / 2, {
-        size: L.portrait ? 16 : 18,
+        size: L.portrait ? 13 : 15,
         fill: INK,
         outline: 'none',
         shadow: false,
@@ -2468,10 +2533,16 @@ export class Renderer {
           fill: undefined,
         });
       }
-      const icon = Math.min(tile.w * 0.62, tile.h * 0.58, L.portrait ? 52 : 64);
+      const icon = tab === 'triples'
+        ? Math.min(tile.w * 0.78, tile.h * 0.72, L.portrait ? 64 : 82)
+        : Math.min(tile.w * 0.62, tile.h * 0.58, L.portrait ? 52 : 64);
       const cx = tile.x + tile.w / 2;
       const bottom = tile.y + tile.h - (L.portrait ? 22 : 24);
       this.drawAlmanacIcon(tab, index, cx, bottom, icon, frame, v.time);
+      if (tab === 'triples') {
+        const kind = ALMANAC_TRIPLES[index]?.into;
+        if (kind) this.drawTripleBadge(cx - icon * 0.42, this.tripleBadgeY(bottom, icon, isFloorKind(kind), tile.y + 4));
+      }
       inkText(ctx, this.almanacShortName(tab, index), cx, tile.y + tile.h - 12, {
         size: L.portrait ? 12 : 13,
         fill: INK,
@@ -2517,6 +2588,7 @@ export class Renderer {
   private almanacShortName(tab: AlmanacTab, index: number): string {
     if (tab === 'legos') return towerLabel(ALMANAC_LEGOS[index] ?? 'wall');
     if (tab === 'merges') return towerLabel(ALMANAC_MERGES[index]?.into ?? 'bastion');
+    if (tab === 'triples') return towerLabel(ALMANAC_TRIPLES[index]?.into ?? 'missilefort');
     return bugLabel(ALMANAC_BUGS[index] ?? 'blob');
   }
 
@@ -2539,6 +2611,11 @@ export class Renderer {
       if (kind) this.drawTowerSprite(kind, cx, bottom, size, frame, 1);
       return;
     }
+    if (tab === 'triples') {
+      const kind = ALMANAC_TRIPLES[index]?.into;
+      if (kind) this.drawTowerSprite(kind, cx, bottom, size, frame, 1);
+      return;
+    }
     const kind = ALMANAC_BUGS[index];
     if (!kind) return;
     if (kind === 'roller') this.drawRoller(cx, bottom, size * 0.9, frame, -time * 5);
@@ -2551,12 +2628,24 @@ export class Renderer {
     const tab = v.almanacTab;
     const index = v.almanacIndex;
     const pad = 16;
-    const previewH = tab === 'legos' ? (L.portrait ? 112 : 132) : L.portrait ? 150 : 188;
+    const previewH = tab === 'triples' ? (L.portrait ? 128 : 156) : tab === 'legos' ? (L.portrait ? 112 : 132) : L.portrait ? 150 : 188;
     const window: Rect = { x: box.x + pad, y: box.y + pad, w: box.w - pad * 2, h: previewH };
     shape(ctx, rectPts(window.x, window.y, window.w, window.h, 12), mulberry32(1700), { fill: '#f4efe3', lw: 3.2 });
 
-    const icon = Math.min(window.w * 0.55, window.h * 0.78, 150);
-    this.drawAlmanacIcon(tab, index, window.x + window.w / 2, window.y + window.h - 12, icon, frame, v.time);
+    const icon = tab === 'triples'
+      ? Math.min(window.w * 0.72, window.h * 0.86, 168)
+      : Math.min(window.w * 0.55, window.h * 0.78, 150);
+    const iconBottom = window.y + window.h - 12;
+    this.drawAlmanacIcon(tab, index, window.x + window.w / 2, iconBottom, icon, frame, v.time);
+    if (tab === 'triples') {
+      const kind = ALMANAC_TRIPLES[index]?.into;
+      if (kind) {
+        this.drawTripleBadge(
+          window.x + window.w / 2 - icon * 0.42,
+          this.tripleBadgeY(iconBottom, icon, isFloorKind(kind), window.y + 8),
+        );
+      }
+    }
 
     let name = '';
     let blurb = '';
@@ -2574,6 +2663,12 @@ export class Renderer {
       name = stats.label;
       blurb = mergeBlurb(recipe.into);
       badges.push(hpBadge(stats.hp), mergeRole(recipe.into));
+    } else if (tab === 'triples') {
+      const recipe = ALMANAC_TRIPLES[index] ?? ALMANAC_TRIPLES[0];
+      const stats = TOWERS[recipe.into];
+      name = stats.label;
+      blurb = tripleBlurb(recipe.into);
+      badges.push(`${stats.cost} BRICKS`, hpBadge(stats.hp), tripleRole(recipe.into));
     } else {
       const kind = ALMANAC_BUGS[index] ?? 'blob';
       const stats = ENEMIES[kind];
@@ -2667,6 +2762,51 @@ export class Renderer {
       });
       textY = rowY + mini + 36;
     }
+    if (tab === 'triples') {
+      const recipe = ALMANAC_TRIPLES[index] ?? ALMANAC_TRIPLES[0];
+      const rowY = textY + 4;
+      const mini = L.portrait ? 40 : 48;
+      const leftX = box.x + box.w * 0.22;
+      const midX = box.x + box.w * 0.5;
+      const rightX = box.x + box.w * 0.78;
+      this.drawTowerSprite(recipe.a, leftX, rowY + mini, mini, frame, 1);
+      this.drawTowerSprite(recipe.b, midX, rowY + mini, mini, frame, 1);
+      this.drawTowerSprite(recipe.c, rightX, rowY + mini, mini, frame, 1);
+      inkText(ctx, '+', box.x + box.w * 0.35, rowY + mini * 0.45, {
+        size: 22,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      inkText(ctx, '+', box.x + box.w * 0.65, rowY + mini * 0.45, {
+        size: 22,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      inkText(ctx, towerLabel(recipe.a), leftX, rowY + mini + 14, {
+        size: 12,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: box.w * 0.28,
+      });
+      inkText(ctx, towerLabel(recipe.b), midX, rowY + mini + 14, {
+        size: 12,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: box.w * 0.28,
+      });
+      inkText(ctx, towerLabel(recipe.c), rightX, rowY + mini + 14, {
+        size: 12,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: box.w * 0.28,
+      });
+      textY = rowY + mini + 32;
+    }
 
     const words = blurb.split(' ');
     const lines: string[] = [];
@@ -2680,7 +2820,7 @@ export class Renderer {
       } else cur = next;
     }
     if (cur) lines.push(cur);
-    const maxLines = tab === 'legos' ? 3 : 4;
+    const maxLines = tab === 'legos' || tab === 'triples' ? 3 : 4;
     lines.slice(0, maxLines).forEach((lineText, i) => {
       inkText(ctx, lineText, box.x + box.w / 2, textY + i * 22, {
         size: L.portrait ? 16 : 18,
