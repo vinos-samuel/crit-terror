@@ -2,7 +2,7 @@ import '@fontsource/luckiest-guy/400.css';
 import '@fontsource/patrick-hand/400.css';
 import './style.css';
 import { almanacLayout, legoButtonRect, pageCount, pageSize, tabCount, type AlmanacTab } from './almanac';
-import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, toolsOnPage, type LevelId, type TowerKind } from './config';
+import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, toolsOnPage, type AnyMergeKind, type LevelId, type TowerKind } from './config';
 import { mulberry32 } from './ink';
 import { cellAt, hit, toolRect } from './layout';
 import { overlayExtra, overlayLayout, perkCardLayout, Renderer, titleLayout, type Effect, type ViewState } from './render';
@@ -356,7 +356,7 @@ function handleEvents(events: GameEvent[]) {
         const my = L.lawn.y + (e.row + 0.38) * L.cellH;
         const gap = Math.max(124, size * 1.5);
         const [top, bottom] = MERGE_CUE[e.into];
-        const colors: Record<typeof e.into, [string, string]> = {
+        const colors: Record<AnyMergeKind, [string, string]> = {
           bastion: ['#fff3a6', '#ffd7a8'],
           missiler: ['#ffb15a', '#fff3a6'],
           sticky: ['#f8d55a', '#fff6c2'],
@@ -434,6 +434,18 @@ function handleEvents(events: GameEvent[]) {
           acidzapper: ['#c8f08a', '#fff3a0'],
           voltcannon: ['#fff3a0', '#5aa0f0'],
           acidblaster: ['#c8f08a', '#7dbe4a'],
+          missilefort: ['#ffb15a', '#fff3a6'],
+          tripleshot: ['#a3c2f5', '#fff3a6'],
+          megafortress: ['#f4a19a', '#d5dde6'],
+          elementcannon: ['#c8f2ff', '#fff3a0'],
+          frostmortar: ['#c8f2ff', '#ffb15a'],
+          spikedbruiser: ['#f4a19a', '#d5dde6'],
+          coinbastion: ['#ffe27a', '#a3c2f5'],
+          hazardfloor: ['#f8d55a', '#ffb15a'],
+          stormsky: ['#5aa0f0', '#b6e08a'],
+          meltcrusher: ['#c8f08a', '#ffb15a'],
+          megagatherer: ['#ffe27a', '#fff3a6'],
+          frozenrazor: ['#c8f2ff', '#f8d55a'],
         };
         addEffect({
           kind: 'puff',
@@ -895,6 +907,7 @@ function almanacTargetAt(x: number, y: number): string | null {
   if (hit(A.close, x, y, 6)) return 'almanac-close';
   if (hit(A.tabs.legos, x, y, 4)) return 'almanac-tab-legos';
   if (hit(A.tabs.merges, x, y, 4)) return 'almanac-tab-merges';
+  if (hit(A.tabs.triples, x, y, 4)) return 'almanac-tab-triples';
   if (hit(A.tabs.bugs, x, y, 4)) return 'almanac-tab-bugs';
   if (A.paged && hit(A.prev, x, y, 6)) return 'almanac-prev';
   if (A.paged && hit(A.next, x, y, 6)) return 'almanac-next';
@@ -960,6 +973,9 @@ function onPointerDown(ev: PointerEvent) {
       return;
     case 'almanac-tab-merges':
       setAlmanacTab('merges');
+      return;
+    case 'almanac-tab-triples':
+      setAlmanacTab('triples');
       return;
     case 'almanac-tab-bugs':
       setAlmanacTab('bugs');
@@ -1367,6 +1383,36 @@ async function boot() {
     ]);
     for (const fx of view.effects) fx.t = Math.min(0.22, fx.dur * 0.18);
     view.freezeFx = true;
+  } else if (import.meta.env.DEV && shot === 'triples') {
+    const g = new Game(mulberry32(12), 2);
+    g.bricks = 2000;
+    const plant = (a: TowerKind, b: TowerKind, c: TowerKind, row: number, col: number) => {
+      g.place(a, row, col);
+      g.place(b, row, col);
+      g.place(c, row, col);
+    };
+    plant('wall', 'shooter', 'trap', 0, 1);
+    plant('shooter', 'shooter', 'shooter', 1, 1);
+    plant('wall', 'wall', 'wall', 2, 1);
+    plant('ice', 'tingling', 'corroding', 3, 1);
+    plant('lobber', 'blaster', 'ice', 4, 1);
+    plant('smacker', 'spring', 'spikebrick', 0, 3);
+    plant('wall', 'gatherer', 'shooter', 1, 3);
+    plant('trap', 'spikebrick', 'blaster', 2, 3);
+    plant('lobber', 'spring', 'tingling', 3, 3);
+    plant('smacker', 'corroding', 'blaster', 4, 3);
+    plant('gatherer', 'gatherer', 'gatherer', 2, 5);
+    plant('ice', 'trap', 'spikebrick', 1, 5);
+    g.insertEnemy('blob', 2, 6.4, { age: 1.1 });
+    g.insertEnemy('beetle', 1, 7.1, { age: 0.8 });
+    g.insertEnemy('roller', 3, 5.8, { age: 0.6 });
+    g.startWave();
+    g.drainEvents();
+    view.game = g;
+    view.screen = 'play';
+    view.hold = false;
+    view.paused = false;
+    renderer.setTheme('lawn');
   } else if (import.meta.env.DEV && shot === 'merges') {
     const g = new Game(mulberry32(9), 2);
     g.bricks = 800;

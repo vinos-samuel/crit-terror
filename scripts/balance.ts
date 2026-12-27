@@ -46,10 +46,12 @@ import {
   carryBonus,
   endlessWave,
   mergeInto,
+  tripleParents,
   type LevelId,
   type MergeKind,
   type ToolKind,
   type TowerKind,
+  type TripleKind,
 } from '../src/config';
 import { mulberry32 } from '../src/ink';
 import { bankCarry, campaignScore, endlessScore, loadRecords, recordLevel } from '../src/score';
@@ -71,10 +73,11 @@ import {
   scaledHp,
   statMul,
   tryUpgrade,
+  upgradeBonus,
   upgradeCost,
   WAVE_CASH,
 } from '../src/wallet';
-import { ALMANAC_MERGES } from '../src/almanac';
+import { ALMANAC_MERGES, ALMANAC_TRIPLES } from '../src/almanac';
 
 type Strategy = (g: Game) => void;
 
@@ -327,7 +330,7 @@ function assertRules() {
   if (g.towersBuilt !== 1 || g.bastionsBuilt !== 1) throw new Error('build counters');
   const before = g.bricks;
   if (g.place('bastion', 0, 0) !== 'blocked' || g.bricks !== before) throw new Error('Bastion must not be bought directly');
-  if (g.place('trap', 2, 2) !== 'occupied') throw new Error('trap should not merge onto a Bastion');
+  if (g.place('ice', 2, 2) !== 'occupied') throw new Error('an unmatched piece should not merge onto a Bastion');
 
   const lawnOnly = new Game(() => 0.3, 1);
   lawnOnly.place('trap', 1, 1);
@@ -607,6 +610,7 @@ function assertRules() {
   if (!rec10.records.critters.includes('lakeLice')) throw new Error('Clearing Level 10 should reveal Lake Lice');
 
   assertNewMerges();
+  assertTriples();
   assertLavaAndIce();
   assertSpikeAndBugs();
   assertEndlessOverhaul();
@@ -717,6 +721,7 @@ function assertWallet() {
   if (gatherAmount('vaultwall', mixed) !== GATHER_AMOUNT + 6) throw new Error('Gatherer merges inherit +3 bricks per gatherer level');
 
   if (ALMANAC_MERGES.length !== 77) throw new Error('Almanac must keep all 77 merge recipes');
+  if (ALMANAC_TRIPLES.length !== 12) throw new Error('Almanac must list all 12 triples');
 
   const upgraded = new Game(() => 0.2, 1, false, 0, mixed);
   upgraded.bricks = 400;
@@ -746,16 +751,130 @@ function assertWallet() {
   }
 }
 
+function unmatchedDrop(into: TowerKind): ToolKind {
+  const tools: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding'];
+  const miss = tools.find((kind) => mergeInto(kind, into, true) === null);
+  if (!miss) throw new Error(`${into} accepted every third piece`);
+  return miss;
+}
+
 function mergeOnce(a: ToolKind, b: ToolKind, into: MergeKind) {
   const ab = new Game(() => 0.3, 2);
   ab.bricks = 400;
   if (ab.place(a, 1, 1) !== 'ok' || ab.place(b, 1, 1) !== 'ok') throw new Error(`${a} onto ${b} failed`);
   if (ab.grid[1][1]?.kind !== into) throw new Error(`${a} onto ${b} became ${ab.grid[1][1]?.kind}, want ${into}`);
-  if (ab.place('trap', 1, 1) !== 'occupied') throw new Error(`${into} should not merge again`);
+  const reject = unmatchedDrop(into);
+  if (ab.place(reject, 1, 1) !== 'occupied') throw new Error(`${into} should reject ${reject}`);
   const ba = new Game(() => 0.3, 2);
   ba.bricks = 400;
   if (ba.place(b, 2, 2) !== 'ok' || ba.place(a, 2, 2) !== 'ok') throw new Error(`${b} onto ${a} failed`);
   if (ba.grid[2][2]?.kind !== into) throw new Error(`${b} onto ${a} became ${ba.grid[2][2]?.kind}, want ${into}`);
+}
+
+function permutations3(a: ToolKind, b: ToolKind, c: ToolKind): Array<readonly [ToolKind, ToolKind, ToolKind]> {
+  const items: ToolKind[] = [a, b, c];
+  const out: Array<readonly [ToolKind, ToolKind, ToolKind]> = [];
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      for (let k = 0; k < 3; k++) {
+        if (i === j || i === k || j === k) continue;
+        out.push([items[i], items[j], items[k]]);
+      }
+    }
+  }
+  return out;
+}
+
+function assertTriples() {
+  const recipes: ReadonlyArray<readonly [ToolKind, ToolKind, ToolKind, TripleKind]> = [
+    ['wall', 'shooter', 'trap', 'missilefort'],
+    ['shooter', 'shooter', 'shooter', 'tripleshot'],
+    ['wall', 'wall', 'wall', 'megafortress'],
+    ['ice', 'tingling', 'corroding', 'elementcannon'],
+    ['lobber', 'blaster', 'ice', 'frostmortar'],
+    ['smacker', 'spring', 'spikebrick', 'spikedbruiser'],
+    ['wall', 'gatherer', 'shooter', 'coinbastion'],
+    ['trap', 'spikebrick', 'blaster', 'hazardfloor'],
+    ['lobber', 'spring', 'tingling', 'stormsky'],
+    ['smacker', 'corroding', 'blaster', 'meltcrusher'],
+    ['gatherer', 'gatherer', 'gatherer', 'megagatherer'],
+    ['ice', 'trap', 'spikebrick', 'frozenrazor'],
+  ];
+  if (recipes.length !== 12) throw new Error(`expected 12 triple recipes, got ${recipes.length}`);
+  for (const [a, b, c, into] of recipes) {
+    const parents = tripleParents(into);
+    if (!parents) throw new Error(`${into} missing parents`);
+    const cost = TOWERS[a].cost + TOWERS[b].cost + TOWERS[c].cost;
+    if (TOWERS[into].cost !== cost) throw new Error(`${into} cost ${TOWERS[into].cost}, want ${cost}`);
+    for (const [first, second, third] of permutations3(a, b, c)) {
+      const g = new Game(() => 0.3, 2);
+      g.bricks = 500;
+      const before = g.bricks;
+      if (g.place(first, 1, 1) !== 'ok' || g.place(second, 1, 1) !== 'ok') {
+        throw new Error(`${first}+${second} failed before ${into}`);
+      }
+      const mid = g.grid[1][1]?.kind;
+      if (!mid || mid === first) throw new Error(`${first}+${second} did not merge`);
+      const paid = g.bricks;
+      if (g.place(third, 1, 1) !== 'ok') throw new Error(`${third} onto ${mid} should make ${into}`);
+      if (g.grid[1][1]?.kind !== into) throw new Error(`${first},${second},${third} became ${g.grid[1][1]?.kind}, want ${into}`);
+      if (paid - g.bricks !== TOWERS[third].cost) {
+        throw new Error(`${into} charged ${paid - g.bricks}, want third piece ${TOWERS[third].cost}`);
+      }
+      if (before - g.bricks !== TOWERS[first].cost + TOWERS[second].cost + TOWERS[third].cost) {
+        throw new Error(`${into} total spend drifted`);
+      }
+      g.bricks = 500;
+      for (const extra of ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding'] as ToolKind[]) {
+        if (g.place(extra, 1, 1) !== 'occupied') throw new Error(`${into} accepted a fourth piece (${extra})`);
+      }
+    }
+  }
+
+  const lawn = new Game(() => 0.3, 1);
+  lawn.bricks = 400;
+  lawn.place('wall', 0, 0);
+  lawn.place('shooter', 0, 0);
+  if (lawn.grid[0][0]?.kind !== 'bastion') throw new Error('Level 1 still makes Bastion');
+  if (lawn.place('trap', 0, 0) !== 'occupied') throw new Error('Level 1 should reject Missile Fort');
+  lawn.place('shooter', 1, 1);
+  lawn.place('shooter', 1, 1);
+  if (lawn.place('shooter', 1, 1) !== 'occupied') throw new Error('Level 1 should reject Triple Shot');
+
+  const endless = new Game(() => 0.3, 3, true);
+  endless.bricks = 500;
+  endless.place('wall', 2, 2);
+  endless.place('shooter', 2, 2);
+  if (endless.place('trap', 2, 2) !== 'ok' || endless.grid[2][2]?.kind !== 'missilefort') {
+    throw new Error('Endless should allow Missile Fort');
+  }
+
+  const mixed = defaultLevels();
+  mixed.wall = 5;
+  mixed.shooter = 3;
+  mixed.trap = 1;
+  const want = 1 + 0.2 * ((4 + 2 + 0) / 3);
+  if (Math.abs(statMul('missilefort', mixed) - want) > 1e-9) {
+    throw new Error(`Missile Fort should inherit the average of wall/shooter/trap, got ${statMul('missilefort', mixed)}`);
+  }
+  if (Math.abs(upgradeBonus('missilefort', mixed) - (4 + 2 + 0) / 3) > 1e-9) {
+    throw new Error('triple upgrade bonus should average all three parents');
+  }
+  if (gatherAmount('megagatherer', defaultLevels()) <= gatherAmount('turbogatherer', defaultLevels())) {
+    throw new Error('Mega Gatherer should gather more than Turbo Gatherer');
+  }
+
+  const sold = new Game(() => 0.3, 3, true);
+  sold.bricks = 500;
+  sold.place('wall', 2, 2);
+  sold.place('shooter', 2, 2);
+  sold.place('trap', 2, 2);
+  sold.toggleSell();
+  const beforeSell = sold.bricks;
+  if (!sold.sell(2, 2)) throw new Error('Endless should sell a triple');
+  if (sold.bricks !== beforeSell + sellRefund(TOWERS.missilefort.cost, sold.sellRate)) {
+    throw new Error('selling a triple should refund from its three-piece cost');
+  }
 }
 
 function assertNewMerges() {

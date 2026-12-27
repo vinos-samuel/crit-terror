@@ -10,15 +10,15 @@ An eleven-level tower-defense game for Savyr. Snap brick towers onto the grid, m
 
 1. On the title screen, pick a level or **Endless**. Level 1 is open immediately. Clearing a level unlocks the next one. Endless is always available. Keys `1`–`9` pick a level, `0` starts Endless.
 2. Pick a tower from the toolbar, then tap or click an empty square to place it. The tower stays selected so you can place several in a row. Tap the button again to deselect it.
-3. Drop one base piece on another to **merge**. You pay only for the piece you just placed. A comic burst names the result.
+3. Drop one base piece on another to **merge**. You pay only for the piece you just placed. A comic burst names the result. From Level 2, drop a third matching piece onto that merge to make a **triple**.
 4. Press **Start Wave**. After each wave you get a short build break (tap the button to skip it).
 5. Survive every wave to win. If **3 critters** reach the fortress, you lose. After a win, **Next Level** opens the following level and the title gallery reveals one new critter. After Level 11, **Endless** keeps going.
 
 Keyboard shortcuts: `1` `2` `3` `4` `5` `6` pick a tower on the current toolbar page. `Tab` or `Q` flips the toolbar page. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 11).
 
-The **LEGO** button opens the Almanac: every Lego, merge recipe, and bug, unlocked from the start. It pauses a live wave. **CLOSE**, `Esc`, or a tap outside the book puts you back.
+The **LEGO** button opens the Almanac: every Lego, merge recipe, triple, and bug, unlocked from the start. It pauses a live wave. **CLOSE**, `Esc`, or a tap outside the book puts you back.
 
-Clearing any wave, including the last wave of a level, awards **+$50**. Cash and Lego upgrade levels stay on this device. In the Almanac **LEGOS (12)** tab you can spend cash to raise a base Lego from LVL 1 to LVL 5. The first upgrade costs **$100**, then **$150**, **$200**, and **$250**. LVL 1 stats match the original lawn. Each level above that adds **+20%** damage and HP. Gatherer drops **+3** extra bricks per level. Glue Trap slows harder and chips a little. Merged Legos inherit the average upgrade of their two base pieces.
+Clearing any wave, including the last wave of a level, awards **+$50**. Cash and Lego upgrade levels stay on this device. In the Almanac **LEGOS (12)** tab you can spend cash to raise a base Lego from LVL 1 to LVL 5. The first upgrade costs **$100**, then **$150**, **$200**, and **$250**. LVL 1 stats match the original lawn. Each level above that adds **+20%** damage and HP. Gatherer drops **+3** extra bricks per level. Glue Trap slows harder and chips a little. Merged Legos inherit the average upgrade of their two base pieces. Triples inherit the average upgrade of their three base pieces.
 
 ### Merges
 
@@ -104,7 +104,28 @@ The toolbar shows **6 towers at a time**. Page 1 is **Wall, Shooter, Lobber, Sma
 | Tingling | Tingling | **Volt Cannon** | the second Tingling (50) | Level 2+ |
 | Corroding | Corroding | **Acid Blaster** | the second Corroding (50) | Level 2+ |
 
-A merged square cannot be merged again. Level 1 can still make a Bastion. Every other merge waits until Level 2.
+A two-Lego merge can take one matching third piece and become a triple. A triple cannot be merged again. Level 1 can still make a Bastion. Every other merge, including every triple, waits until Level 2.
+
+### Triple merges
+
+Available from Level 2 and in Endless. Order does not matter. You pay only the brick cost of the third piece. The triple's total cost is the sum of its three pieces.
+
+| Pieces | Result | Total cost |
+| --- | --- | --- |
+| Wall + Shooter + Trap | **Missile Fort** | 120 |
+| Shooter + Shooter + Shooter | **Triple Shot** | 150 |
+| Wall + Wall + Wall | **Mega Fortress** | 120 |
+| Ice Shock + Tingling + Corroding | **Element Cannon** | 150 |
+| Lobber + Blaster + Ice Shock | **Frost Mortar** | 140 |
+| Smacker + Spring + Spike Brick | **Spiked Bruiser** | 140 |
+| Wall + Gatherer + Shooter | **Coin Bastion** | 120 |
+| Trap + Spike Brick + Blaster | **Hazard Floor** | 110 |
+| Lobber + Spring + Tingling | **Storm Sky** | 150 |
+| Smacker + Corroding + Blaster | **Melt Crusher** | 140 |
+| Gatherer + Gatherer + Gatherer | **Mega Gatherer** | 90 |
+| Ice Shock + Trap + Spike Brick | **Frozen Razor** | 120 |
+
+The Almanac **TRIPLES (12)** tab lists each recipe, cost, HP, and job.
 
 - **Bastion** — blocks and fires studs. Comic cue: **MERGE! / BASTION!**
 - **Missiler** — fires missiles. Shells (Armored Beetle, Chomp Crab, Shell Moth) take a big **CRACK!** Soft critters still get hit, with a smaller puff. Comic cue: **MISSILE! / LOCK ON!** Level 6's open hint teaches it, because that is when shells are the whole wave.

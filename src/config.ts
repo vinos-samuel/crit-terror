@@ -89,7 +89,19 @@ export type TowerKind =
   | 'acidspring'
   | 'acidzapper'
   | 'voltcannon'
-  | 'acidblaster';
+  | 'acidblaster'
+  | 'missilefort'
+  | 'tripleshot'
+  | 'megafortress'
+  | 'elementcannon'
+  | 'frostmortar'
+  | 'spikedbruiser'
+  | 'coinbastion'
+  | 'hazardfloor'
+  | 'stormsky'
+  | 'meltcrusher'
+  | 'megagatherer'
+  | 'frozenrazor';
 /** Toolbar pieces. Merges are never buttons. */
 export type ToolKind =
   | 'wall'
@@ -182,6 +194,20 @@ export type MergeKind =
   | 'acidzapper'
   | 'voltcannon'
   | 'acidblaster';
+export type TripleKind =
+  | 'missilefort'
+  | 'tripleshot'
+  | 'megafortress'
+  | 'elementcannon'
+  | 'frostmortar'
+  | 'spikedbruiser'
+  | 'coinbastion'
+  | 'hazardfloor'
+  | 'stormsky'
+  | 'meltcrusher'
+  | 'megagatherer'
+  | 'frozenrazor';
+export type AnyMergeKind = MergeKind | TripleKind;
 export type EnemyKind =
   | 'blob'
   | 'beetle'
@@ -307,6 +333,29 @@ export const GATHER_AMOUNT = 10;
 export const GATHER_EVERY = 10;
 export const TURBO_GATHER_AMOUNT = 20;
 export const TURBO_GATHER_EVERY = 8;
+/** Mega Gatherer pulls more than Turbo Gatherer, on a slightly quicker tick. */
+export const MEGA_GATHER_AMOUNT = 30;
+export const MEGA_GATHER_EVERY = 7;
+export const MEGA_FORTRESS_DPS = 8;
+export const TRIPLE_SHOT_COOLDOWN = 0.98;
+export const FROST_MORTAR_SOFT = 34;
+export const FROST_MORTAR_SHELL = 78;
+export const FROST_MORTAR_LAVA = 70;
+export const SPIKED_BRUISER_SOFT = 40;
+export const SPIKED_BRUISER_SHELL = 76;
+export const SPIKED_BRUISER_SPRING_SOFT = 42;
+export const SPIKED_BRUISER_SPRING_SHELL = 84;
+export const MELT_CRUSHER_SOFT = 44;
+export const MELT_CRUSHER_SHELL = 102;
+export const MELT_CRUSHER_METAL = 96;
+export const HAZARD_FLOOR_DPS = 22;
+export const HAZARD_FLOOR_AOE = 1.35;
+export const HAZARD_FLOOR_SOFT = 90;
+export const HAZARD_FLOOR_SHELL = 180;
+export const FROZEN_RAZOR_DPS = 24;
+export const FROZEN_RAZOR_LAVA_DPS = 36;
+export const ELEMENT_CANNON_COOLDOWN = 0.92;
+export const STORM_SKY_COOLDOWN = 1.35;
 /** Brick Blaster floor mine. Soft bugs take BLAST_SOFT; shells take BLAST_SHELL. */
 export const BLAST_AOE = 0.9;
 export const BLAST_SOFT = 70;
@@ -529,6 +578,19 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
   acidzapper: { label: 'Acid Zapper', cost: 100, hp: 150, blurb: 'Dual electric and corrosive studs' },
   voltcannon: { label: 'Volt Cannon', cost: 100, hp: 170, blurb: 'High-voltage rapid lightning. Shreds wet bugs' },
   acidblaster: { label: 'Acid Blaster', cost: 100, hp: 180, blurb: 'Heavy corrosive cannon. Dissolves Metal Ants and shells' },
+  /** Wall + Shooter + Trap. `cost` is 40 + 50 + 30. You pay only the third piece. */
+  missilefort: { label: 'Missile Fort', cost: 120, hp: 400, blurb: 'Blocks and fires shell-cracking missiles' },
+  tripleshot: { label: 'Triple Shot', cost: 150, hp: 210, blurb: 'Fires three studs at once' },
+  megafortress: { label: 'Mega Fortress', cost: 120, hp: 640, blurb: 'Very tough wall. Stops flyers and pokes chewers' },
+  elementcannon: { label: 'Element Cannon', cost: 150, hp: 180, blurb: 'Icy, electric and acid studs' },
+  frostmortar: { label: 'Frost Mortar', cost: 140, hp: 170, blurb: 'Lobs icy explosive shells' },
+  spikedbruiser: { label: 'Spiked Bruiser', cost: 140, hp: 300, blurb: 'Spiky punches on ground and flying bugs' },
+  coinbastion: { label: 'Coin Bastion', cost: 120, hp: 360, blurb: 'Blocks, shoots and gathers bricks' },
+  hazardfloor: { label: 'Hazard Floor', cost: 110, hp: Infinity, blurb: 'Floor that slows and pokes, then explodes' },
+  stormsky: { label: 'Storm Sky', cost: 150, hp: 180, blurb: 'Electric lobs and spring punches on flyers' },
+  meltcrusher: { label: 'Melt Crusher', cost: 140, hp: 300, blurb: 'Corrosive explosive punch' },
+  megagatherer: { label: 'Mega Gatherer', cost: 90, hp: 120, blurb: 'Gathers more bricks than Turbo Gatherer' },
+  frozenrazor: { label: 'Frozen Razor', cost: 120, hp: Infinity, blurb: 'Icy, sticky spike floor' },
 };
 
 const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
@@ -615,19 +677,55 @@ function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
   return (a === x && b === y) || (a === y && b === x);
 }
 
+const TRIPLE_RECIPES: ReadonlyArray<readonly [ToolKind, ToolKind, ToolKind, TripleKind]> = [
+  ['wall', 'shooter', 'trap', 'missilefort'],
+  ['shooter', 'shooter', 'shooter', 'tripleshot'],
+  ['wall', 'wall', 'wall', 'megafortress'],
+  ['ice', 'tingling', 'corroding', 'elementcannon'],
+  ['lobber', 'blaster', 'ice', 'frostmortar'],
+  ['smacker', 'spring', 'spikebrick', 'spikedbruiser'],
+  ['wall', 'gatherer', 'shooter', 'coinbastion'],
+  ['trap', 'spikebrick', 'blaster', 'hazardfloor'],
+  ['lobber', 'spring', 'tingling', 'stormsky'],
+  ['smacker', 'corroding', 'blaster', 'meltcrusher'],
+  ['gatherer', 'gatherer', 'gatherer', 'megagatherer'],
+  ['ice', 'trap', 'spikebrick', 'frozenrazor'],
+];
+
+export const TRIPLE_ORDER: TripleKind[] = TRIPLE_RECIPES.map((r) => r[3]);
+
+function trioMatch(a: ToolKind, b: ToolKind, c: ToolKind, x: ToolKind, y: ToolKind, z: ToolKind) {
+  const got = [a, b, c].sort().join();
+  const want = [x, y, z].sort().join();
+  return got === want;
+}
+
+function tripleFromPieces(a: ToolKind, b: ToolKind, c: ToolKind): TripleKind | null {
+  for (const [x, y, z, into] of TRIPLE_RECIPES) {
+    if (trioMatch(a, b, c, x, y, z)) return into;
+  }
+  return null;
+}
+
 /**
  * Dropping `placed` onto `existing`.
  * Bastion works on every level. Every other merge needs `extraMerges` (Level 2+).
- * Already-merged squares never merge again.
+ * A two-Lego merge can take one matching third piece. A triple cannot merge again.
  */
-export function mergeInto(placed: TowerKind, existing: TowerKind, extraMerges: boolean): MergeKind | null {
+export function mergeInto(placed: TowerKind, existing: TowerKind, extraMerges: boolean): AnyMergeKind | null {
   if (pairMatch(placed, existing, 'shooter', 'wall')) return 'bastion';
   if (!extraMerges) return null;
-  for (const [a, b, into] of MERGE_PAIRS) {
-    if (into === 'bastion') continue;
-    if (pairMatch(placed, existing, a, b)) return into;
+  if (isToolKind(placed) && isToolKind(existing)) {
+    for (const [a, b, into] of MERGE_PAIRS) {
+      if (into === 'bastion') continue;
+      if (pairMatch(placed, existing, a, b)) return into;
+    }
+    return null;
   }
-  return null;
+  if (!isToolKind(placed)) return null;
+  const parents = mergeParents(existing);
+  if (!parents) return null;
+  return tripleFromPieces(parents[0], parents[1], placed);
 }
 
 /** True when dropping `placed` onto `existing` should become a Bastion. */
@@ -635,7 +733,7 @@ export function isBastionMerge(placed: TowerKind, existing: TowerKind): boolean 
   return mergeInto(placed, existing, false) === 'bastion';
 }
 
-/** The two base Legos that make a merged tower. Null for a toolbar piece. */
+/** The two base Legos that make a merged tower. Null for a toolbar piece or a triple. */
 export function mergeParents(kind: TowerKind): readonly [ToolKind, ToolKind] | null {
   for (const [a, b, into] of MERGE_PAIRS) {
     if (into === kind) return [a, b];
@@ -643,7 +741,23 @@ export function mergeParents(kind: TowerKind): readonly [ToolKind, ToolKind] | n
   return null;
 }
 
-export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
+/** The three base Legos that make a triple. Null otherwise. */
+export function tripleParents(kind: TowerKind): readonly [ToolKind, ToolKind, ToolKind] | null {
+  for (const [a, b, c, into] of TRIPLE_RECIPES) {
+    if (into === kind) return [a, b, c];
+  }
+  return null;
+}
+
+export function isTripleKind(kind: TowerKind): kind is TripleKind {
+  return tripleParents(kind) !== null;
+}
+
+export function isAnyMergeKind(kind: TowerKind): kind is AnyMergeKind {
+  return mergeParents(kind) !== null || isTripleKind(kind);
+}
+
+export const MERGE_CUE: Record<AnyMergeKind, readonly [string, string]> = {
   bastion: ['MERGE!', 'BASTION!'],
   missiler: ['MISSILE!', 'LOCK ON!'],
   sticky: ['STICKY!', 'SPLAT!'],
@@ -721,6 +835,18 @@ export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
   acidzapper: ['ACID!', 'ZAP!'],
   voltcannon: ['VOLT!', 'CANNON!'],
   acidblaster: ['ACID!', 'BLAST!'],
+  missilefort: ['TRIPLE!', 'MISSILE FORT!'],
+  tripleshot: ['TRIPLE!', 'SHOT!'],
+  megafortress: ['TRIPLE!', 'FORTRESS!'],
+  elementcannon: ['TRIPLE!', 'ELEMENTS!'],
+  frostmortar: ['TRIPLE!', 'MORTAR!'],
+  spikedbruiser: ['TRIPLE!', 'BRUISER!'],
+  coinbastion: ['TRIPLE!', 'BASTION!'],
+  hazardfloor: ['TRIPLE!', 'HAZARD!'],
+  stormsky: ['TRIPLE!', 'STORM!'],
+  meltcrusher: ['TRIPLE!', 'CRUSH!'],
+  megagatherer: ['TRIPLE!', 'GATHER!'],
+  frozenrazor: ['TRIPLE!', 'RAZOR!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
@@ -744,7 +870,9 @@ export function isTrapKind(kind: TowerKind): boolean {
     kind === 'stickymint' ||
     kind === 'stickybomb' ||
     kind === 'staticglue' ||
-    kind === 'acidpuddle'
+    kind === 'acidpuddle' ||
+    kind === 'hazardfloor' ||
+    kind === 'frozenrazor'
   );
 }
 
@@ -757,7 +885,8 @@ export function isMineKind(kind: TowerKind): boolean {
     kind === 'stickybomb' ||
     kind === 'megablaster' ||
     kind === 'empmine' ||
-    kind === 'meltbomb'
+    kind === 'meltbomb' ||
+    kind === 'hazardfloor'
   );
 }
 
@@ -776,7 +905,7 @@ export function isFloorKind(kind: TowerKind): boolean {
 
 /** Tall spike walls that snag flyers. */
 export function isFlyerSnag(kind: TowerKind): boolean {
-  return kind === 'spike' || kind === 'thornfort' || kind === 'bouncerfort';
+  return kind === 'spike' || kind === 'thornfort' || kind === 'bouncerfort' || kind === 'megafortress';
 }
 
 export function isSpikeFloor(kind: TowerKind): boolean {
@@ -787,7 +916,9 @@ export function isSpikeFloor(kind: TowerKind): boolean {
     kind === 'spikemint' ||
     kind === 'shrapnelmine' ||
     kind === 'voltspikes' ||
-    kind === 'acidspikes'
+    kind === 'acidspikes' ||
+    kind === 'hazardfloor' ||
+    kind === 'frozenrazor'
   );
 }
 
@@ -804,7 +935,9 @@ export function isGatherKind(kind: TowerKind): boolean {
     kind === 'stickymint' ||
     kind === 'skybank' ||
     kind === 'sparkbank' ||
-    kind === 'acidmint'
+    kind === 'acidmint' ||
+    kind === 'coinbastion' ||
+    kind === 'megagatherer'
   );
 }
 
@@ -822,7 +955,9 @@ export function isSpringKind(kind: TowerKind): boolean {
     kind === 'snarespring' ||
     kind === 'superspring' ||
     kind === 'zapspring' ||
-    kind === 'acidspring'
+    kind === 'acidspring' ||
+    kind === 'spikedbruiser' ||
+    kind === 'stormsky'
   );
 }
 
@@ -839,7 +974,10 @@ export function isIceKind(kind: TowerKind): boolean {
     kind === 'frostspring' ||
     kind === 'cryomine' ||
     kind === 'frostvolt' ||
-    kind === 'slushacid'
+    kind === 'slushacid' ||
+    kind === 'elementcannon' ||
+    kind === 'frostmortar' ||
+    kind === 'frozenrazor'
   );
 }
 
@@ -857,7 +995,9 @@ export function isElectricKind(kind: TowerKind): boolean {
     kind === 'empmine' ||
     kind === 'zapspring' ||
     kind === 'acidzapper' ||
-    kind === 'voltcannon'
+    kind === 'voltcannon' ||
+    kind === 'elementcannon' ||
+    kind === 'stormsky'
   );
 }
 
@@ -875,7 +1015,9 @@ export function isAcidKind(kind: TowerKind): boolean {
     kind === 'meltbomb' ||
     kind === 'acidspring' ||
     kind === 'acidzapper' ||
-    kind === 'acidblaster'
+    kind === 'acidblaster' ||
+    kind === 'elementcannon' ||
+    kind === 'meltcrusher'
   );
 }
 
