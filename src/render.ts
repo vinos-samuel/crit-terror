@@ -57,12 +57,22 @@ import {
 import { pickLayout, toolRect, type Layout, type Rect } from './layout';
 import { formatScore, isLevelUnlocked, type Records, type RunOutcome } from './score';
 import type { Enemy, Game, Tower } from './sim';
+import {
+  canAffordUpgrade,
+  displayLevel,
+  legoLevel,
+  MAX_LEGO_LEVEL,
+  scaledHp,
+  upgradeCost,
+  upgradeNote,
+  type Wallet,
+} from './wallet';
 import { BOIL_FRAMES, clearSpriteCache, PAL, sprite, type SpriteName } from './sprites';
 
 export type Screen = 'title' | 'play';
 
 export interface Effect {
-  kind: 'word' | 'float' | 'pop' | 'puff';
+  kind: 'word' | 'float' | 'pop' | 'puff' | 'cash';
   x: number;
   y: number;
   t: number;
@@ -102,6 +112,7 @@ export interface ViewState {
   almanacPage: number;
   /** True when opening the Almanac paused a running game, so close can resume it. */
   almanacHeldPause: boolean;
+  wallet: Wallet;
 }
 
 export interface UiButton {
@@ -363,6 +374,20 @@ export class Renderer {
   offY = 0;
   private paperLayer = document.createElement('canvas');
   private fieldLayer = document.createElement('canvas');
+  private boardLevels = {
+    wall: 1,
+    shooter: 1,
+    lobber: 1,
+    smacker: 1,
+    ice: 1,
+    spikebrick: 1,
+    trap: 1,
+    gatherer: 1,
+    blaster: 1,
+    spring: 1,
+    tingling: 1,
+    corroding: 1,
+  };
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -446,6 +471,7 @@ export class Renderer {
 
   render(v: ViewState) {
     const ctx = this.ctx;
+    this.boardLevels = { ...v.wallet.levels };
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (v.screen === 'title') {
       ctx.drawImage(this.paperLayer, 0, 0);
@@ -478,6 +504,7 @@ export class Renderer {
     else if (v.almanacOpen) this.drawAlmanac(v);
     else if (v.paused) this.drawOverlay(v, 'pause');
     else if (g.awaitingPerk) this.drawPerkOverlay(v);
+    this.drawCashPops(v);
   }
 
   // ---------- scene ----------
@@ -929,6 +956,8 @@ export class Renderer {
     }
     if (tw.kind !== 'trap' && tw.kind !== 'permafrost' && ratio < 1) this.hpBar(cx, bottom - size * 0.9, size * 0.6, ratio);
     if (tw.zapT > 0 && !isFloorKind(tw.kind)) this.drawZap(tw, size);
+    const shown = displayLevel(tw.kind, this.boardLevels);
+    if (shown > 1) this.drawLevelBadge(cx + size * 0.38, bottom - size * 0.92, shown);
   }
 
   private drawZap(tw: Tower, size: number) {
@@ -2314,6 +2343,18 @@ export class Renderer {
       outline: 'none',
       shadow: false,
     });
+    if (canAffordUpgrade(v.wallet)) {
+      const badge = Math.min(28, r.h * 0.38);
+      const bx = r.x + r.w - badge - 4;
+      const by = y - 4;
+      shape(this.ctx, rectPts(bx, by, badge, badge, 8), mulberry32(1308), { fill: '#f0c43a', lw: 2.4 });
+      inkText(this.ctx, '$', bx + badge / 2, by + badge / 2, {
+        size: Math.max(14, badge * 0.62),
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+    }
   }
 
   private drawAlmanac(v: ViewState) {
@@ -2384,6 +2425,18 @@ export class Renderer {
       });
     }
 
+    shape(ctx, rectPts(A.cashPill.x, A.cashPill.y, A.cashPill.w, A.cashPill.h, 12), mulberry32(1418), {
+      fill: '#d7f0a4',
+      lw: 3,
+    });
+    inkText(ctx, `$${Math.max(0, Math.floor(v.wallet.cash))}`, A.cashPill.x + A.cashPill.w / 2, A.cashPill.y + A.cashPill.h / 2, {
+      size: L.portrait ? 18 : 20,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+      maxWidth: A.cashPill.w - 10,
+    });
+
     const closeHover = v.hoverUi === 'almanac-close';
     const cy = this.button(A.close, PAL.red, 1430, { lift: closeHover ? 3 : 0, radius: 14 });
     inkText(ctx, 'CLOSE', A.close.x + A.close.w / 2, cy + A.close.h / 2, {
@@ -2426,6 +2479,11 @@ export class Renderer {
         shadow: false,
         maxWidth: tile.w - 8,
       });
+      if (tab === 'legos') {
+        const kind = ALMANAC_LEGOS[index];
+        const level = kind ? legoLevel(v.wallet.levels, kind) : 1;
+        if (level > 1) this.drawLevelBadge(tile.x + tile.w - 8, tile.y + 8, level);
+      }
     });
 
     if (A.paged) {
@@ -2493,7 +2551,7 @@ export class Renderer {
     const tab = v.almanacTab;
     const index = v.almanacIndex;
     const pad = 16;
-    const previewH = L.portrait ? 150 : 188;
+    const previewH = tab === 'legos' ? (L.portrait ? 112 : 132) : L.portrait ? 150 : 188;
     const window: Rect = { x: box.x + pad, y: box.y + pad, w: box.w - pad * 2, h: previewH };
     shape(ctx, rectPts(window.x, window.y, window.w, window.h, 12), mulberry32(1700), { fill: '#f4efe3', lw: 3.2 });
 
@@ -2508,7 +2566,8 @@ export class Renderer {
       const stats = TOWERS[kind];
       name = stats.label;
       blurb = legoBlurb(kind);
-      badges.push(`${stats.cost} BRICKS`, hpBadge(stats.hp), legoRole(kind));
+      const level = legoLevel(v.wallet.levels, kind);
+      badges.push(`LVL ${level} / 5`, `${stats.cost} BRICKS`, hpBadge(scaledHp(kind, v.wallet.levels)), legoRole(kind));
     } else if (tab === 'merges') {
       const recipe = ALMANAC_MERGES[index] ?? ALMANAC_MERGES[0];
       const stats = TOWERS[recipe.into];
@@ -2621,7 +2680,8 @@ export class Renderer {
       } else cur = next;
     }
     if (cur) lines.push(cur);
-    lines.slice(0, 4).forEach((lineText, i) => {
+    const maxLines = tab === 'legos' ? 3 : 4;
+    lines.slice(0, maxLines).forEach((lineText, i) => {
       inkText(ctx, lineText, box.x + box.w / 2, textY + i * 22, {
         size: L.portrait ? 16 : 18,
         font: 'hand',
@@ -2630,6 +2690,90 @@ export class Renderer {
         maxWidth: box.w - 28,
       });
     });
+    if (tab === 'legos') {
+      const kind = ALMANAC_LEGOS[index] ?? 'wall';
+      const noteY = textY + Math.min(maxLines, lines.length) * 22 + 8;
+      inkText(ctx, upgradeNote(kind, v.wallet.levels), box.x + box.w / 2, noteY, {
+        size: L.portrait ? 15 : 17,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: box.w - 28,
+      });
+      this.drawUpgradeButton(v, box);
+    }
+  }
+
+  private drawUpgradeButton(v: ViewState, box: Rect) {
+    const L = this.L;
+    const A_h = L.portrait ? 46 : 52;
+    const btn: Rect = {
+      x: box.x + 14,
+      y: box.y + box.h - A_h - 12,
+      w: box.w - 28,
+      h: A_h,
+    };
+    const kind = ALMANAC_LEGOS[v.almanacIndex] ?? 'wall';
+    const level = legoLevel(v.wallet.levels, kind);
+    const ctx = this.ctx;
+    if (level >= MAX_LEGO_LEVEL) {
+      shape(ctx, rectPts(btn.x, btn.y, btn.w, btn.h, 14), mulberry32(1733), { fill: '#f0c43a', lw: 3.4 });
+      inkText(ctx, 'MAX LEVEL', btn.x + btn.w / 2, btn.y + btn.h / 2, {
+        size: L.portrait ? 20 : 24,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+      return;
+    }
+    const cost = upgradeCost(level);
+    const afford = v.wallet.cash >= cost;
+    const hover = v.hoverUi === 'almanac-upgrade';
+    const y = this.button(btn, afford ? '#86d06b' : '#d9d3c6', 1734, { lift: afford && hover ? 3 : 0, radius: 14 });
+    inkText(ctx, afford ? `UPGRADE $${cost}` : `NEED $${cost}`, btn.x + btn.w / 2, y + btn.h / 2, {
+      size: L.portrait ? 20 : 24,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+      maxWidth: btn.w - 16,
+    });
+  }
+
+  private drawLevelBadge(x: number, y: number, level: number) {
+    const w = 28;
+    const h = 18;
+    shape(this.ctx, rectPts(x - w, y, w, h, 6), mulberry32(1800 + level), { fill: '#f0c43a', lw: 2.2 });
+    inkText(this.ctx, `L${level}`, x - w / 2, y + h / 2, {
+      size: 12,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+    });
+  }
+
+  private drawCashPops(v: ViewState) {
+    const ctx = this.ctx;
+    for (const fx of v.effects) {
+      if (fx.kind !== 'cash') continue;
+      const p = fx.t / fx.dur;
+      const rng = mulberry32(Math.floor(fx.x * 13 + fx.y * 7));
+      ctx.save();
+      const size = fx.size ?? 42;
+      const grow = p < 0.15 ? 0.55 + (p / 0.15) * 0.65 : 1;
+      ctx.globalAlpha = p > 0.75 ? (1 - p) / 0.25 : 1;
+      ctx.translate(fx.x, fx.y - p * 18);
+      ctx.rotate(fx.rot ?? -0.04);
+      ctx.scale(grow, grow);
+      ctx.font = `${size}px "Luckiest Guy"`;
+      const tw = ctx.measureText(fx.text ?? '+$50').width;
+      const rx = tw * 0.5 + size * 0.7;
+      shape(ctx, starburstPts(0, 0, rx, rx * 0.72, 13, rng, Math.min(1, (size * 1.25) / rx)), rng, {
+        fill: '#f0c43a',
+        lw: 3,
+      });
+      inkText(ctx, fx.text ?? '+$50', 0, 0, { size, fill: INK, outline: 'none', shadow: false });
+      ctx.restore();
+    }
   }
 }
 

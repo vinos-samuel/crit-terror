@@ -18,6 +18,8 @@ Keyboard shortcuts: `1` `2` `3` `4` `5` `6` pick a tower on the current toolbar 
 
 The **LEGO** button opens the Almanac: every Lego, merge recipe, and bug, unlocked from the start. It pauses a live wave. **CLOSE**, `Esc`, or a tap outside the book puts you back.
 
+Clearing any wave, including the last wave of a level, awards **+$50**. Cash and Lego upgrade levels stay on this device. In the Almanac **LEGOS (12)** tab you can spend cash to raise a base Lego from LVL 1 to LVL 5. The first upgrade costs **$100**, then **$150**, **$200**, and **$250**. LVL 1 stats match the original lawn. Each level above that adds **+20%** damage and HP. Gatherer drops **+3** extra bricks per level. Glue Trap slows harder and chips a little. Merged Legos inherit the average upgrade of their two base pieces.
+
 ### Merges
 
 The toolbar shows **6 towers at a time**. Page 1 is **Wall, Shooter, Lobber, Smacker, Ice Shock, Spike Brick**. Page 2 is **Trap, Gatherer, Blaster, Spring, Tingling, Corroding**. Flip with the **1/2** button, or `Tab` / `Q`. Merges are never buttons.

@@ -18,6 +18,17 @@ import {
   type RunOutcome,
 } from './score';
 import { Game, makeEndlessBossShowcase, makeEndlessPerksShowcase, makeShowcase, type GameEvent } from './sim';
+import {
+  awardWaveCash,
+  canAffordUpgrade,
+  loadWallet,
+  tryUpgrade,
+  upgradeCost,
+  legoLevel,
+  MAX_LEGO_LEVEL,
+  WAVE_CASH,
+} from './wallet';
+import { ALMANAC_LEGOS } from './almanac';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new Renderer(canvas);
@@ -45,13 +56,14 @@ const view: ViewState = {
   almanacIndex: 0,
   almanacPage: 0,
   almanacHeldPause: false,
+  wallet: loadWallet(),
 };
 
 function newGame(level?: LevelId, endless?: boolean) {
   const end = endless ?? (level === undefined && view.game.endless);
   const id: LevelId = end ? 3 : (level ?? view.game.levelId);
   const carry = end ? 0 : (view.records.carry?.[id] ?? 0);
-  view.game = new Game(Math.random, id, end, carry);
+  view.game = new Game(Math.random, id, end, carry, view.wallet.levels);
   view.paused = false;
   view.selected = null;
   view.effects = [];
@@ -721,23 +733,36 @@ function handleEvents(events: GameEvent[]) {
         });
         break;
       case 'waveClear':
+        view.wallet = awardWaveCash(view.wallet);
+        if (e.bonus > 0) {
+          addEffect({
+            kind: 'word',
+            text: 'WAVE CLEAR!',
+            x: L.lawn.x + L.lawn.w / 2,
+            y: L.lawn.y + L.lawn.h / 2 - 30,
+            dur: 1.8,
+            size: L.portrait ? 56 : 68,
+            rot: 0.05,
+            color: '#c8ec9f',
+          });
+          addEffect({
+            kind: 'float',
+            text: `+${e.bonus}`,
+            x: L.lawn.x + L.lawn.w / 2,
+            y: L.lawn.y + L.lawn.h / 2 + 50,
+            dur: 1.6,
+            size: 40,
+          });
+        }
         addEffect({
-          kind: 'word',
-          text: 'WAVE CLEAR!',
+          kind: 'cash',
+          text: `+$${WAVE_CASH}`,
           x: L.lawn.x + L.lawn.w / 2,
-          y: L.lawn.y + L.lawn.h / 2 - 30,
+          y: L.lawn.y + L.lawn.h * 0.38,
           dur: 1.8,
-          size: L.portrait ? 56 : 68,
-          rot: 0.05,
-          color: '#c8ec9f',
-        });
-        addEffect({
-          kind: 'float',
-          text: `+${e.bonus}`,
-          x: L.lawn.x + L.lawn.w / 2,
-          y: L.lawn.y + L.lawn.h / 2 + 50,
-          dur: 1.6,
-          size: 40,
+          size: L.portrait ? 48 : 58,
+          rot: -0.05,
+          color: '#f0c43a',
         });
         break;
       case 'bricks':
@@ -833,6 +858,24 @@ function closeAlmanac() {
   view.almanacHeldPause = false;
 }
 
+function upgradeSelectedLego() {
+  if (view.almanacTab !== 'legos') return;
+  const kind = ALMANAC_LEGOS[view.almanacIndex];
+  if (!kind) return;
+  const level = legoLevel(view.wallet.levels, kind);
+  if (level >= MAX_LEGO_LEVEL) return;
+  const cost = upgradeCost(level);
+  if (view.wallet.cash < cost) {
+    toast(`Need $${cost} to upgrade`);
+    return;
+  }
+  const result = tryUpgrade(view.wallet, kind);
+  if (!result.ok) return;
+  view.wallet = result.wallet;
+  view.game.setUpgrades(view.wallet.levels);
+  toast(`${TOWERS[kind].label} is now LVL ${level + 1}!`, 1.6);
+}
+
 function setAlmanacTab(tab: AlmanacTab) {
   view.almanacTab = tab;
   view.almanacPage = 0;
@@ -859,6 +902,7 @@ function almanacTargetAt(x: number, y: number): string | null {
   for (let i = 0; i < A.tiles.length; i++) {
     if (hit(A.tiles[i], x, y, 4)) return `almanac-tile-${start + i}`;
   }
+  if (view.almanacTab === 'legos' && hit(A.upgradeBtn, x, y, 6)) return 'almanac-upgrade';
   if (hit(A.book, x, y, 0)) return 'almanac-book';
   return 'almanac-outside';
 }
@@ -927,6 +971,9 @@ function onPointerDown(ev: PointerEvent) {
       turnAlmanacPage(1);
       return;
     case 'almanac-book':
+      return;
+    case 'almanac-upgrade':
+      upgradeSelectedLego();
       return;
     case 'endless':
       newGame(3, true);
@@ -1407,6 +1454,6 @@ async function boot() {
   });
 }
 
-if (import.meta.env.DEV) Object.assign(window, { __brick: { view, renderer } });
+if (import.meta.env.DEV) Object.assign(window, { __brick: { view, renderer, canAffordUpgrade } });
 
 boot();
