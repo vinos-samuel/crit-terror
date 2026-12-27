@@ -61,6 +61,20 @@ import {
   sellRefund,
 } from '../src/endless';
 import { Game } from '../src/sim';
+import {
+  awardWaveCash,
+  defaultLevels,
+  emptyWallet,
+  gatherAmount,
+  loadWallet,
+  saveWallet,
+  scaledHp,
+  statMul,
+  tryUpgrade,
+  upgradeCost,
+  WAVE_CASH,
+} from '../src/wallet';
+import { ALMANAC_MERGES } from '../src/almanac';
 
 type Strategy = (g: Game) => void;
 
@@ -621,6 +635,115 @@ function assertRules() {
   console.log(
     `score samples  thrifty ${thrifty.score} (3★)  mid ${mid.score} (2★)  messy ${messy.score} (1★)  endless wave4 ${end}`,
   );
+}
+
+function installMemoryStorage() {
+  const store = new Map<string, string>();
+  const memory = {
+    getItem(key: string) {
+      return store.has(key) ? store.get(key)! : null;
+    },
+    setItem(key: string, value: string) {
+      store.set(key, String(value));
+    },
+    removeItem(key: string) {
+      store.delete(key);
+    },
+  };
+  Object.defineProperty(globalThis, 'localStorage', { value: memory, configurable: true });
+}
+
+function assertWallet() {
+  installMemoryStorage();
+  if (upgradeCost(1) !== 100 || upgradeCost(2) !== 150 || upgradeCost(3) !== 200 || upgradeCost(4) !== 250) {
+    throw new Error(`upgrade costs should scale 100/150/200/250, got ${[1, 2, 3, 4].map(upgradeCost).join('/')}`);
+  }
+  const fresh = emptyWallet();
+  if (fresh.cash !== 0) throw new Error('cash starts at $0');
+  for (const kind of Object.keys(defaultLevels()) as ToolKind[]) {
+    if (fresh.levels[kind] !== 1) throw new Error(`${kind} starts at LVL 1`);
+    if (scaledHp(kind, fresh.levels) !== TOWERS[kind].hp) throw new Error(`${kind} LVL 1 HP drifted`);
+    if (statMul(kind, fresh.levels) !== 1) throw new Error(`${kind} LVL 1 damage drifted`);
+  }
+  if (gatherAmount('gatherer', fresh.levels) !== GATHER_AMOUNT) throw new Error('LVL 1 gatherer still drops 10');
+
+  const lawn = new Game(() => 0.2, 1);
+  lawn.bricks = 400;
+  if (lawn.place('shooter', 2, 0) !== 'ok' || lawn.grid[2][0]?.hp !== TOWERS.shooter.hp) {
+    throw new Error('LVL 1 shooter HP must match main');
+  }
+
+  let wallet = emptyWallet();
+  saveWallet(wallet);
+  wallet = awardWaveCash(wallet);
+  if (wallet.cash !== WAVE_CASH) throw new Error(`wave clear should award $${WAVE_CASH}`);
+  wallet = awardWaveCash(wallet);
+  if (wallet.cash !== WAVE_CASH * 2) throw new Error('second wave should award another $50');
+
+  const paid = tryUpgrade(wallet, 'shooter');
+  if (!paid.ok || paid.wallet.cash !== 0 || paid.wallet.levels.shooter !== 2) {
+    throw new Error('LVL 1→2 upgrade should cost $100 and raise shooter to LVL 2');
+  }
+  wallet = paid.wallet;
+  if (statMul('shooter', wallet.levels) !== 1.2) throw new Error('LVL 2 shooter should deal +20%');
+  if (scaledHp('shooter', wallet.levels) !== Math.round(TOWERS.shooter.hp * 1.2)) {
+    throw new Error('LVL 2 shooter HP should be +20%');
+  }
+
+  wallet = { cash: 1000, levels: { ...wallet.levels } };
+  for (let i = 0; i < 3; i++) {
+    const step = tryUpgrade(wallet, 'shooter');
+    if (!step.ok) throw new Error(`shooter upgrade to LVL ${wallet.levels.shooter + 1} failed`);
+    wallet = step.wallet;
+  }
+  if (wallet.levels.shooter !== 5) throw new Error('shooter should reach LVL 5');
+  if (statMul('shooter', wallet.levels) !== 1.8) throw new Error('LVL 5 shooter should deal 1.8×');
+  if (tryUpgrade(wallet, 'shooter').ok) throw new Error('LVL 5 must not upgrade again');
+
+  wallet = { cash: 1000, levels: defaultLevels() };
+  wallet = tryUpgrade(wallet, 'gatherer').wallet;
+  if (gatherAmount('gatherer', wallet.levels) !== 13) throw new Error('LVL 2 gatherer should drop 13');
+  wallet = tryUpgrade(wallet, 'gatherer').wallet;
+  wallet = tryUpgrade(wallet, 'gatherer').wallet;
+  wallet = tryUpgrade(wallet, 'gatherer').wallet;
+  if (gatherAmount('gatherer', wallet.levels) !== 22) throw new Error('LVL 5 gatherer should drop 22');
+
+  const mixed = defaultLevels();
+  mixed.shooter = 3;
+  mixed.wall = 1;
+  if (statMul('bastion', mixed) !== 1 + 0.2 * 1) throw new Error('Bastion inherits average shooter/wall bonus');
+  mixed.gatherer = 3;
+  mixed.wall = 1;
+  if (gatherAmount('vaultwall', mixed) !== GATHER_AMOUNT + 6) throw new Error('Gatherer merges inherit +3 bricks per gatherer level');
+
+  if (ALMANAC_MERGES.length !== 77) throw new Error('Almanac must keep all 77 merge recipes');
+
+  const upgraded = new Game(() => 0.2, 1, false, 0, mixed);
+  upgraded.bricks = 400;
+  if (upgraded.place('shooter', 1, 0) !== 'ok') throw new Error('upgraded shooter place');
+  if (upgraded.grid[1][0]?.maxHp !== scaledHp('shooter', mixed)) throw new Error('placed shooter uses upgraded HP');
+  upgraded.setUpgrades({ ...mixed, shooter: 5 });
+  if (upgraded.grid[1][0]?.maxHp !== scaledHp('shooter', { ...mixed, shooter: 5 })) {
+    throw new Error('mid-run upgrade refreshes tower HP');
+  }
+
+  const wave = new Game(() => 0.25, 1);
+  wave.bricks = 500;
+  for (const row of [2, 1, 3, 0, 4]) wave.place('shooter', row, 0);
+  wave.startWave();
+  let guard = 0;
+  while (wave.phase === 'wave' && guard < 4000) {
+    wave.update(0.05);
+    guard++;
+  }
+  const cleared = wave.drainEvents().some((ev) => ev.type === 'waveClear');
+  if (!cleared) throw new Error('clearing a wave should emit waveClear');
+
+  saveWallet(wallet);
+  const loaded = loadWallet();
+  if (loaded.cash !== wallet.cash || loaded.levels.gatherer !== 5) {
+    throw new Error('cash and upgrade levels must survive a reload');
+  }
 }
 
 function mergeOnce(a: ToolKind, b: ToolKind, into: MergeKind) {
@@ -1548,6 +1671,7 @@ function assertEndlessOverhaul() {
 }
 
 assertRules();
+assertWallet();
 
 const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
 

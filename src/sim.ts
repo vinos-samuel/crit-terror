@@ -20,11 +20,9 @@ import {
   CRYO_MINE_LAVA,
   FLAK_SPRING_SHELL,
   FLAK_SPRING_SOFT,
-  GATHER_AMOUNT,
   GATHER_EVERY,
   HOPPER_HOP_DIST,
   HOPPER_HOP_DUR,
-  JACKPOT_BRICKS,
   MEGA_BLAST_AOE,
   MEGA_BLAST_SHELL,
   MEGA_BLAST_SOFT,
@@ -43,7 +41,6 @@ import {
   SUPER_SPRING_SOFT,
   THIEF_STEAL,
   THIEF_STEAL_EVERY,
-  TURBO_GATHER_AMOUNT,
   TURBO_GATHER_EVERY,
   FLEA_HOP_DIST,
   FLEA_HOP_DUR,
@@ -184,6 +181,16 @@ import {
   type TowerKind,
 } from './config';
 import {
+  defaultLevels,
+  gatherAmount,
+  jackpotAmount,
+  scaledHp,
+  statMul,
+  trapChipDps,
+  trapSlow,
+  type LegoLevels,
+} from './wallet';
+import {
   BARBED_SLOW,
   BARBED_SLOW_DUR,
   BOSS_KILL_BONUS,
@@ -309,6 +316,8 @@ export interface Stud {
   spark?: boolean;
   venom?: boolean;
   dual?: boolean;
+  /** Tower that fired this shot, so upgrade damage can scale on hit. */
+  src?: TowerKind;
 }
 
 export type GameEvent =
@@ -427,14 +436,24 @@ export class Game {
   perkIceStacks = 0;
   perkLobStacks = 0;
   perkFactoryStacks = 0;
+  /** Persistent Lego upgrade levels. LVL 1 keeps every stat identical to the un-upgraded lawn. */
+  upgrades: LegoLevels = defaultLevels();
   private spawns: Spawn[] = [];
   private waveTime = 0;
   private trickleT = 0;
   private nextId = 1;
   private rng: () => number;
   private crushToast = 0;
+  /** Damage multiplier for the tower currently dealing a hit. */
+  private hitMul = 1;
 
-  constructor(rng: () => number = Math.random, levelId: LevelId = 1, endless = false, carryIn = 0) {
+  constructor(
+    rng: () => number = Math.random,
+    levelId: LevelId = 1,
+    endless = false,
+    carryIn = 0,
+    upgrades?: LegoLevels,
+  ) {
     this.rng = rng;
     this.endless = endless;
     this.levelId = endless ? 3 : levelId;
@@ -442,6 +461,43 @@ export class Game {
     this.bricks = (endless ? ENDLESS_START_BRICKS : LEVELS[this.levelId].startBricks) + this.carried;
     this.grid = Array.from({ length: ROWS }, () => Array<Tower | null>(COLS).fill(null));
     this.scorched = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
+    if (upgrades) this.upgrades = { ...defaultLevels(), ...upgrades };
+  }
+
+  /** Apply Almanac upgrades to towers already on the lawn. */
+  setUpgrades(upgrades: LegoLevels) {
+    this.upgrades = { ...defaultLevels(), ...upgrades };
+    for (const t of this.towers()) this.refreshTowerHp(t);
+  }
+
+  private towerHp(kind: TowerKind) {
+    return scaledHp(kind, this.upgrades);
+  }
+
+  private dmgMul(kind: TowerKind) {
+    return statMul(kind, this.upgrades);
+  }
+
+  private refreshTowerHp(t: Tower) {
+    const nextMax = this.towerHp(t.kind);
+    if (!Number.isFinite(nextMax)) {
+      t.hp = nextMax;
+      t.maxHp = nextMax;
+      return;
+    }
+    const ratio = Number.isFinite(t.maxHp) && t.maxHp > 0 ? t.hp / t.maxHp : 1;
+    t.maxHp = nextMax;
+    t.hp = Math.min(nextMax, Math.max(1, Math.round(ratio * nextMax)));
+  }
+
+  private withMul(kind: TowerKind | undefined, fn: () => void) {
+    const prev = this.hitMul;
+    this.hitMul = kind ? this.dmgMul(kind) : 1;
+    try {
+      fn();
+    } finally {
+      this.hitMul = prev;
+    }
   }
 
   get level() {
@@ -490,10 +546,9 @@ export class Game {
     this.bricks -= cost;
     const into = existing ? mergeInto(kind, existing.kind, this.level.extraMerges) : null;
     if (existing && into) {
-      const stats = TOWERS[into];
       existing.kind = into;
-      existing.hp = stats.hp;
-      existing.maxHp = stats.hp;
+      existing.hp = this.towerHp(into);
+      existing.maxHp = existing.hp;
       existing.cooldown = 0.25;
       existing.punchCd = 0.2;
       existing.stinkT = 0;
@@ -507,14 +562,14 @@ export class Game {
       this.events.push({ type: 'merge', row, col, paid: cost, into });
       return 'ok';
     }
-    const stats = TOWERS[kind];
+    const hp = this.towerHp(kind);
     this.grid[row][col] = {
       id: this.nextId++,
       kind,
       row,
       col,
-      hp: stats.hp,
-      maxHp: stats.hp,
+      hp,
+      maxHp: hp,
       cooldown: 0.3,
       punchCd: 0.25,
       stinkT: 0,
@@ -718,12 +773,13 @@ export class Game {
     this.resetIdleMines();
 
     if (this.phase === 'wave' && this.spawns.length === 0 && this.enemies.length === 0) {
-      const bonus = this.endless ? WAVE_BONUS + Math.min(80, this.waveIndex * 6) : WAVE_BONUS;
-      if (!this.endless && this.waveIndex >= this.level.waves.length - 1) {
+      const lastCampaign = !this.endless && this.waveIndex >= this.level.waves.length - 1;
+      const bonus = lastCampaign ? 0 : this.endless ? WAVE_BONUS + Math.min(80, this.waveIndex * 6) : WAVE_BONUS;
+      if (!lastCampaign) this.bricks += bonus;
+      this.events.push({ type: 'waveClear', wave: this.waveIndex, bonus });
+      if (lastCampaign) {
         this.phase = 'won';
       } else {
-        this.bricks += bonus;
-        this.events.push({ type: 'waveClear', wave: this.waveIndex, bonus });
         const cleared = this.waveIndex;
         this.waveIndex++;
         this.phase = 'intermission';
@@ -925,7 +981,7 @@ export class Game {
     melt = false,
   ) {
     const stats = this.statsFor(target.kind);
-    target.hp -= damage;
+    target.hp -= damage * this.hitMul;
     target.hitT = 0.18;
     this.events.push({ type: 'hit', row: target.row, x: target.x, armored, missile, shell, smash, steam, zap, melt });
     this.onHurt(target);
@@ -1032,7 +1088,9 @@ export class Game {
     const target = this.smackTarget(t);
     if (!target) return false;
     const hit = this.punchDamage(t.kind, target);
-    this.hurt(target, hit.damage, false, false, hit.shell, true, hit.steam, !!hit.zap, !!hit.melt);
+    this.withMul(t.kind, () => {
+      this.hurt(target, hit.damage, false, false, hit.shell, true, hit.steam, !!hit.zap, !!hit.melt);
+    });
     if (t.kind === 'frostfist') this.chill(target);
     if (t.kind === 'stickyslammer') this.glueHit(target);
     t.punchCd = this.punchCooldown(t.kind);
@@ -1044,16 +1102,18 @@ export class Game {
     const target = this.springTarget(t);
     if (!target) return false;
     const hit = this.springDamage(t.kind, target);
-    this.hurt(target, hit.damage, false, false, hit.shell, true, false);
-    this.events.push({ type: 'boing', row: target.row, x: target.x });
-    if (t.kind === 'flakspring') this.splash(target.row, target.x, 0.7, FLAK_SPRING_SOFT * 0.45, FLAK_SPRING_SHELL * 0.45, target.id);
-    if (t.kind === 'zapspring') {
-      const ground = this.smackTarget(t);
-      if (ground) {
-        const zap = this.zapDamage(ground, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
-        this.hurt(ground, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap, false);
+    this.withMul(t.kind, () => {
+      this.hurt(target, hit.damage, false, false, hit.shell, true, false);
+      this.events.push({ type: 'boing', row: target.row, x: target.x });
+      if (t.kind === 'flakspring') this.splash(target.row, target.x, 0.7, FLAK_SPRING_SOFT * 0.45, FLAK_SPRING_SHELL * 0.45, target.id);
+      if (t.kind === 'zapspring') {
+        const ground = this.smackTarget(t);
+        if (ground) {
+          const zap = this.zapDamage(ground, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
+          this.hurt(ground, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap, false);
+        }
       }
-    }
+    });
     const cd = t.kind === 'superspring' ? SUPER_SPRING_COOLDOWN : SPRING_COOLDOWN;
     if (t.kind === 'doublepuncher') t.cooldown = cd;
     else t.punchCd = cd;
@@ -1077,6 +1137,7 @@ export class Game {
       lobFrom: from,
       lobTo: to,
       lobTarget: target.id,
+      src: t.kind,
       ...extra,
     });
     return true;
@@ -1110,6 +1171,7 @@ export class Game {
         spark: t.kind === 'sparkrepeater',
         venom: t.kind === 'venomrepeater',
         dual: t.kind === 'acidzapper',
+        src: t.kind,
       });
       this.studs.push({
         id: this.nextId++,
@@ -1117,6 +1179,7 @@ export class Game {
         x: t.col + 0.43,
         zap: t.kind === 'acidzapper',
         acid: t.kind === 'acidzapper',
+        src: t.kind,
       });
       return;
     }
@@ -1137,6 +1200,7 @@ export class Game {
         acidblast,
         frostvolt,
         slushacid,
+        src: t.kind,
       });
     }
   }
@@ -1181,7 +1245,7 @@ export class Game {
         t.gatherT -= dt;
         if (t.gatherT <= 0) {
           const turbo = t.kind === 'turbogatherer';
-          const amount = turbo ? TURBO_GATHER_AMOUNT : GATHER_AMOUNT;
+          const amount = gatherAmount(t.kind, this.upgrades);
           this.bricks += amount;
           t.gatherT = turbo ? TURBO_GATHER_EVERY : GATHER_EVERY;
           this.events.push({ type: 'gather', row: t.row, col: t.col, amount });
@@ -1272,6 +1336,10 @@ export class Game {
       }
     }
     if (!target) return;
+    this.withMul(s.src, () => this.applyLobHit(s, target!));
+  }
+
+  private applyLobHit(s: Stud, target: Enemy) {
     const stats = this.statsFor(target.kind);
     const shell = !!stats.shell;
     if (s.ice) {
@@ -1343,58 +1411,61 @@ export class Game {
         if (Math.abs(e.x - s.x) < 0.32 && (!target || e.x < target.x)) target = e;
       }
       if (target) {
-        const stats = this.statsFor(target.kind);
-        const armor = this.armorOf(target);
+        const hit = target;
+        this.withMul(s.src, () => {
+        const stats = this.statsFor(hit.kind);
+        const armor = this.armorOf(hit);
         const shell = !!stats.shell;
         if (s.icicle) {
-          if (this.lava(target)) this.hurt(target, ICICLE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
-          else this.hurt(target, ICICLE_DAMAGE * armor * this.iceMul, armor < 1, false, shell);
-          this.chill(target);
+          if (this.lava(hit)) this.hurt(hit, ICICLE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
+          else this.hurt(hit, ICICLE_DAMAGE * armor * this.iceMul, armor < 1, false, shell);
+          this.chill(hit);
         } else if (s.ice) {
-          const ice = this.iceDamage(target, ICE_DAMAGE);
-          this.hurt(target, ice.damage, ice.armored, false, shell, false, ice.steam);
-          this.chill(target);
+          const ice = this.iceDamage(hit, ICE_DAMAGE);
+          this.hurt(hit, ice.damage, ice.armored, false, shell, false, ice.steam);
+          this.chill(hit);
         } else if (s.boom) {
-          if (shell) this.hurt(target, BOOM_SHOT_SHELL, false, false, true);
-          else this.hurt(target, BOOM_SHOT_SOFT * armor, armor < 1, false, false);
-          this.splash(target.row, target.x, 0.65, BOOM_SHOT_SOFT * 0.4, BOOM_SHOT_SHELL * 0.4, target.id);
+          if (shell) this.hurt(hit, BOOM_SHOT_SHELL, false, false, true);
+          else this.hurt(hit, BOOM_SHOT_SOFT * armor, armor < 1, false, false);
+          this.splash(hit.row, hit.x, 0.65, BOOM_SHOT_SOFT * 0.4, BOOM_SHOT_SHELL * 0.4, hit.id);
         } else if (s.frostvolt) {
-          if (this.lava(target)) this.hurt(target, ICE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
-          else if (this.water(target)) this.hurt(target, FROST_VOLT_WATER, false, false, false, false, false, true, false);
-          else this.hurt(target, FROST_VOLT_DAMAGE * armor * this.iceMul, armor < 1, false, shell);
-          this.chill(target);
+          if (this.lava(hit)) this.hurt(hit, ICE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
+          else if (this.water(hit)) this.hurt(hit, FROST_VOLT_WATER, false, false, false, false, false, true, false);
+          else this.hurt(hit, FROST_VOLT_DAMAGE * armor * this.iceMul, armor < 1, false, shell);
+          this.chill(hit);
         } else if (s.slushacid) {
-          if (this.lava(target)) this.hurt(target, ICE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
+          if (this.lava(hit)) this.hurt(hit, ICE_LAVA_DAMAGE * this.iceMul, false, false, shell, false, true);
           else {
-            const acid = this.acidDamage(target, SLUSH_ACID_DAMAGE, SLUSH_ACID_SHELL, SLUSH_ACID_METAL);
-            this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
+            const acid = this.acidDamage(hit, SLUSH_ACID_DAMAGE, SLUSH_ACID_SHELL, SLUSH_ACID_METAL);
+            this.hurt(hit, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
           }
-          this.chill(target);
+          this.chill(hit);
         } else if (s.dual || (s.zap && s.acid)) {
-          if (this.water(target)) {
-            const zap = this.zapDamage(target, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
-            this.hurt(target, zap.damage, zap.armored, false, zap.shell, false, false, true, false);
+          if (this.water(hit)) {
+            const zap = this.zapDamage(hit, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
+            this.hurt(hit, zap.damage, zap.armored, false, zap.shell, false, false, true, false);
           } else {
-            const acid = this.acidDamage(target, ACID_SOFT, ACID_SHELL, ACID_METAL);
-            this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
+            const acid = this.acidDamage(hit, ACID_SOFT, ACID_SHELL, ACID_METAL);
+            this.hurt(hit, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
           }
         } else if (s.volt) {
-          const zap = this.zapDamage(target, VOLT_CANNON_DAMAGE, VOLT_CANNON_WATER);
-          this.hurt(target, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap || this.water(target), false);
+          const zap = this.zapDamage(hit, VOLT_CANNON_DAMAGE, VOLT_CANNON_WATER);
+          this.hurt(hit, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap || this.water(hit), false);
         } else if (s.acidblast) {
-          const acid = this.acidDamage(target, ACID_BLASTER_SOFT, ACID_BLASTER_SHELL, ACID_BLASTER_METAL);
-          this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
+          const acid = this.acidDamage(hit, ACID_BLASTER_SOFT, ACID_BLASTER_SHELL, ACID_BLASTER_METAL);
+          this.hurt(hit, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
         } else if (s.zap) {
-          const zap = this.zapDamage(target, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
-          this.hurt(target, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap, false);
+          const zap = this.zapDamage(hit, ZAP_DAMAGE, ZAP_WATER_DAMAGE);
+          this.hurt(hit, zap.damage, zap.armored, false, zap.shell, false, false, zap.zap, false);
         } else if (s.acid) {
-          const acid = this.acidDamage(target, ACID_SOFT, ACID_SHELL, ACID_METAL);
-          this.hurt(target, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
+          const acid = this.acidDamage(hit, ACID_SOFT, ACID_SHELL, ACID_METAL);
+          this.hurt(hit, acid.damage, acid.armored, false, acid.shell, false, false, false, acid.melt);
         } else {
           const base = s.quill ? QUILL_DAMAGE : STUD_DAMAGE;
           const damage = s.missile ? (shell ? MISSILE_SHELL : MISSILE_SOFT * armor) : base * armor;
-          this.hurt(target, damage, !s.missile && armor < 1, !!s.missile, shell);
+          this.hurt(hit, damage, !s.missile && armor < 1, !!s.missile, shell);
         }
+        });
         continue;
       }
       if (s.x < COLS + 0.2) keep.push(s);
@@ -1496,6 +1567,10 @@ export class Game {
   }
 
   private explodeMine(t: Tower) {
+    this.withMul(t.kind, () => this.detonateMine(t));
+  }
+
+  private detonateMine(t: Tower) {
     const kind = t.kind;
     const aoe =
       kind === 'megablaster' ? MEGA_BLAST_AOE : kind === 'stickybomb' ? STICKY_BOMB_AOE : kind === 'blastwall' ? BLAST_WALL_AOE : BLAST_AOE;
@@ -1538,8 +1613,9 @@ export class Game {
       if (kind === 'cryomine') this.chill(e);
     }
     if (kind === 'jackpotmine') {
-      this.bricks += JACKPOT_BRICKS;
-      this.events.push({ type: 'gather', row: t.row, col: t.col, amount: JACKPOT_BRICKS });
+      const payout = jackpotAmount(this.upgrades);
+      this.bricks += payout;
+      this.events.push({ type: 'gather', row: t.row, col: t.col, amount: payout });
     }
     this.grid[t.row][t.col] = null;
   }
@@ -1613,7 +1689,7 @@ export class Game {
 
   private spikeTick(e: Enemy, dps: number, dt: number) {
     if (dps <= 0) return;
-    e.hp -= dps * dt;
+    e.hp -= dps * this.hitMul * dt;
     e.hitT = Math.max(e.hitT, 0.1);
     if (!e.spiked) {
       e.spiked = true;
@@ -1624,13 +1700,13 @@ export class Game {
   }
 
   private zapTick(e: Enemy, dps: number, waterDps: number, dt: number) {
-    const amount = (this.water(e) ? waterDps : dps) * dt;
+    const amount = (this.water(e) ? waterDps : dps) * this.hitMul * dt;
     e.hp -= amount;
     e.hitT = Math.max(e.hitT, 0.1);
   }
 
   private acidTick(e: Enemy, soft: number, shellDps: number, metalDps: number, dt: number) {
-    const amount = (this.metal(e) ? metalDps : this.statsFor(e.kind).shell ? shellDps : soft) * dt;
+    const amount = (this.metal(e) ? metalDps : this.statsFor(e.kind).shell ? shellDps : soft) * this.hitMul * dt;
     e.hp -= amount;
     e.hitT = Math.max(e.hitT, 0.1);
   }
@@ -1651,7 +1727,7 @@ export class Game {
 
   private frostTick(e: Enemy, dps: number, lavaDps: number, dt: number) {
     const lava = this.lava(e);
-    const amount = (lava ? lavaDps : dps) * this.iceMul * dt;
+    const amount = (lava ? lavaDps : dps) * this.iceMul * this.hitMul * dt;
     e.hp -= amount;
     e.hitT = Math.max(e.hitT, 0.1);
     if (!e.frosted) {
@@ -1673,7 +1749,18 @@ export class Game {
     if (e.slowT > 0) {
       const trap = this.standingTrap(e);
       const glued = trap || this.nearSticky(e) || this.nearSnare(e);
-      mul = Math.min(mul, trap?.kind === 'permafrost' ? PERMAFROST_SLOW : glued ? GLUE_SLOW : this.barbed ? BARBED_SLOW : GLUE_SLOW);
+      mul = Math.min(
+        mul,
+        trap?.kind === 'permafrost'
+          ? Math.max(0.14, PERMAFROST_SLOW - 0.03 * (this.upgrades.trap - 1 + this.upgrades.ice - 1) / 2)
+          : glued
+            ? trap
+              ? trapSlow(trap.kind, this.upgrades)
+              : trapSlow('trap', this.upgrades)
+            : this.barbed
+              ? BARBED_SLOW
+              : GLUE_SLOW,
+      );
     }
     if (e.chillT > 0) mul = Math.min(mul, ICE_CHILL);
     return mul;
@@ -1723,18 +1810,26 @@ export class Game {
         }
         if (trap?.kind === 'permafrost') {
           if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
-          this.frostTick(e, PERMAFROST_DPS, PERMAFROST_LAVA_DPS, dt);
+          this.withMul(trap.kind, () => this.frostTick(e, PERMAFROST_DPS, PERMAFROST_LAVA_DPS, dt));
         } else if (trap?.kind === 'staticglue') {
           if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
-          this.zapTick(e, STATIC_GLUE_DPS, STATIC_GLUE_WATER_DPS, dt);
+          this.withMul(trap.kind, () => this.zapTick(e, STATIC_GLUE_DPS, STATIC_GLUE_WATER_DPS, dt));
         } else if (trap?.kind === 'acidpuddle') {
           if (!this.glueImmune(e) && !this.flies(e)) e.slowT = Math.max(e.slowT, GLUE_LINGER);
-          this.acidTick(e, ACID_PUDDLE_DPS, ACID_PUDDLE_SHELL_DPS, ACID_PUDDLE_METAL_DPS, dt);
+          this.withMul(trap.kind, () => this.acidTick(e, ACID_PUDDLE_DPS, ACID_PUDDLE_SHELL_DPS, ACID_PUDDLE_METAL_DPS, dt));
+        } else if (trap?.kind === 'trap') {
+          const chip = trapChipDps('trap', this.upgrades);
+          if (chip > 0 && !this.glueImmune(e) && !this.flies(e)) {
+            e.hp -= chip * dt;
+            e.hitT = Math.max(e.hitT, 0.1);
+          }
+          e.frosted = false;
         } else if (!trap) {
           e.frosted = false;
         }
-        if (floor && isSpikeFloor(floor.kind)) this.spikeTick(e, this.spikeFloorDps(floor.kind, e), dt);
-        else e.spiked = false;
+        if (floor && isSpikeFloor(floor.kind)) {
+          this.withMul(floor.kind, () => this.spikeTick(e, this.spikeFloorDps(floor.kind, e), dt));
+        } else e.spiked = false;
         const blocker = this.blockerFor(e);
         if (blocker && this.canHop(e, blocker)) {
           this.beginHop(e);
@@ -1767,7 +1862,7 @@ export class Game {
               }
             }
             if (blocker.kind === 'spike' || blocker.kind === 'thornfort' || blocker.kind === 'spikespring' || blocker.kind === 'bouncerfort') {
-              e.hp -= (blocker.kind === 'thornfort' || blocker.kind === 'spikespring' || blocker.kind === 'bouncerfort' ? THORN_FORT_DPS : SPIKE_DPS) * dt;
+              e.hp -= (blocker.kind === 'thornfort' || blocker.kind === 'spikespring' || blocker.kind === 'bouncerfort' ? THORN_FORT_DPS : SPIKE_DPS) * this.dmgMul(blocker.kind) * dt;
               e.hitT = Math.max(e.hitT, 0.1);
               if (this.barbed) e.slowT = Math.max(e.slowT, BARBED_SLOW_DUR);
               if (!e.poked) {
@@ -1780,10 +1875,10 @@ export class Game {
             }
             if (blocker.kind === 'glacier') {
               this.chill(e);
-              this.frostTick(e, GLACIER_DPS, GLACIER_LAVA_DPS, dt);
+              this.withMul(blocker.kind, () => this.frostTick(e, GLACIER_DPS, GLACIER_LAVA_DPS, dt));
             }
-            if (blocker.kind === 'shockwall') this.zapTick(e, SHOCK_WALL_DPS, SHOCK_WALL_WATER_DPS, dt);
-            if (blocker.kind === 'acidwall') this.acidTick(e, ACID_WALL_DPS, ACID_WALL_SHELL_DPS, ACID_WALL_METAL_DPS, dt);
+            if (blocker.kind === 'shockwall') this.withMul(blocker.kind, () => this.zapTick(e, SHOCK_WALL_DPS, SHOCK_WALL_WATER_DPS, dt));
+            if (blocker.kind === 'acidwall') this.withMul(blocker.kind, () => this.acidTick(e, ACID_WALL_DPS, ACID_WALL_SHELL_DPS, ACID_WALL_METAL_DPS, dt));
             if (blocker.hp <= 0) {
               if (blocker.kind === 'blastwall') this.explodeMine(blocker);
               else {

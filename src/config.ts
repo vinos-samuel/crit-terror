@@ -635,6 +635,14 @@ export function isBastionMerge(placed: TowerKind, existing: TowerKind): boolean 
   return mergeInto(placed, existing, false) === 'bastion';
 }
 
+/** The two base Legos that make a merged tower. Null for a toolbar piece. */
+export function mergeParents(kind: TowerKind): readonly [ToolKind, ToolKind] | null {
+  for (const [a, b, into] of MERGE_PAIRS) {
+    if (into === kind) return [a, b];
+  }
+  return null;
+}
+
 export const MERGE_CUE: Record<MergeKind, readonly [string, string]> = {
   bastion: ['MERGE!', 'BASTION!'],
   missiler: ['MISSILE!', 'LOCK ON!'],

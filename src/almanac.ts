@@ -405,6 +405,8 @@ export interface AlmanacLayout {
   pageLabel: { x: number; y: number };
   spotlight: Rect;
   paged: boolean;
+  cashPill: Rect;
+  upgradeBtn: Rect;
 }
 
 export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): AlmanacLayout {
@@ -461,6 +463,16 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
   }
   const prev: Rect = { x: grid.x + 8, y: grid.y + grid.h - pagerH + 4, w: L.portrait ? 110 : 128, h: pagerH - 10 };
   const next: Rect = { x: grid.x + grid.w - (L.portrait ? 118 : 136), y: prev.y, w: L.portrait ? 110 : 128, h: prev.h };
+  const cashPill: Rect = L.portrait
+    ? { x: close.x - 118, y: book.y + 16, w: 108, h: 40 }
+    : { x: A_tabsEnd(tabs) + 10, y: tabY + 6, w: 108, h: tabH - 12 };
+  const upgradeH = L.portrait ? 46 : 52;
+  const upgradeBtn: Rect = {
+    x: spotlight.x + 14,
+    y: spotlight.y + spotlight.h - upgradeH - 12,
+    w: spotlight.w - 28,
+    h: upgradeH,
+  };
   return {
     book,
     close,
@@ -472,7 +484,13 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
     pageLabel: { x: grid.x + grid.w / 2, y: prev.y + prev.h / 2 },
     spotlight,
     paged,
+    cashPill,
+    upgradeBtn,
   };
+}
+
+function A_tabsEnd(tabs: Record<AlmanacTab, Rect>) {
+  return tabs.bugs.x + tabs.bugs.w;
 }
 
 export function towerLabel(kind: TowerKind): string {
