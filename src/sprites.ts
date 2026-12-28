@@ -92,6 +92,12 @@ export const PAL = {
   metal: '#b7c0c8',
   metalHi: '#e4ebf0',
   metalDeep: '#6a7380',
+  trick: '#c984d6',
+  trickHi: '#e8b8f0',
+  trickDeep: '#8a4ea0',
+  xray: '#5ec8c0',
+  xrayHi: '#b6f0ea',
+  xrayDeep: '#2a7f7a',
 };
 
 export type SpriteName =
@@ -272,7 +278,24 @@ export type SpriteName =
   | 'stormsky'
   | 'meltcrusher'
   | 'megagatherer'
-  | 'frozenrazor';
+  | 'frozenrazor'
+  | 'bricktrick'
+  | 'bricktrickOpen'
+  | 'trickwall'
+  | 'trickshot'
+  | 'tricklob'
+  | 'trickpunch'
+  | 'frosttrick'
+  | 'spiketrick'
+  | 'gluetrick'
+  | 'trickbank'
+  | 'trickbomb'
+  | 'trickspring'
+  | 'zaptrick'
+  | 'melttrick'
+  | 'doubletrick'
+  | 'xrayA'
+  | 'xrayB';
 
 export const BOIL_FRAMES = 3;
 
@@ -2684,6 +2707,106 @@ const drawFrozenRazor: Drawer = (ctx, rng) => {
   eye(ctx, rng, 56, 74, 3.8, 0.2, 0, 0.5);
 };
 
+function trickBugBody(ctx: CanvasRenderingContext2D, rng: Rng, fill: string, hi: string, deep: string) {
+  ground(ctx, rng, 50, 90, 34);
+  shape(ctx, ellipsePts(50, 58, 32, 26, 18), rng, { fill, lw: 3.3 });
+  hatch(ctx, ellipsePts(62, 64, 16, 12, 12), rng, deep, 4, 1.1, 0.35);
+  shape(ctx, ellipsePts(36, 50, 10, 8, 12), rng, { fill: hi, lw: 2.2 });
+  eye(ctx, rng, 36, 54, 6.2, -0.45, 0, 0.5);
+  eye(ctx, rng, 52, 54, 6.2, -0.35, 0, 0.5);
+  const mouth: Pt[] = [
+    { x: 34, y: 68 },
+    { x: 52, y: 68 },
+    { x: 49, y: 74 },
+    { x: 43, y: 76 },
+    { x: 37, y: 74 },
+  ];
+  shape(ctx, mouth, rng, { fill: PAL.mouth, lw: 1.8, sketch: false });
+  stud(ctx, rng, 70, 30, 9, PAL.yellowHi, PAL.goldDark);
+}
+
+const drawBrickTrick: Drawer = (ctx, rng) => {
+  trickBugBody(ctx, rng, PAL.trick, PAL.trickHi, PAL.trickDeep);
+};
+
+const drawBrickTrickOpen: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 8, 50, 70, 36, 9, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 4);
+  brickBlock(ctx, rng, 22, 22, 38, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 2);
+  shape(ctx, ellipsePts(78, 58, 11, 9, 12), rng, { fill: PAL.trickHi, lw: 2.2 });
+  eye(ctx, rng, 34, 42, 4.8, 0.6, 0, 0.55);
+  eye(ctx, rng, 48, 42, 4.8, 0.6, 0, 0.55);
+  stud(ctx, rng, 72, 16, 8, PAL.yellowHi, PAL.goldDark);
+};
+
+function drawTrickMerge(front: string, top: string, side: string, accent: 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'twin'): Drawer {
+  return (ctx, rng) => {
+    if (accent === 'spike' || accent === 'glue' || accent === 'bomb') {
+      ground(ctx, rng, 50, 92, 36);
+      shape(ctx, ellipsePts(50, 70, 34, 16, 16), rng, { fill: front, lw: 3 });
+      if (accent === 'spike') {
+        line(ctx, [{ x: 28, y: 62 }, { x: 32, y: 46 }], rng, 2.6, side);
+        line(ctx, [{ x: 50, y: 60 }, { x: 50, y: 42 }], rng, 2.6, side);
+        line(ctx, [{ x: 70, y: 62 }, { x: 66, y: 46 }], rng, 2.6, side);
+      } else if (accent === 'glue') {
+        shape(ctx, ellipsePts(50, 74, 22, 8, 12), rng, { fill: PAL.yellow, lw: 2 });
+      } else {
+        shape(ctx, ellipsePts(50, 68, 14, 12, 12), rng, { fill: PAL.bomb, lw: 2.4 });
+        line(ctx, [{ x: 50, y: 56 }, { x: 58, y: 46 }], rng, 2.2, PAL.orange);
+      }
+      eye(ctx, rng, 38, 68, 4.4, -0.3, 0, 0.5);
+      eye(ctx, rng, 52, 68, 4.4, -0.2, 0, 0.5);
+      stud(ctx, rng, 70, 52, 6, PAL.yellowHi, PAL.goldDark);
+      return;
+    }
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
+    if (accent === 'wall') {
+      brickBlock(ctx, rng, 16, 30, 52, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+    } else if (accent === 'gun' || accent === 'ice' || accent === 'zap' || accent === 'acid') {
+      brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      shape(ctx, rectPts(52, 36, 32, 12, 3), rng, { fill: PAL.gray, lw: 2.6 });
+      shape(ctx, rectPts(80, 33, 10, 18, 3), rng, { fill: PAL.grayDark, lw: 2.4 });
+    } else if (accent === 'lob') {
+      brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      line(ctx, [{ x: 54, y: 28 }, { x: 78, y: 16 }], rng, 3.2, side);
+      shape(ctx, ellipsePts(82, 14, 6, 6, 10), rng, { fill: top, lw: 2 });
+    } else if (accent === 'fist') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      shape(ctx, ellipsePts(72, 40, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+    } else if (accent === 'bank') {
+      brickBlock(ctx, rng, 20, 30, 36, 26, 7, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+      stud(ctx, rng, 62, 24, 6, PAL.goldHi, PAL.goldDark);
+    } else if (accent === 'spring') {
+      brickBlock(ctx, rng, 20, 34, 34, 22, 7, { front, top, side }, 2);
+      line(ctx, [{ x: 58, y: 34 }, { x: 58, y: 16 }, { x: 70, y: 22 }, { x: 70, y: 10 }], rng, 2.8, PAL.greenDark);
+    } else if (accent === 'twin') {
+      brickBlock(ctx, rng, 16, 28, 28, 26, 7, { front, top, side }, 2);
+      brickBlock(ctx, rng, 48, 28, 28, 26, 7, { front, top, side }, 2);
+    }
+    eye(ctx, rng, 30, 50, 4.4, 0.5, 0, 0.55);
+    eye(ctx, rng, 43, 50, 4.4, 0.5, 0, 0.55);
+    stud(ctx, rng, 74, 22, 6, PAL.yellowHi, PAL.goldDark);
+  };
+}
+
+function drawXray(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 32);
+    const bob = step === 0 ? 0 : 2;
+    shape(ctx, ellipsePts(52, 58 + bob, 28, 22, 16), rng, { fill: PAL.xray, lw: 3.2 });
+    hatch(ctx, ellipsePts(62, 64 + bob, 14, 10, 10), rng, PAL.xrayDeep, 4, 1, 0.3);
+    shape(ctx, ellipsePts(34, 52 + bob, 12, 11, 12), rng, { fill: PAL.xrayHi, lw: 2.4 });
+    shape(ctx, ellipsePts(34, 52 + bob, 7, 7, 10), rng, { fill: '#e8fbff', lw: 1.8, sketch: false });
+    eye(ctx, rng, 34, 52 + bob, 4.2, -0.2, 0, 0.45);
+    eye(ctx, rng, 50, 52 + bob, 5.4, -0.35, 0, 0.5);
+    line(ctx, [{ x: 28, y: 40 + bob }, { x: 22, y: 26 + bob }], rng, 2.2);
+    line(ctx, [{ x: 40, y: 38 + bob }, { x: 46, y: 24 + bob }], rng, 2.2);
+    line(ctx, [{ x: 24, y: 70 + bob }, { x: 16, y: 84 }], rng, 2.6, PAL.xrayDeep);
+    line(ctx, [{ x: 70, y: 70 + bob }, { x: 80, y: 84 }], rng, 2.6, PAL.xrayDeep);
+  };
+}
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -2863,4 +2986,21 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   meltcrusher: drawMeltCrusher,
   megagatherer: drawMegaGatherer,
   frozenrazor: drawFrozenRazor,
+  bricktrick: drawBrickTrick,
+  bricktrickOpen: drawBrickTrickOpen,
+  trickwall: drawTrickMerge(PAL.trick, PAL.trickHi, PAL.trickDeep, 'wall'),
+  trickshot: drawTrickMerge(PAL.blue, PAL.blueTop, PAL.blueSide, 'gun'),
+  tricklob: drawTrickMerge(PAL.orange, PAL.orangeHi, PAL.orangeDark, 'lob'),
+  trickpunch: drawTrickMerge(PAL.red, PAL.redTop, PAL.redSide, 'fist'),
+  frosttrick: drawTrickMerge(PAL.ice, PAL.iceTop, PAL.iceSide, 'ice'),
+  spiketrick: drawTrickMerge(PAL.steel, PAL.steelHi, PAL.steelDark, 'spike'),
+  gluetrick: drawTrickMerge(PAL.yellow, PAL.yellowHi, PAL.goldDark, 'glue'),
+  trickbank: drawTrickMerge(PAL.gold, PAL.goldHi, PAL.goldDark, 'bank'),
+  trickbomb: drawTrickMerge(PAL.bomb, PAL.bombHi, PAL.grayDark, 'bomb'),
+  trickspring: drawTrickMerge(PAL.spring, PAL.springHi, PAL.greenDark, 'spring'),
+  zaptrick: drawTrickMerge(PAL.zapBlue, PAL.blueTop, PAL.zapDeep, 'zap'),
+  melttrick: drawTrickMerge(PAL.acid, PAL.acidHi, PAL.acidDeep, 'acid'),
+  doubletrick: drawTrickMerge(PAL.trick, PAL.trickHi, PAL.trickDeep, 'twin'),
+  xrayA: drawXray(0),
+  xrayB: drawXray(1),
 };

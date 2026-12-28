@@ -26,7 +26,7 @@ export interface MergeRecipe {
   into: MergeKind;
 }
 
-/** Same 54 recipes as the game. Copied here so config stays untouched. */
+/** Same 90 recipes as the game. Copied here so config stays untouched. */
 export const ALMANAC_MERGES: readonly MergeRecipe[] = [
   { a: 'shooter', b: 'wall', into: 'bastion' },
   { a: 'shooter', b: 'trap', into: 'missiler' },
@@ -105,6 +105,19 @@ export const ALMANAC_MERGES: readonly MergeRecipe[] = [
   { a: 'tingling', b: 'corroding', into: 'acidzapper' },
   { a: 'tingling', b: 'tingling', into: 'voltcannon' },
   { a: 'corroding', b: 'corroding', into: 'acidblaster' },
+  { a: 'bricktrick', b: 'wall', into: 'trickwall' },
+  { a: 'bricktrick', b: 'shooter', into: 'trickshot' },
+  { a: 'bricktrick', b: 'lobber', into: 'tricklob' },
+  { a: 'bricktrick', b: 'smacker', into: 'trickpunch' },
+  { a: 'bricktrick', b: 'ice', into: 'frosttrick' },
+  { a: 'bricktrick', b: 'spikebrick', into: 'spiketrick' },
+  { a: 'bricktrick', b: 'trap', into: 'gluetrick' },
+  { a: 'bricktrick', b: 'gatherer', into: 'trickbank' },
+  { a: 'bricktrick', b: 'blaster', into: 'trickbomb' },
+  { a: 'bricktrick', b: 'spring', into: 'trickspring' },
+  { a: 'bricktrick', b: 'tingling', into: 'zaptrick' },
+  { a: 'bricktrick', b: 'corroding', into: 'melttrick' },
+  { a: 'bricktrick', b: 'bricktrick', into: 'doubletrick' },
 ];
 
 /** 20 campaign critters + 3 Endless bosses + Sap Beetle. Mini Mites stay off the list. */
@@ -143,6 +156,7 @@ const LEGO_ROLE: Record<ToolKind, string> = {
   spring: 'AIR',
   tingling: 'GROUND',
   corroding: 'GROUND',
+  bricktrick: 'TRICK',
 };
 
 const LEGO_BLURB: Record<ToolKind, string> = {
@@ -158,6 +172,7 @@ const LEGO_BLURB: Record<ToolKind, string> = {
   spring: 'Spring-punches flyers ahead of it. Heavy hits crack flying shells.',
   tingling: 'Fires electric studs down the lane. Heavy zaps on water-covered Lake Lice.',
   corroding: 'Fires acid studs down the lane. Melts Metal Ants and cracks shells.',
+  bricktrick: 'Pretends to be a bug. Ordinary bugs walk past, then it drops the disguise and lands a surprise hit. A small stud shows it is yours.',
 };
 
 const MERGE_BLURB: Record<MergeKind, string> = {
@@ -238,6 +253,19 @@ const MERGE_BLURB: Record<MergeKind, string> = {
   acidzapper: 'Fires electric and corrosive studs. Hits Lake Lice and Metal Ants.',
   voltcannon: 'High-voltage rapid lightning studs that shred wet bugs.',
   acidblaster: 'A heavy corrosive cannon that dissolves Metal Ants and shells.',
+  trickwall: 'A disguised wall. Surprise-hits close bugs, then blocks while revealed.',
+  trickshot: 'A disguised shooter. Surprise-hits, then fires studs down the lane.',
+  tricklob: 'A disguised lobber. Surprise-hits and lobs studs at flyers and bugs.',
+  trickpunch: 'A disguised smacker. Surprise-hits and punches bugs up close.',
+  frosttrick: 'A disguised ice shooter. Surprise-hits, chills bugs, and cools lava.',
+  spiketrick: 'Disguised floor spikes. Pokes walkers and surprise-hits close bugs.',
+  gluetrick: 'Disguised glue. Slows walkers and surprise-hits close bugs.',
+  trickbank: 'A disguised gatherer. Catches bricks and surprise-hits close bugs.',
+  trickbomb: 'A disguised bomb. Surprise-hits, then explodes. X-Ray Bugs set it off.',
+  trickspring: 'A disguised spring. Surprise-hits ground bugs and punches flyers.',
+  zaptrick: 'A disguised zapper. Surprise-hits and fires electric studs.',
+  melttrick: 'A disguised acid shooter. Surprise-hits and fires melting studs.',
+  doubletrick: 'Two Brick Tricks. Bigger surprise hit and a quicker hide.',
 };
 
 const TRIPLE_BLURB: Record<TripleKind, string> = {
@@ -281,6 +309,7 @@ const BUG_TRAITS: Record<EnemyKind, string[]> = {
   miniMite: ['FAST', 'GROUND'],
   lakeLice: ['WATER', 'GROUND'],
   metalAnt: ['SHELL', 'METAL', 'GROUND'],
+  xray: ['X-RAY', 'SHELL', 'GROUND'],
 };
 
 const BUG_BLURB: Record<EnemyKind, string> = {
@@ -309,6 +338,7 @@ const BUG_BLURB: Record<EnemyKind, string> = {
   miniMite: 'Tiny and fast. Does not split again.',
   lakeLice: 'Glossy water coat. Ordinary studs take a while. Tingling Studder zaps it.',
   metalAnt: 'Slow steel armor. Ordinary studs tickle it. Corroding Stud melts it.',
+  xray: 'Sees through Brick Trick and chews it like any other tower. Brick Blaster pops it.',
 };
 
 const BUG_WEAK: Record<EnemyKind, string> = {
@@ -337,6 +367,7 @@ const BUG_WEAK: Record<EnemyKind, string> = {
   miniMite: 'Shooter, Spike Brick',
   lakeLice: 'Tingling Studder',
   metalAnt: 'Corroding Stud',
+  xray: 'Brick Blaster',
 };
 
 export function hpBadge(hp: number): string {
@@ -417,7 +448,8 @@ export function tabCount(tab: AlmanacTab): number {
 }
 
 export function pageSize(L: Layout, tab: AlmanacTab): number {
-  if (tab === 'legos' || tab === 'triples') return 12;
+  if (tab === 'legos') return L.portrait ? 12 : 14;
+  if (tab === 'triples') return 12;
   if (L.portrait) return tab === 'merges' ? 8 : 8;
   return 12;
 }
@@ -485,7 +517,7 @@ export function almanacLayout(L: Layout, tab: AlmanacTab, page: number): Almanac
   };
   const paged = pageCount(L, tab) > 1;
   const pagerH = paged ? (L.portrait ? 52 : 56) : 0;
-  const cols = tab === 'legos' || tab === 'triples' ? (L.portrait ? 2 : 6) : L.portrait ? 2 : 4;
+  const cols = tab === 'legos' ? (L.portrait ? 2 : 7) : tab === 'triples' ? (L.portrait ? 2 : 6) : L.portrait ? 2 : 4;
   const rows = tab === 'legos' || tab === 'triples' ? (L.portrait ? 6 : 2) : L.portrait ? 4 : 3;
   const gap = L.portrait ? 8 : 10;
   const innerW = grid.w - 16;

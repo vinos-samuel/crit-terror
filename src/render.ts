@@ -221,9 +221,22 @@ const MERGE_TINT: Record<AnyMergeKind, string> = {
   meltcrusher: 'rgba(125,190,74,0.95)',
   megagatherer: 'rgba(232,180,35,0.95)',
   frozenrazor: 'rgba(126,212,240,0.95)',
+  trickwall: 'rgba(201,132,214,0.95)',
+  trickshot: 'rgba(163,194,245,0.95)',
+  tricklob: 'rgba(244,160,90,0.95)',
+  trickpunch: 'rgba(244,161,154,0.95)',
+  frosttrick: 'rgba(126,212,240,0.95)',
+  spiketrick: 'rgba(197,206,214,0.95)',
+  gluetrick: 'rgba(248,213,90,0.95)',
+  trickbank: 'rgba(232,180,35,0.95)',
+  trickbomb: 'rgba(63,58,54,0.95)',
+  trickspring: 'rgba(125,190,74,0.95)',
+  zaptrick: 'rgba(90,160,240,0.95)',
+  melttrick: 'rgba(125,190,74,0.95)',
+  doubletrick: 'rgba(201,132,214,0.95)',
 };
 
-const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0'];
+const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0', '#c984d6'];
 
 export function titleLayout(L: Layout) {
   const gallery: Rect[] = [];
@@ -320,7 +333,7 @@ export type OverlayExtra = 'next' | 'endless' | null;
 
 export function overlayExtra(g: { endless: boolean; phase: string; levelId: number }): OverlayExtra {
   if (g.endless || g.phase !== 'won') return null;
-  return g.levelId < 11 ? 'next' : 'endless';
+  return g.levelId < 12 ? 'next' : 'endless';
 }
 
 export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: OverlayExtra = null) {
@@ -403,6 +416,7 @@ export class Renderer {
     spring: 1,
     tingling: 1,
     corroding: 1,
+    bricktrick: 1,
   };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -590,8 +604,10 @@ export class Renderer {
       this.drawSprite('miniMite', cx, bottom, size * 0.7, frame);
     } else if (kind === 'lakeLice') {
       this.drawSprite(Math.floor(time * 6) % 2 ? 'lakeLiceA' : 'lakeLiceB', cx, bottom, size * 1.02, frame);
-    } else if (kind === 'metalAnt') {
+    }     else if (kind === 'metalAnt') {
       this.drawSprite(Math.floor(time * 5) % 2 ? 'metalAntA' : 'metalAntB', cx, bottom, size * 1.12, frame);
+    } else if (kind === 'xray') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'xrayA' : 'xrayB', cx, bottom, size * 1.04, frame);
     } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
@@ -818,6 +834,7 @@ export class Renderer {
     else if (kind === 'meltknuckle') name = 'meltknuckle';
     else if (kind === 'zapspring') name = 'zapspring';
     else if (kind === 'acidspring') name = 'acidspring';
+    else if (kind === 'bricktrick') name = 'bricktrick';
     else name = kind as SpriteName;
     const o = alpha === undefined ? {} : { alpha };
     if (isFloorKind(kind)) this.drawSprite(name, cx, bottom + size * 0.06, size * 0.96, frame, o);
@@ -972,6 +989,7 @@ export class Renderer {
         : null;
     const drawSize = isTripleKind(tw.kind) ? Math.min(size * 1.02, L.cellW * 0.94, L.cellH * 0.98) : size;
     if (punchName) this.drawSprite(punchName, 0, 0, size, frame);
+    else if (tw.kind === 'bricktrick' && !tw.disguised) this.drawSprite('bricktrickOpen', 0, 0, drawSize, frame);
     else this.drawTowerSprite(tw.kind, 0, 0, drawSize, frame, ratio);
     this.ctx.restore();
     if (gun && tw.recoil > 0.6) {
@@ -1267,6 +1285,10 @@ export class Renderer {
       if (e.eating) rot += Math.sin(a * 8) * 0.04;
       const step = Math.floor(a * 5) % 2 === 0 ? 'metalAntA' : 'metalAntB';
       this.drawSprite(step, cx, bottom, size * 1.16, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'xray') {
+      if (e.eating) rot += Math.sin(a * 10) * 0.05;
+      const step = Math.floor(a * 6) % 2 === 0 ? 'xrayA' : 'xrayB';
+      this.drawSprite(step, cx, bottom, size * 1.04, frame, { sx, sy, rot, alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -1726,6 +1748,20 @@ export class Renderer {
       meltcrusher: PAL.acid,
       megagatherer: PAL.gold,
       frozenrazor: PAL.ice,
+      bricktrick: PAL.trick,
+      trickwall: PAL.trick,
+      trickshot: PAL.blue,
+      tricklob: PAL.orange,
+      trickpunch: PAL.red,
+      frosttrick: PAL.ice,
+      spiketrick: PAL.steel,
+      gluetrick: PAL.yellow,
+      trickbank: PAL.gold,
+      trickbomb: PAL.bomb,
+      trickspring: PAL.spring,
+      zaptrick: PAL.zapBlue,
+      melttrick: PAL.acid,
+      doubletrick: PAL.trick,
     };
     toolsOnPage(v.toolPage).forEach((kind, i) => {
       const r = toolRect(L, kind, v.toolPage) ?? L.tools[kind];
@@ -1737,7 +1773,7 @@ export class Renderer {
       if (v.denyTool?.kind === kind) dx = Math.sin(v.denyTool.t * 50) * 6 * (v.denyTool.t / 0.4);
       const rr = { ...r, x: r.x + dx };
       const y = this.button(rr, colors[kind], 200 + i, { lift, selected });
-      const labelSize = L.portrait ? 13 : 16;
+      const labelSize = L.portrait ? (v.toolPage === 1 ? 12 : 13) : v.toolPage === 1 ? 14 : 16;
       inkText(this.ctx, stats.label, rr.x + rr.w / 2, y + (L.portrait ? 26 : 22), {
         size: labelSize,
         fill: '#fffdf7',
@@ -2380,7 +2416,7 @@ export class Renderer {
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10 or 11  ·  0 is Endless', T.footer.x, T.footer.y, {
+    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10, 11, or 12  ·  0 is Endless', T.footer.x, T.footer.y, {
       size: 22,
       font: 'hand',
       fill: '#8a8378',
@@ -2462,10 +2498,10 @@ export class Renderer {
     }
 
     const tabMeta: { id: AlmanacTab; label: string }[] = [
-      { id: 'legos', label: 'LEGOS (12)' },
-      { id: 'merges', label: 'MERGES (77)' },
+      { id: 'legos', label: 'LEGOS (13)' },
+      { id: 'merges', label: 'MERGES (90)' },
       { id: 'triples', label: 'TRIPLES (12)' },
-      { id: 'bugs', label: 'BUGS (24)' },
+      { id: 'bugs', label: 'BUGS (25)' },
     ];
     for (const t of tabMeta) {
       const rect = A.tabs[t.id];

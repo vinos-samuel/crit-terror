@@ -154,7 +154,7 @@ function applyUnlocks(records: Records): { records: Records; changed: boolean } 
   let changed = false;
   for (const id of LEVEL_IDS) {
     if (!records.levels[id]) continue;
-    const next = Math.min(11, id + 1) as LevelId;
+    const next = Math.min(12, id + 1) as LevelId;
     if (next > unlocked) {
       unlocked = next;
       changed = true;
@@ -276,7 +276,7 @@ export function recordEndless(
 
 /**
  * Remember leftover bricks for the next campaign level. Keeps the best bonus, already capped.
- * Clearing Level 11 does nothing — Endless stays on its own stash.
+ * Clearing Level 12 does nothing — Endless stays on its own stash.
  */
 export function bankCarry(
   records: Records,
