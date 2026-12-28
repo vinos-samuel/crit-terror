@@ -2,7 +2,7 @@ import '@fontsource/luckiest-guy/400.css';
 import '@fontsource/patrick-hand/400.css';
 import './style.css';
 import { almanacLayout, legoButtonRect, pageCount, pageSize, tabCount, type AlmanacTab } from './almanac';
-import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, toolsOnPage, type AnyMergeKind, type LevelId, type TowerKind } from './config';
+import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, nextToolPage, toolsOnPage, type AnyMergeKind, type LevelId, type TowerKind } from './config';
 import { mulberry32 } from './ink';
 import { cellAt, hit, toolRect } from './layout';
 import { overlayExtra, overlayLayout, perkCardLayout, Renderer, titleLayout, type Effect, type ViewState } from './render';
@@ -459,6 +459,35 @@ function handleEvents(events: GameEvent[]) {
           zaptrick: ['#fff3a0', '#e8b8f0'],
           melttrick: ['#c8f08a', '#e8b8f0'],
           doubletrick: ['#e8b8f0', '#fff3a6'],
+          boomerangfort: ['#ffd08a', '#f4a19a'],
+          boomerangshooter: ['#ffd08a', '#a3c2f5'],
+          skyboomerang: ['#ffd7a8', '#ffd08a'],
+          boomerangfist: ['#ffd08a', '#f4a19a'],
+          frostboomerang: ['#c8f2ff', '#ffd08a'],
+          spikyboomerang: ['#d5dde6', '#ffd08a'],
+          stickyboomerang: ['#f8d55a', '#ffd08a'],
+          boomerangbank: ['#ffe27a', '#ffd08a'],
+          boomboomerang: ['#ffb15a', '#ffd08a'],
+          springboomerang: ['#b6e08a', '#ffd08a'],
+          zapboomerang: ['#fff3a0', '#ffd08a'],
+          acidboomerang: ['#c8f08a', '#ffd08a'],
+          trickboomerang: ['#e8b8f0', '#ffd08a'],
+          twinboomerang: ['#ffd08a', '#fff3a6'],
+          magnetwall: ['#f0a0aa', '#f4a19a'],
+          magnetshooter: ['#f0a0aa', '#a3c2f5'],
+          magnetlobber: ['#f0a0aa', '#ffd7a8'],
+          magnetfist: ['#f0a0aa', '#f4a19a'],
+          frostmagnet: ['#c8f2ff', '#f0a0aa'],
+          spikymagnet: ['#d5dde6', '#f0a0aa'],
+          stickymagnet: ['#f8d55a', '#f0a0aa'],
+          magnetbank: ['#ffe27a', '#f0a0aa'],
+          magnetmine: ['#ffb15a', '#f0a0aa'],
+          magnetspring: ['#b6e08a', '#f0a0aa'],
+          zapmagnet: ['#fff3a0', '#f0a0aa'],
+          acidmagnet: ['#c8f08a', '#f0a0aa'],
+          trickmagnet: ['#e8b8f0', '#f0a0aa'],
+          megamagnet: ['#f0a0aa', '#fff3a6'],
+          magnetboomerang: ['#f0a0aa', '#ffd08a'],
         };
         addEffect({
           kind: 'puff',
@@ -1052,7 +1081,7 @@ function onPointerDown(ev: PointerEvent) {
       view.selected = null;
       return;
     case 'page':
-      view.toolPage = view.toolPage === 0 ? 1 : 0;
+      view.toolPage = nextToolPage(view.toolPage);
       view.selected = null;
       return;
     case 'perk0':
@@ -1205,7 +1234,7 @@ window.addEventListener('keydown', (e) => {
   if (view.paused) return;
   if (e.key === 'Tab' || e.key === 'q' || e.key === 'Q') {
     e.preventDefault();
-    view.toolPage = view.toolPage === 0 ? 1 : 0;
+    view.toolPage = nextToolPage(view.toolPage);
     view.selected = null;
     return;
   }
@@ -1215,8 +1244,6 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '3' && tools[2]) selectTool(tools[2]);
   else if (e.key === '4' && tools[3]) selectTool(tools[3]);
   else if (e.key === '5' && tools[4]) selectTool(tools[4]);
-  else if (e.key === '6' && tools[5]) selectTool(tools[5]);
-  else if (e.key === '7' && tools[6]) selectTool(tools[6]);
   else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
@@ -1322,8 +1349,8 @@ async function boot() {
     view.hold = true;
     view.paused = false;
     renderer.setTheme('quarry');
-  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12' || shot === '13') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -1355,8 +1382,18 @@ async function boot() {
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;
     }
+    if (level === 13) {
+      view.toolPage = 2;
+      handleEvents([
+        { type: 'pop', row: 2, x: 5.1 },
+        { type: 'burrow', row: 3, x: 4.55 },
+        { type: 'yank', row: 1, x: 4.8 },
+      ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
     if (level === 12) {
-      view.toolPage = 1;
+      view.toolPage = 2;
       handleEvents([{ type: 'tricked', row: 1, col: 2, x: 2.7 }]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;
