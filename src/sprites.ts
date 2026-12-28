@@ -2872,10 +2872,49 @@ function drawXray(step: 0 | 1): Drawer {
   };
 }
 
+function boomShape(cx: number, cy: number, s = 1): Pt[] {
+  return [
+    { x: cx - 24 * s, y: cy + 2 * s },
+    { x: cx - 16 * s, y: cy - 8 * s },
+    { x: cx - 4 * s, y: cy - 18 * s },
+    { x: cx + 6 * s, y: cy - 14 * s },
+    { x: cx + 2 * s, y: cy - 4 * s },
+    { x: cx + 16 * s, y: cy + 2 * s },
+    { x: cx + 24 * s, y: cy + 12 * s },
+    { x: cx + 14 * s, y: cy + 16 * s },
+    { x: cx + 4 * s, y: cy + 6 * s },
+    { x: cx - 8 * s, y: cy + 14 * s },
+    { x: cx - 20 * s, y: cy + 12 * s },
+  ];
+}
+
+function drawBoom(ctx: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, s = 1) {
+  shape(ctx, boomShape(cx, cy, s), rng, { fill: PAL.boom, lw: 2.4 });
+  shape(ctx, boomShape(cx - 1 * s, cy - 1 * s, s * 0.55), rng, { fill: PAL.boomHi, lw: 1.4, sketch: false });
+}
+
+function drawHorseshoe(ctx: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, s = 1) {
+  const outer: Pt[] = [
+    { x: cx - 14 * s, y: cy + 12 * s },
+    { x: cx - 14 * s, y: cy - 2 * s },
+    { x: cx - 8 * s, y: cy - 14 * s },
+    { x: cx + 8 * s, y: cy - 14 * s },
+    { x: cx + 14 * s, y: cy - 2 * s },
+    { x: cx + 14 * s, y: cy + 12 * s },
+    { x: cx + 7 * s, y: cy + 12 * s },
+    { x: cx + 7 * s, y: cy - 1 * s },
+    { x: cx + 3 * s, y: cy - 7 * s },
+    { x: cx - 3 * s, y: cy - 7 * s },
+    { x: cx - 7 * s, y: cy - 1 * s },
+    { x: cx - 7 * s, y: cy + 12 * s },
+  ];
+  shape(ctx, outer, rng, { fill: PAL.steel, lw: 2.4 });
+  shape(ctx, rectPts(cx - 15 * s, cy + 8 * s, 9 * s, 8 * s, 2), rng, { fill: PAL.red, lw: 1.8 });
+  shape(ctx, rectPts(cx + 6 * s, cy + 8 * s, 9 * s, 8 * s, 2), rng, { fill: PAL.blue, lw: 1.8 });
+}
+
 const drawBoomerangStud: Drawer = (ctx, rng) => {
-  shape(ctx, ellipsePts(50, 50, 28, 10, 14), rng, { fill: PAL.boom, lw: 2.6 });
-  shape(ctx, ellipsePts(28, 50, 10, 8, 10), rng, { fill: PAL.boomHi, lw: 2 });
-  shape(ctx, ellipsePts(72, 50, 10, 8, 10), rng, { fill: PAL.boomDeep, lw: 2 });
+  drawBoom(ctx, rng, 50, 52, 1.15);
 };
 
 const drawBoomerangBrick: Drawer = (ctx, rng) => {
@@ -2883,7 +2922,8 @@ const drawBoomerangBrick: Drawer = (ctx, rng) => {
   brickBlock(ctx, rng, 12, 56, 62, 32, 8, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 4);
   mortar(ctx, rng, 12, 56, 62, 32, 2);
   brickBlock(ctx, rng, 22, 30, 38, 26, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
-  shape(ctx, ellipsePts(70, 28, 18, 7, 12), rng, { fill: PAL.boomHi, lw: 2.4 });
+  mortar(ctx, rng, 22, 30, 38, 26, 2);
+  drawBoom(ctx, rng, 74, 26, 0.72);
   eye(ctx, rng, 32, 46, 4.6, 0.45, 0, 0.55);
   eye(ctx, rng, 46, 46, 4.6, 0.45, 0, 0.55);
 };
@@ -2892,87 +2932,157 @@ const drawMagnetBrick: Drawer = (ctx, rng) => {
   ground(ctx, rng, 48, 89, 40);
   brickBlock(ctx, rng, 12, 54, 64, 34, 8, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 4);
   mortar(ctx, rng, 12, 54, 64, 34, 2);
-  shape(ctx, ellipsePts(50, 32, 22, 16, 14), rng, { fill: PAL.steel, lw: 2.8 });
-  shape(ctx, ellipsePts(50, 34, 12, 9, 12), rng, { fill: PAL.white, lw: 2, sketch: false });
-  shape(ctx, rectPts(30, 28, 10, 16, 3), rng, { fill: PAL.red, lw: 2.2 });
-  shape(ctx, rectPts(60, 28, 10, 16, 3), rng, { fill: PAL.blue, lw: 2.2 });
+  drawHorseshoe(ctx, rng, 52, 28, 1);
   eye(ctx, rng, 32, 68, 4.4, 0.3, 0, 0.5);
   eye(ctx, rng, 48, 68, 4.4, 0.3, 0, 0.5);
 };
 
-function drawBoomMerge(front: string, top: string, side: string, accent: 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'trick' | 'twin'): Drawer {
+type MergeAccent = 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'trick' | 'twin';
+
+function drawFloorMerge(ctx: CanvasRenderingContext2D, rng: Rng, kind: 'boom' | 'magnet', accent: 'spike' | 'glue' | 'bomb') {
+  if (accent === 'spike') {
+    const plate = rectPts(8, 58, 84, 28, 4);
+    shape(ctx, plate, rng, { fill: PAL.steel, lw: 3 });
+    hatch(ctx, rectPts(10, 72, 80, 12, 3), rng, PAL.steelDark, 4, 1, 0.28);
+    for (const x of [22, 38, 54, 70]) stud(ctx, rng, x, 62, 5, PAL.steelHi, PAL.steel);
+    spikeNub(ctx, rng, 24, 60, 22);
+    spikeNub(ctx, rng, 40, 58, 28);
+    spikeNub(ctx, rng, 56, 58, 26);
+    spikeNub(ctx, rng, 72, 60, 20);
+    eye(ctx, rng, 40, 74, 4.2, 0.3, 0, 0.5);
+    eye(ctx, rng, 56, 74, 4.2, 0.3, 0, 0.5);
+  } else if (accent === 'glue') {
+    const splat = ellipsePts(50, 72, 44, 20, 26, rng, 0.35);
+    shape(ctx, splat, rng, { fill: PAL.yellow, lw: 3 });
+    shape(ctx, ellipsePts(50, 73, 30, 11, 20), rng, { stroke: INK, lw: 2, sketch: false });
+    shape(ctx, ellipsePts(34, 62, 8, 3, 10), rng, { fill: PAL.yellowHi, stroke: 'none' });
+    eye(ctx, rng, 40, 70, 3.6, 0.2, 0, 0.5);
+    eye(ctx, rng, 54, 70, 3.6, 0.2, 0, 0.5);
+  } else {
+    const plate = rectPts(10, 58, 80, 28, 6);
+    shape(ctx, plate, rng, { fill: PAL.bomb, lw: 3 });
+    hatch(ctx, rectPts(12, 72, 76, 12, 3), rng, INK, 4, 1, 0.22);
+    shape(ctx, ellipsePts(50, 58, 22, 18, 16), rng, { fill: PAL.crimson, lw: 3 });
+    shape(ctx, ellipsePts(50, 52, 10, 6, 10), rng, { fill: PAL.orange, stroke: 'none' });
+    line(ctx, [{ x: 50, y: 40 }, { x: 58, y: 28 }], rng, 2.4, PAL.gold);
+    eye(ctx, rng, 42, 62, 3.8, 0.2, 0, 0.5);
+    eye(ctx, rng, 56, 62, 3.8, 0.2, 0, 0.5);
+  }
+  if (kind === 'boom') drawBoom(ctx, rng, 78, 52, 0.55);
+  else drawHorseshoe(ctx, rng, 78, 50, 0.62);
+}
+
+function drawBoomMerge(front: string, top: string, side: string, accent: MergeAccent): Drawer {
   return (ctx, rng) => {
     if (accent === 'spike' || accent === 'glue' || accent === 'bomb') {
-      ground(ctx, rng, 50, 92, 36);
-      shape(ctx, ellipsePts(50, 70, 34, 16, 16), rng, { fill: front, lw: 3 });
-      if (accent === 'spike') {
-        line(ctx, [{ x: 28, y: 62 }, { x: 32, y: 46 }], rng, 2.6, side);
-        line(ctx, [{ x: 50, y: 60 }, { x: 50, y: 42 }], rng, 2.6, side);
-        line(ctx, [{ x: 70, y: 62 }, { x: 66, y: 46 }], rng, 2.6, side);
-      } else if (accent === 'glue') {
-        shape(ctx, ellipsePts(50, 74, 22, 8, 12), rng, { fill: PAL.yellow, lw: 2 });
-      } else {
-        shape(ctx, ellipsePts(50, 68, 14, 12, 12), rng, { fill: PAL.bomb, lw: 2.4 });
-      }
-      shape(ctx, ellipsePts(72, 48, 14, 6, 10), rng, { fill: PAL.boomHi, lw: 2 });
-      eye(ctx, rng, 38, 68, 4.2, -0.2, 0, 0.5);
-      eye(ctx, rng, 52, 68, 4.2, -0.2, 0, 0.5);
+      drawFloorMerge(ctx, rng, 'boom', accent);
       return;
     }
     ground(ctx, rng, 48, 89, 40);
     brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
+    mortar(ctx, rng, 10, 58, 64, 30, 2);
     if (accent === 'wall') {
       brickBlock(ctx, rng, 16, 30, 52, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+      mortar(ctx, rng, 16, 30, 52, 28, 2);
     } else if (accent === 'gun' || accent === 'ice' || accent === 'zap' || accent === 'acid') {
       brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 20, 30, 34, 26, 2);
       shape(ctx, rectPts(52, 36, 28, 12, 3), rng, { fill: PAL.gray, lw: 2.4 });
     } else if (accent === 'lob') {
       brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 20, 30, 34, 26, 2);
       line(ctx, [{ x: 54, y: 28 }, { x: 76, y: 16 }], rng, 3, side);
     } else if (accent === 'fist') {
       brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
       shape(ctx, ellipsePts(72, 40, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
     } else if (accent === 'bank') {
       brickBlock(ctx, rng, 20, 30, 36, 26, 7, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+      mortar(ctx, rng, 20, 30, 36, 26, 2);
     } else if (accent === 'spring') {
       brickBlock(ctx, rng, 20, 34, 34, 22, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 20, 34, 34, 22, 2);
       line(ctx, [{ x: 58, y: 34 }, { x: 58, y: 16 }, { x: 70, y: 22 }], rng, 2.8, PAL.greenDark);
     } else if (accent === 'trick') {
       brickBlock(ctx, rng, 20, 30, 36, 26, 7, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 2);
+      mortar(ctx, rng, 20, 30, 36, 26, 2);
       stud(ctx, rng, 70, 22, 6, PAL.yellowHi, PAL.goldDark);
     } else if (accent === 'twin') {
       brickBlock(ctx, rng, 16, 28, 28, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 16, 28, 28, 26, 2);
       brickBlock(ctx, rng, 48, 28, 28, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 48, 28, 28, 26, 2);
+      drawBoom(ctx, rng, 28, 18, 0.48);
+      drawBoom(ctx, rng, 68, 18, 0.48);
     }
-    shape(ctx, ellipsePts(74, 24, 16, 6, 12), rng, { fill: PAL.boomHi, lw: 2.2 });
-    eye(ctx, rng, 30, 50, 4.4, 0.5, 0, 0.55);
-    eye(ctx, rng, 43, 50, 4.4, 0.5, 0, 0.55);
+    if (accent !== 'twin') drawBoom(ctx, rng, 76, 22, 0.58);
+    eye(ctx, rng, 30, 70, 4.4, 0.5, 0, 0.55);
+    eye(ctx, rng, 43, 70, 4.4, 0.5, 0, 0.55);
   };
 }
 
-function drawMagnetMerge(front: string, top: string, side: string, accent: 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'trick' | 'twin'): Drawer {
+function drawMagnetMerge(front: string, top: string, side: string, accent: MergeAccent): Drawer {
   return (ctx, rng) => {
-    drawBoomMerge(front, top, side, accent)(ctx, rng);
-    shape(ctx, ellipsePts(22, 24, 10, 8, 10), rng, { fill: PAL.magnet, lw: 2.2 });
-    shape(ctx, rectPts(16, 20, 5, 10, 2), rng, { fill: PAL.red, lw: 1.6, sketch: false });
-    shape(ctx, rectPts(23, 20, 5, 10, 2), rng, { fill: PAL.blue, lw: 1.6, sketch: false });
+    if (accent === 'spike' || accent === 'glue' || accent === 'bomb') {
+      drawFloorMerge(ctx, rng, 'magnet', accent);
+      return;
+    }
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
+    mortar(ctx, rng, 10, 58, 64, 30, 2);
+    if (accent === 'wall') {
+      brickBlock(ctx, rng, 16, 30, 52, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+      mortar(ctx, rng, 16, 30, 52, 28, 2);
+    } else if (accent === 'gun' || accent === 'ice' || accent === 'zap' || accent === 'acid') {
+      brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 20, 30, 34, 26, 2);
+      shape(ctx, rectPts(52, 36, 28, 12, 3), rng, { fill: PAL.gray, lw: 2.4 });
+    } else if (accent === 'lob') {
+      brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 20, 30, 34, 26, 2);
+      line(ctx, [{ x: 54, y: 28 }, { x: 76, y: 16 }], rng, 3, side);
+    } else if (accent === 'fist') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      shape(ctx, ellipsePts(72, 40, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+    } else if (accent === 'bank') {
+      brickBlock(ctx, rng, 20, 30, 36, 26, 7, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+      mortar(ctx, rng, 20, 30, 36, 26, 2);
+    } else if (accent === 'spring') {
+      brickBlock(ctx, rng, 20, 34, 34, 22, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 20, 34, 34, 22, 2);
+      line(ctx, [{ x: 58, y: 34 }, { x: 58, y: 16 }, { x: 70, y: 22 }], rng, 2.8, PAL.greenDark);
+    } else if (accent === 'trick') {
+      brickBlock(ctx, rng, 20, 30, 36, 26, 7, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 2);
+      mortar(ctx, rng, 20, 30, 36, 26, 2);
+      stud(ctx, rng, 70, 22, 6, PAL.yellowHi, PAL.goldDark);
+    } else if (accent === 'twin') {
+      brickBlock(ctx, rng, 14, 46, 60, 36, 8, { front, top, side }, 4);
+      mortar(ctx, rng, 14, 46, 60, 36, 2);
+    }
+    drawHorseshoe(ctx, rng, accent === 'twin' ? 50 : 74, accent === 'twin' ? 24 : 24, accent === 'twin' ? 1.25 : 0.78);
+    eye(ctx, rng, 30, 70, 4.4, 0.5, 0, 0.55);
+    eye(ctx, rng, 43, 70, 4.4, 0.5, 0, 0.55);
   };
 }
 
 const drawMagnetBoomerang: Drawer = (ctx, rng) => {
   drawBoomerangBrick(ctx, rng);
-  shape(ctx, ellipsePts(22, 24, 10, 8, 10), rng, { fill: PAL.magnet, lw: 2.2 });
-  shape(ctx, rectPts(16, 20, 5, 10, 2), rng, { fill: PAL.red, lw: 1.6, sketch: false });
-  shape(ctx, rectPts(23, 20, 5, 10, 2), rng, { fill: PAL.blue, lw: 1.6, sketch: false });
+  drawHorseshoe(ctx, rng, 24, 24, 0.72);
 };
 
 const drawBubbleBug: Drawer = (ctx, rng) => {
   ground(ctx, rng, 50, 90, 32);
-  shape(ctx, ellipsePts(50, 58, 26, 20, 16), rng, { fill: PAL.bubble, lw: 3 });
-  shape(ctx, ellipsePts(50, 54, 34, 28, 16), rng, { fill: 'rgba(180,230,255,0.35)', lw: 2.4 });
-  shape(ctx, ellipsePts(38, 46, 8, 6, 10), rng, { fill: PAL.bubbleHi, lw: 1.8, sketch: false });
-  eye(ctx, rng, 40, 56, 4.4, -0.2, 0, 0.5);
-  eye(ctx, rng, 56, 56, 4.4, -0.2, 0, 0.5);
+  line(ctx, [{ x: 38, y: 70 }, { x: 32, y: 82 }], rng, 2.2, PAL.bubbleDeep);
+  line(ctx, [{ x: 50, y: 72 }, { x: 50, y: 84 }], rng, 2.2, PAL.bubbleDeep);
+  line(ctx, [{ x: 62, y: 70 }, { x: 68, y: 82 }], rng, 2.2, PAL.bubbleDeep);
+  shape(ctx, ellipsePts(50, 58, 24, 18, 16), rng, { fill: PAL.bubble, lw: 3 });
+  line(ctx, [{ x: 40, y: 44 }, { x: 34, y: 32 }], rng, 2, PAL.bubbleDeep);
+  line(ctx, [{ x: 56, y: 44 }, { x: 62, y: 32 }], rng, 2, PAL.bubbleDeep);
+  eye(ctx, rng, 42, 56, 4.2, -0.2, 0, 0.5);
+  eye(ctx, rng, 56, 56, 4.2, -0.2, 0, 0.5);
+  shape(ctx, ellipsePts(50, 54, 34, 28, 16), rng, { fill: 'rgba(180,230,255,0.28)', lw: 2.4 });
+  shape(ctx, ellipsePts(38, 42, 8, 6, 10), rng, { fill: PAL.bubbleHi, lw: 1.8, sketch: false });
 };
 
 function drawTunnelWorm(step: 0 | 1): Drawer {
@@ -2992,11 +3102,11 @@ function drawMedicMoth(step: 0 | 1): Drawer {
     const flap = step === 0 ? 0 : 4;
     shape(ctx, ellipsePts(28, 48 - flap, 18, 12, 12), rng, { fill: PAL.medicHi, lw: 2.4 });
     shape(ctx, ellipsePts(72, 48 - flap, 18, 12, 12), rng, { fill: PAL.medicHi, lw: 2.4 });
-    shape(ctx, ellipsePts(50, 58, 16, 18, 14), rng, { fill: PAL.medic, lw: 3 });
-    shape(ctx, rectPts(46, 50, 8, 16, 2), rng, { fill: PAL.white, lw: 1.6, sketch: false });
-    shape(ctx, rectPts(42, 54, 16, 8, 2), rng, { fill: PAL.white, lw: 1.6, sketch: false });
-    eye(ctx, rng, 44, 52, 3.8, -0.2, 0, 0.5);
-    eye(ctx, rng, 56, 52, 3.8, -0.2, 0, 0.5);
+    shape(ctx, ellipsePts(50, 60, 16, 18, 14), rng, { fill: PAL.medic, lw: 3 });
+    eye(ctx, rng, 43, 48, 3.8, -0.15, 0, 0.5);
+    eye(ctx, rng, 57, 48, 3.8, -0.15, 0, 0.5);
+    shape(ctx, rectPts(47, 58, 6, 14, 2), rng, { fill: PAL.white, lw: 1.6, sketch: false });
+    shape(ctx, rectPts(43, 62, 14, 6, 2), rng, { fill: PAL.white, lw: 1.6, sketch: false });
   };
 }
 
@@ -3004,24 +3114,37 @@ function drawRocketRoach(step: 0 | 1): Drawer {
   return (ctx, rng) => {
     ground(ctx, rng, 50, 90, 32);
     const bob = step === 0 ? 0 : 2;
-    shape(ctx, ellipsePts(50, 60 + bob, 28, 16, 14), rng, { fill: PAL.rocket, lw: 3 });
-    shape(ctx, ellipsePts(72, 58 + bob, 12, 10, 12), rng, { fill: PAL.rocketHi, lw: 2.4 });
-    line(ctx, [{ x: 22, y: 58 + bob }, { x: 10, y: 50 + bob }], rng, 2.4, PAL.rocketDeep);
-    line(ctx, [{ x: 22, y: 64 + bob }, { x: 10, y: 72 + bob }], rng, 2.4, PAL.rocketDeep);
-    eye(ctx, rng, 64, 54 + bob, 3.8, 0.3, 0, 0.5);
-    eye(ctx, rng, 74, 54 + bob, 3.8, 0.3, 0, 0.5);
+    const swing = step === 0 ? 3 : -3;
+    line(ctx, [{ x: 40, y: 68 + bob }, { x: 34 + swing, y: 84 }], rng, 2.6, PAL.rocketDeep);
+    line(ctx, [{ x: 52, y: 70 + bob }, { x: 52 - swing, y: 86 }], rng, 2.6, PAL.rocketDeep);
+    line(ctx, [{ x: 64, y: 68 + bob }, { x: 70 + swing, y: 84 }], rng, 2.6, PAL.rocketDeep);
+    shape(ctx, ellipsePts(48, 58 + bob, 26, 16, 14), rng, { fill: PAL.rocket, lw: 3 });
+    shape(ctx, ellipsePts(28, 56 + bob, 12, 11, 12), rng, { fill: PAL.rocketHi, lw: 2.4 });
+    line(ctx, [{ x: 24, y: 46 + bob }, { x: 16, y: 32 + bob }], rng, 2.2, PAL.rocketDeep);
+    line(ctx, [{ x: 32, y: 46 + bob }, { x: 36, y: 30 + bob }], rng, 2.2, PAL.rocketDeep);
+    eye(ctx, rng, 24, 54 + bob, 3.6, -0.35, 0, 0.5);
+    eye(ctx, rng, 34, 54 + bob, 3.6, -0.3, 0, 0.5);
+    shape(ctx, ellipsePts(78, 58 + bob, 10, 6, 10), rng, { fill: PAL.orange, lw: 2 });
+    shape(ctx, ellipsePts(88, 58 + bob, 7, 4, 8), rng, { fill: PAL.yellow, lw: 1.6, sketch: false });
   };
 }
 
 function drawMirrorBeetle(step: 0 | 1): Drawer {
   return (ctx, rng) => {
-    ground(ctx, rng, 50, 90, 32);
+    ground(ctx, rng, 52, 90, 36);
     const bob = step === 0 ? 0 : 2;
-    shape(ctx, ellipsePts(50, 58 + bob, 28, 20, 16), rng, { fill: PAL.mirror, lw: 3.2 });
-    hatch(ctx, ellipsePts(58, 62 + bob, 14, 10, 10), rng, PAL.mirrorDeep, 4, 1, 0.28);
-    shape(ctx, ellipsePts(38, 50 + bob, 10, 7, 10), rng, { fill: PAL.mirrorHi, lw: 2 });
-    eye(ctx, rng, 34, 54 + bob, 4.2, -0.25, 0, 0.5);
-    eye(ctx, rng, 48, 54 + bob, 4.2, -0.2, 0, 0.5);
+    const swing = step === 0 ? 4 : -4;
+    [34, 50, 66].forEach((lx, i) => {
+      line(ctx, [{ x: lx, y: 66 + bob }, { x: lx - 6 + (i % 2 === 0 ? swing : -swing), y: 86 }], rng, 2.8, INK);
+    });
+    shape(ctx, ellipsePts(54, 58 + bob, 30, 20, 16), rng, { fill: PAL.mirror, lw: 3.2 });
+    line(ctx, [{ x: 54, y: 40 + bob }, { x: 54, y: 76 + bob }], rng, 2.2, PAL.mirrorDeep);
+    shape(ctx, ellipsePts(42, 50 + bob, 8, 5, 10), rng, { fill: PAL.mirrorHi, lw: 1.6, sketch: false });
+    shape(ctx, ellipsePts(32, 54 + bob, 12, 11, 12), rng, { fill: PAL.mirrorHi, lw: 2.2 });
+    line(ctx, [{ x: 26, y: 44 + bob }, { x: 18, y: 30 + bob }], rng, 2.1, PAL.mirrorDeep);
+    line(ctx, [{ x: 34, y: 44 + bob }, { x: 38, y: 28 + bob }], rng, 2.1, PAL.mirrorDeep);
+    eye(ctx, rng, 28, 52 + bob, 3.8, -0.3, 0, 0.5);
+    eye(ctx, rng, 38, 52 + bob, 3.8, -0.25, 0, 0.5);
   };
 }
 
