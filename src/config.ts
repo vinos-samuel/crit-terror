@@ -115,6 +115,37 @@ export type TowerKind =
   | 'trickspring'
   | 'zaptrick'
   | 'melttrick'
+  | 'boomerang'
+  | 'magnet'
+  | 'boomerangfort'
+  | 'boomerangshooter'
+  | 'skyboomerang'
+  | 'boomerangfist'
+  | 'frostboomerang'
+  | 'spikyboomerang'
+  | 'stickyboomerang'
+  | 'boomerangbank'
+  | 'boomboomerang'
+  | 'springboomerang'
+  | 'zapboomerang'
+  | 'acidboomerang'
+  | 'trickboomerang'
+  | 'twinboomerang'
+  | 'magnetwall'
+  | 'magnetshooter'
+  | 'magnetlobber'
+  | 'magnetfist'
+  | 'frostmagnet'
+  | 'spikymagnet'
+  | 'stickymagnet'
+  | 'magnetbank'
+  | 'magnetmine'
+  | 'magnetspring'
+  | 'zapmagnet'
+  | 'acidmagnet'
+  | 'trickmagnet'
+  | 'megamagnet'
+  | 'magnetboomerang'
   | 'doubletrick';
 /** Toolbar pieces. Merges are never buttons. */
 export type ToolKind =
@@ -130,6 +161,8 @@ export type ToolKind =
   | 'spring'
   | 'tingling'
   | 'corroding'
+  | 'boomerang'
+  | 'magnet'
   | 'bricktrick';
 export type MergeKind =
   | 'bastion'
@@ -221,6 +254,35 @@ export type MergeKind =
   | 'trickspring'
   | 'zaptrick'
   | 'melttrick'
+  | 'boomerangfort'
+  | 'boomerangshooter'
+  | 'skyboomerang'
+  | 'boomerangfist'
+  | 'frostboomerang'
+  | 'spikyboomerang'
+  | 'stickyboomerang'
+  | 'boomerangbank'
+  | 'boomboomerang'
+  | 'springboomerang'
+  | 'zapboomerang'
+  | 'acidboomerang'
+  | 'trickboomerang'
+  | 'twinboomerang'
+  | 'magnetwall'
+  | 'magnetshooter'
+  | 'magnetlobber'
+  | 'magnetfist'
+  | 'frostmagnet'
+  | 'spikymagnet'
+  | 'stickymagnet'
+  | 'magnetbank'
+  | 'magnetmine'
+  | 'magnetspring'
+  | 'zapmagnet'
+  | 'acidmagnet'
+  | 'trickmagnet'
+  | 'megamagnet'
+  | 'magnetboomerang'
   | 'doubletrick';
 export type TripleKind =
   | 'missilefort'
@@ -262,8 +324,13 @@ export type EnemyKind =
   | 'miniMite'
   | 'lakeLice'
   | 'metalAnt'
-  | 'xray';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  | 'xray'
+  | 'bubbleBug'
+  | 'tunnelWorm'
+  | 'medicMoth'
+  | 'rocketRoach'
+  | 'mirrorBeetle';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden' | 'finale';
 
 export const ROWS = 5;
@@ -484,6 +551,30 @@ export const SLUSH_ACID_DAMAGE = 18;
 export const SLUSH_ACID_SHELL = 36;
 export const SLUSH_ACID_METAL = 62;
 
+/** Boomerang Brick. Hits every bug in the lane on the way out and on the way back. */
+export const BOOMERANG_COOLDOWN = 1.45;
+export const BOOMERANG_DAMAGE = 16;
+export const BOOMERANG_SPEED = 5.4;
+export const TWIN_BOOMERANG_COOLDOWN = 1.15;
+/** Magnet Brick. Yanks lane bugs backward and holds them. */
+export const MAGNET_COOLDOWN = 3.4;
+export const MAGNET_YANK = 0.72;
+export const MAGNET_HOLD = 0.85;
+export const MEGA_MAGNET_COOLDOWN = 2.4;
+export const MEGA_MAGNET_YANK = 1.05;
+export const MEGA_MAGNET_HOLD = 1.2;
+/** Bubble Bug shield pops. */
+export const BUBBLE_HITS = 4;
+/** Medic Moth heal pulse. */
+export const MEDIC_HEAL = 16;
+export const MEDIC_HEAL_EVERY = 1.25;
+export const MEDIC_HEAL_RANGE = 1.45;
+/** Rocket Roach speed gain per hit. */
+export const ROCKET_RAGE_STEP = 0.22;
+export const ROCKET_RAGE_CAP = 2.4;
+/** Mirror Beetle chance to bounce a straight shot. */
+export const MIRROR_DEFLECT = 0.62;
+
 /** Brick Trick surprise hit. Soft bugs take the big number; shells take a smaller crack. */
 export const TRICK_SOFT = 88;
 export const TRICK_SHELL = 64;
@@ -647,6 +738,37 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
   zaptrick: { label: 'Zap Trick', cost: 100, hp: 140, blurb: 'Disguised zapper. Surprise hit and electric studs' },
   melttrick: { label: 'Melt Trick', cost: 100, hp: 150, blurb: 'Disguised acid. Surprise hit and melting studs' },
   doubletrick: { label: 'Double Trick', cost: 100, hp: 160, blurb: 'Two Brick Tricks. Bigger surprise hit, quicker hide' },
+  boomerang: { label: 'Boomerang Brick', cost: 50, hp: 120, blurb: 'Throws a boomerang that hits the whole lane twice' },
+  magnet: { label: 'Magnet Brick', cost: 40, hp: 200, blurb: 'Yanks lane bugs backward and holds them' },
+  boomerangfort: { label: 'Boomerang Fort', cost: 90, hp: 400, blurb: 'Blocks and throws a lane boomerang' },
+  boomerangshooter: { label: 'Boomerang Shooter', cost: 100, hp: 140, blurb: 'Fires studs and throws a boomerang' },
+  skyboomerang: { label: 'Sky Boomerang', cost: 100, hp: 140, blurb: 'Lobs studs and throws a boomerang' },
+  boomerangfist: { label: 'Boomerang Fist', cost: 100, hp: 260, blurb: 'Punches close bugs and throws a boomerang' },
+  frostboomerang: { label: 'Frost Boomerang', cost: 100, hp: 140, blurb: 'Icy boomerang. Chills bugs and cools lava' },
+  spikyboomerang: { label: 'Spiky Boomerang', cost: 90, hp: Infinity, blurb: 'Floor spikes that also throw a boomerang' },
+  stickyboomerang: { label: 'Sticky Boomerang', cost: 80, hp: Infinity, blurb: 'Floor glue that also throws a boomerang' },
+  boomerangbank: { label: 'Boomerang Bank', cost: 80, hp: 80, blurb: 'Throws a boomerang and gathers bricks' },
+  boomboomerang: { label: 'Boom Boomerang', cost: 90, hp: Infinity, blurb: 'Floor bomb that throws a boomerang until it pops' },
+  springboomerang: { label: 'Spring Boomerang', cost: 100, hp: 180, blurb: 'Spring-punches flyers and throws a boomerang' },
+  zapboomerang: { label: 'Zap Boomerang', cost: 100, hp: 140, blurb: 'Electric boomerang. Zaps wet bugs' },
+  acidboomerang: { label: 'Acid Boomerang', cost: 100, hp: 150, blurb: 'Acid boomerang. Melts metal and shells' },
+  trickboomerang: { label: 'Trick Boomerang', cost: 100, hp: 140, blurb: 'Disguised boomerang. Surprise hit, then throws' },
+  twinboomerang: { label: 'Twin Boomerang', cost: 100, hp: 160, blurb: 'Throws two boomerangs down the lane' },
+  magnetwall: { label: 'Magnet Wall', cost: 80, hp: 440, blurb: 'Blocks and yanks lane bugs backward' },
+  magnetshooter: { label: 'Magnet Shooter', cost: 90, hp: 150, blurb: 'Fires studs and yanks bugs backward' },
+  magnetlobber: { label: 'Magnet Lobber', cost: 90, hp: 150, blurb: 'Lobs studs and yanks bugs backward' },
+  magnetfist: { label: 'Magnet Fist', cost: 90, hp: 270, blurb: 'Punches close bugs and yanks the lane' },
+  frostmagnet: { label: 'Frost Magnet', cost: 90, hp: 150, blurb: 'Icy studs plus a magnet yank' },
+  spikymagnet: { label: 'Spiky Magnet', cost: 80, hp: Infinity, blurb: 'Floor spikes that yank walkers backward' },
+  stickymagnet: { label: 'Sticky Magnet', cost: 70, hp: Infinity, blurb: 'Floor glue that yanks walkers backward' },
+  magnetbank: { label: 'Magnet Bank', cost: 70, hp: 90, blurb: 'Yanks bugs and gathers bricks' },
+  magnetmine: { label: 'Magnet Mine', cost: 80, hp: Infinity, blurb: 'Yanks walkers, then explodes' },
+  magnetspring: { label: 'Magnet Spring', cost: 90, hp: 190, blurb: 'Spring-punches flyers and yanks the lane' },
+  zapmagnet: { label: 'Zap Magnet', cost: 90, hp: 150, blurb: 'Electric studs plus a magnet yank' },
+  acidmagnet: { label: 'Acid Magnet', cost: 90, hp: 160, blurb: 'Acid studs plus a magnet yank' },
+  trickmagnet: { label: 'Trick Magnet', cost: 90, hp: 150, blurb: 'Disguised magnet. Surprise hit, then yanks' },
+  megamagnet: { label: 'Mega Magnet', cost: 80, hp: 260, blurb: 'Stronger yank and a longer hold' },
+  magnetboomerang: { label: 'Magnet Boomerang', cost: 90, hp: 180, blurb: 'Throws a boomerang and yanks the lane' },
 };
 
 const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
@@ -740,6 +862,35 @@ const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
   ['bricktrick', 'tingling', 'zaptrick'],
   ['bricktrick', 'corroding', 'melttrick'],
   ['bricktrick', 'bricktrick', 'doubletrick'],
+  ['boomerang', 'wall', 'boomerangfort'],
+  ['boomerang', 'shooter', 'boomerangshooter'],
+  ['boomerang', 'lobber', 'skyboomerang'],
+  ['boomerang', 'smacker', 'boomerangfist'],
+  ['boomerang', 'ice', 'frostboomerang'],
+  ['boomerang', 'spikebrick', 'spikyboomerang'],
+  ['boomerang', 'trap', 'stickyboomerang'],
+  ['boomerang', 'gatherer', 'boomerangbank'],
+  ['boomerang', 'blaster', 'boomboomerang'],
+  ['boomerang', 'spring', 'springboomerang'],
+  ['boomerang', 'tingling', 'zapboomerang'],
+  ['boomerang', 'corroding', 'acidboomerang'],
+  ['boomerang', 'bricktrick', 'trickboomerang'],
+  ['boomerang', 'boomerang', 'twinboomerang'],
+  ['magnet', 'wall', 'magnetwall'],
+  ['magnet', 'shooter', 'magnetshooter'],
+  ['magnet', 'lobber', 'magnetlobber'],
+  ['magnet', 'smacker', 'magnetfist'],
+  ['magnet', 'ice', 'frostmagnet'],
+  ['magnet', 'spikebrick', 'spikymagnet'],
+  ['magnet', 'trap', 'stickymagnet'],
+  ['magnet', 'gatherer', 'magnetbank'],
+  ['magnet', 'blaster', 'magnetmine'],
+  ['magnet', 'spring', 'magnetspring'],
+  ['magnet', 'tingling', 'zapmagnet'],
+  ['magnet', 'corroding', 'acidmagnet'],
+  ['magnet', 'bricktrick', 'trickmagnet'],
+  ['magnet', 'magnet', 'megamagnet'],
+  ['boomerang', 'magnet', 'magnetboomerang'],
 ];
 
 function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
@@ -929,15 +1080,52 @@ export const MERGE_CUE: Record<AnyMergeKind, readonly [string, string]> = {
   zaptrick: ['ZAP!', 'TRICK!'],
   melttrick: ['MELT!', 'TRICK!'],
   doubletrick: ['DOUBLE!', 'TRICK!'],
+  boomerangfort: ['BOOMER!', 'FORT!'],
+  boomerangshooter: ['BOOMER!', 'SHOT!'],
+  skyboomerang: ['SKY!', 'BOOMER!'],
+  boomerangfist: ['BOOMER!', 'FIST!'],
+  frostboomerang: ['FROST!', 'BOOMER!'],
+  spikyboomerang: ['SPIKY!', 'BOOMER!'],
+  stickyboomerang: ['STICKY!', 'BOOMER!'],
+  boomerangbank: ['BOOMER!', 'BANK!'],
+  boomboomerang: ['BOOM!', 'BOOMER!'],
+  springboomerang: ['SPRING!', 'BOOMER!'],
+  zapboomerang: ['ZAP!', 'BOOMER!'],
+  acidboomerang: ['ACID!', 'BOOMER!'],
+  trickboomerang: ['TRICK!', 'BOOMER!'],
+  twinboomerang: ['TWIN!', 'BOOMER!'],
+  magnetwall: ['MAGNET!', 'WALL!'],
+  magnetshooter: ['MAGNET!', 'SHOT!'],
+  magnetlobber: ['MAGNET!', 'LOB!'],
+  magnetfist: ['MAGNET!', 'FIST!'],
+  frostmagnet: ['FROST!', 'MAGNET!'],
+  spikymagnet: ['SPIKY!', 'MAGNET!'],
+  stickymagnet: ['STICKY!', 'MAGNET!'],
+  magnetbank: ['MAGNET!', 'BANK!'],
+  magnetmine: ['MAGNET!', 'MINE!'],
+  magnetspring: ['MAGNET!', 'SPRING!'],
+  zapmagnet: ['ZAP!', 'MAGNET!'],
+  acidmagnet: ['ACID!', 'MAGNET!'],
+  trickmagnet: ['TRICK!', 'MAGNET!'],
+  megamagnet: ['MEGA!', 'MAGNET!'],
+  magnetboomerang: ['MAGNET!', 'BOOMER!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
-export const TOOL_PAGE_1: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick'];
-export const TOOL_PAGE_2: ToolKind[] = ['trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick'];
-export const TOOL_ORDER: ToolKind[] = [...TOOL_PAGE_1, ...TOOL_PAGE_2];
+export const TOOL_PAGE_1: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice'];
+export const TOOL_PAGE_2: ToolKind[] = ['spikebrick', 'trap', 'gatherer', 'blaster', 'spring'];
+export const TOOL_PAGE_3: ToolKind[] = ['tingling', 'corroding', 'bricktrick', 'boomerang', 'magnet'];
+export const TOOL_ORDER: ToolKind[] = [...TOOL_PAGE_1, ...TOOL_PAGE_2, ...TOOL_PAGE_3];
+export type ToolPage = 0 | 1 | 2;
 
-export function toolsOnPage(page: 0 | 1): ToolKind[] {
-  return page === 0 ? TOOL_PAGE_1 : TOOL_PAGE_2;
+export function toolsOnPage(page: ToolPage): ToolKind[] {
+  if (page === 0) return TOOL_PAGE_1;
+  if (page === 1) return TOOL_PAGE_2;
+  return TOOL_PAGE_3;
+}
+
+export function nextToolPage(page: ToolPage): ToolPage {
+  return page === 0 ? 1 : page === 1 ? 2 : 0;
 }
 
 export function isToolKind(kind: TowerKind): kind is ToolKind {
@@ -955,7 +1143,9 @@ export function isTrapKind(kind: TowerKind): boolean {
     kind === 'acidpuddle' ||
     kind === 'hazardfloor' ||
     kind === 'frozenrazor' ||
-    kind === 'gluetrick'
+    kind === 'gluetrick' ||
+    kind === 'stickyboomerang' ||
+    kind === 'stickymagnet'
   );
 }
 
@@ -970,7 +1160,9 @@ export function isMineKind(kind: TowerKind): boolean {
     kind === 'empmine' ||
     kind === 'meltbomb' ||
     kind === 'hazardfloor' ||
-    kind === 'trickbomb'
+    kind === 'trickbomb' ||
+    kind === 'boomboomerang' ||
+    kind === 'magnetmine'
   );
 }
 
@@ -984,6 +1176,8 @@ export function isFloorKind(kind: TowerKind): boolean {
     kind === 'voltspikes' ||
     kind === 'acidspikes' ||
     kind === 'spiketrick' ||
+    kind === 'spikyboomerang' ||
+    kind === 'spikymagnet' ||
     isMineKind(kind)
   );
 }
@@ -1004,7 +1198,9 @@ export function isSpikeFloor(kind: TowerKind): boolean {
     kind === 'acidspikes' ||
     kind === 'hazardfloor' ||
     kind === 'frozenrazor' ||
-    kind === 'spiketrick'
+    kind === 'spiketrick' ||
+    kind === 'spikyboomerang' ||
+    kind === 'spikymagnet'
   );
 }
 
@@ -1024,7 +1220,9 @@ export function isGatherKind(kind: TowerKind): boolean {
     kind === 'acidmint' ||
     kind === 'coinbastion' ||
     kind === 'megagatherer' ||
-    kind === 'trickbank'
+    kind === 'trickbank' ||
+    kind === 'boomerangbank' ||
+    kind === 'magnetbank'
   );
 }
 
@@ -1045,7 +1243,9 @@ export function isSpringKind(kind: TowerKind): boolean {
     kind === 'acidspring' ||
     kind === 'spikedbruiser' ||
     kind === 'stormsky' ||
-    kind === 'trickspring'
+    kind === 'trickspring' ||
+    kind === 'springboomerang' ||
+    kind === 'magnetspring'
   );
 }
 
@@ -1066,7 +1266,9 @@ export function isIceKind(kind: TowerKind): boolean {
     kind === 'elementcannon' ||
     kind === 'frostmortar' ||
     kind === 'frozenrazor' ||
-    kind === 'frosttrick'
+    kind === 'frosttrick' ||
+    kind === 'frostboomerang' ||
+    kind === 'frostmagnet'
   );
 }
 
@@ -1087,8 +1289,25 @@ export function isElectricKind(kind: TowerKind): boolean {
     kind === 'voltcannon' ||
     kind === 'elementcannon' ||
     kind === 'stormsky' ||
-    kind === 'zaptrick'
+    kind === 'zaptrick' ||
+    kind === 'zapboomerang' ||
+    kind === 'zapmagnet'
   );
+}
+
+
+/** Boomerang Brick and every two-Lego merge that still throws a boomerang. */
+export function isBoomerangKind(kind: TowerKind): boolean {
+  if (kind === 'boomerang') return true;
+  const parents = mergeParents(kind);
+  return !!parents && (parents[0] === 'boomerang' || parents[1] === 'boomerang');
+}
+
+/** Magnet Brick and every two-Lego merge that still yanks the lane. */
+export function isMagnetKind(kind: TowerKind): boolean {
+  if (kind === 'magnet') return true;
+  const parents = mergeParents(kind);
+  return !!parents && (parents[0] === 'magnet' || parents[1] === 'magnet');
 }
 
 /** Brick Trick and every two-Lego merge that keeps the disguise. */
@@ -1115,7 +1334,9 @@ export function isAcidKind(kind: TowerKind): boolean {
     kind === 'acidblaster' ||
     kind === 'elementcannon' ||
     kind === 'meltcrusher' ||
-    kind === 'melttrick'
+    kind === 'melttrick' ||
+    kind === 'acidboomerang' ||
+    kind === 'acidmagnet'
   );
 }
 
@@ -1149,6 +1370,16 @@ export interface EnemyStats {
   metal?: boolean;
   /** Sees through Brick Trick disguises and chews those towers. */
   xray?: boolean;
+  /** Bubble shield absorbs the first few hits. */
+  bubble?: boolean;
+  /** Burrows under the first tower it meets. */
+  burrow?: boolean;
+  /** Heals nearby bugs. */
+  medic?: boolean;
+  /** Gets faster each time it takes a hit. */
+  rocket?: boolean;
+  /** Shiny shell deflects some straight shots. */
+  mirror?: boolean;
   blurb: string;
 }
 
@@ -1370,6 +1601,58 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     xray: true,
     blurb: 'Sees through Brick Trick. Brick Blaster is the weak spot.',
   },
+  bubbleBug: {
+    label: 'Bubble Bug',
+    hp: 118,
+    speed: 0.46,
+    dps: 20,
+    reward: 12,
+    armor: 1,
+    bubble: true,
+    blurb: 'Bubble shield soaks the first few hits. Boomerang Brick pops it.',
+  },
+  tunnelWorm: {
+    label: 'Tunnel Worm',
+    hp: 128,
+    speed: 0.58,
+    dps: 22,
+    reward: 13,
+    armor: 1,
+    burrow: true,
+    blurb: 'Burrows under the first tower. Spike Brick pokes it underground.',
+  },
+  medicMoth: {
+    label: 'Medic Moth',
+    hp: 86,
+    speed: 0.8,
+    dps: 10,
+    reward: 14,
+    armor: 1,
+    flying: true,
+    medic: true,
+    blurb: 'Flies and heals nearby bugs. Spring Hitter punches it down.',
+  },
+  rocketRoach: {
+    label: 'Rocket Roach',
+    hp: 88,
+    speed: 0.92,
+    dps: 14,
+    reward: 12,
+    armor: 1,
+    rocket: true,
+    blurb: 'Gets faster as it takes damage. Magnet Brick holds it.',
+  },
+  mirrorBeetle: {
+    label: 'Mirror Beetle',
+    hp: 210,
+    speed: 0.34,
+    dps: 28,
+    reward: 16,
+    armor: 0.55,
+    shell: true,
+    mirror: true,
+    blurb: 'Shiny shell deflects some straight shots. Lobber still hits.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -1397,6 +1680,11 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'lakeLice',
   'metalAnt',
   'xray',
+  'bubbleBug',
+  'tunnelWorm',
+  'medicMoth',
+  'rocketRoach',
+  'mirrorBeetle',
 ];
 
 /**
@@ -1415,6 +1703,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   9: 'stink',
   10: 'shellTank',
   11: 'xray',
+  12: 'bubbleBug',
 };
 
 export interface WaveDef {
@@ -1443,6 +1732,11 @@ export interface WaveDef {
   lakeLice?: number;
   metalAnt?: number;
   xray?: number;
+  bubbleBug?: number;
+  tunnelWorm?: number;
+  medicMoth?: number;
+  rocketRoach?: number;
+  mirrorBeetle?: number;
   gap: number;
 }
 
@@ -1562,6 +1856,15 @@ export const WAVES_L12: WaveDef[] = [
   { blob: 4, roller: 3, beetle: 3, xray: 6, gap: 1.4 },
 ];
 
+/** Bug Bonanza. All five new bugs, taught with their weak-spot Legos. */
+export const WAVES_L13: WaveDef[] = [
+  { bubbleBug: 5, blob: 3, gap: 2.55 },
+  { tunnelWorm: 4, rocketRoach: 4, bubbleBug: 3, gap: 2.05 },
+  { medicMoth: 4, mirrorBeetle: 3, tunnelWorm: 3, rocketRoach: 3, gap: 1.7 },
+  { bubbleBug: 4, medicMoth: 4, mirrorBeetle: 3, tunnelWorm: 4, rocketRoach: 4, gap: 1.45 },
+  { bubbleBug: 5, tunnelWorm: 4, medicMoth: 4, rocketRoach: 5, mirrorBeetle: 4, blob: 2, gap: 1.25 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -1598,6 +1901,11 @@ export function endlessWave(index: number): WaveDef {
     lakeLice: n >= 8 ? cut(Math.min(7, 1 + Math.floor((n - 8) * 0.4))) : 0,
     metalAnt: n >= 8 ? cut(Math.min(5, 1 + Math.floor((n - 8) * 0.3))) : 0,
     xray: n >= 9 ? cut(Math.min(6, 1 + Math.floor((n - 9) * 0.35))) : 0,
+    bubbleBug: n >= 10 ? cut(Math.min(6, 1 + Math.floor((n - 10) * 0.35))) : 0,
+    tunnelWorm: n >= 10 ? cut(Math.min(5, 1 + Math.floor((n - 10) * 0.3))) : 0,
+    medicMoth: n >= 10 ? cut(Math.min(5, 1 + Math.floor((n - 10) * 0.3))) : 0,
+    rocketRoach: n >= 10 ? cut(Math.min(6, 1 + Math.floor((n - 10) * 0.35))) : 0,
+    mirrorBeetle: n >= 10 ? cut(Math.min(5, 1 + Math.floor((n - 10) * 0.3))) : 0,
     sapBeetle: n >= 5 ? Math.min(6, 1 + Math.floor((n - 5) * 0.35)) : 0,
     kingCrab: cycle === 0 ? 1 : 0,
     skyHornet: cycle === 1 ? 1 : 0,
@@ -1924,9 +2232,33 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  13: {
+    id: 13,
+    name: 'Bug Bonanza',
+    tagline: 'Bubbles, tunnels, medics, rockets, mirrors.',
+    intro: 'Bubble Bugs soak hits. Tunnel Worms dive. Medic Moths heal. Rocket Roaches zoom. Mirror Beetles bounce shots.',
+    teach: 'Boomerang pops bubbles. Spikes poke worms. Spring hits moths. Magnet holds roaches. Lobber beats mirrors!',
+    theme: 'garden',
+    tools: TOOL_ORDER,
+    waves: WAVES_L13,
+    startBricks: 560,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 70, speed: 0.46 },
+      bubbleBug: { hp: 112, speed: 0.44 },
+      tunnelWorm: { hp: 120, speed: 0.54 },
+      medicMoth: { hp: 80, speed: 0.76 },
+      rocketRoach: { hp: 82, speed: 0.88 },
+      mirrorBeetle: { hp: 196, speed: 0.32, armor: 0.52 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

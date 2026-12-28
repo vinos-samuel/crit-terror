@@ -118,6 +118,35 @@ export const ALMANAC_MERGES: readonly MergeRecipe[] = [
   { a: 'bricktrick', b: 'tingling', into: 'zaptrick' },
   { a: 'bricktrick', b: 'corroding', into: 'melttrick' },
   { a: 'bricktrick', b: 'bricktrick', into: 'doubletrick' },
+  { a: 'boomerang', b: 'wall', into: 'boomerangfort' },
+  { a: 'boomerang', b: 'shooter', into: 'boomerangshooter' },
+  { a: 'boomerang', b: 'lobber', into: 'skyboomerang' },
+  { a: 'boomerang', b: 'smacker', into: 'boomerangfist' },
+  { a: 'boomerang', b: 'ice', into: 'frostboomerang' },
+  { a: 'boomerang', b: 'spikebrick', into: 'spikyboomerang' },
+  { a: 'boomerang', b: 'trap', into: 'stickyboomerang' },
+  { a: 'boomerang', b: 'gatherer', into: 'boomerangbank' },
+  { a: 'boomerang', b: 'blaster', into: 'boomboomerang' },
+  { a: 'boomerang', b: 'spring', into: 'springboomerang' },
+  { a: 'boomerang', b: 'tingling', into: 'zapboomerang' },
+  { a: 'boomerang', b: 'corroding', into: 'acidboomerang' },
+  { a: 'boomerang', b: 'bricktrick', into: 'trickboomerang' },
+  { a: 'boomerang', b: 'boomerang', into: 'twinboomerang' },
+  { a: 'magnet', b: 'wall', into: 'magnetwall' },
+  { a: 'magnet', b: 'shooter', into: 'magnetshooter' },
+  { a: 'magnet', b: 'lobber', into: 'magnetlobber' },
+  { a: 'magnet', b: 'smacker', into: 'magnetfist' },
+  { a: 'magnet', b: 'ice', into: 'frostmagnet' },
+  { a: 'magnet', b: 'spikebrick', into: 'spikymagnet' },
+  { a: 'magnet', b: 'trap', into: 'stickymagnet' },
+  { a: 'magnet', b: 'gatherer', into: 'magnetbank' },
+  { a: 'magnet', b: 'blaster', into: 'magnetmine' },
+  { a: 'magnet', b: 'spring', into: 'magnetspring' },
+  { a: 'magnet', b: 'tingling', into: 'zapmagnet' },
+  { a: 'magnet', b: 'corroding', into: 'acidmagnet' },
+  { a: 'magnet', b: 'bricktrick', into: 'trickmagnet' },
+  { a: 'magnet', b: 'magnet', into: 'megamagnet' },
+  { a: 'boomerang', b: 'magnet', into: 'magnetboomerang' },
 ];
 
 /** 20 campaign critters + 3 Endless bosses + Sap Beetle. Mini Mites stay off the list. */
@@ -157,6 +186,8 @@ const LEGO_ROLE: Record<ToolKind, string> = {
   tingling: 'GROUND',
   corroding: 'GROUND',
   bricktrick: 'TRICK',
+  boomerang: 'GROUND',
+  magnet: 'GROUND',
 };
 
 const LEGO_BLURB: Record<ToolKind, string> = {
@@ -173,6 +204,8 @@ const LEGO_BLURB: Record<ToolKind, string> = {
   tingling: 'Fires electric studs down the lane. Heavy zaps on water-covered Lake Lice.',
   corroding: 'Fires acid studs down the lane. Melts Metal Ants and cracks shells.',
   bricktrick: 'Pretends to be a bug. Ordinary bugs walk past. Then it surprise-hits and shouts TRICKED! A small stud shows it is yours.',
+  boomerang: 'Throws a boomerang down the lane. It hits every bug on the way out and on the way back.',
+  magnet: 'Yanks bugs in its lane backward a short way and holds them for a moment. Then it waits to yank again.',
 };
 
 const MERGE_BLURB: Record<MergeKind, string> = {
@@ -266,6 +299,35 @@ const MERGE_BLURB: Record<MergeKind, string> = {
   zaptrick: 'A disguised zapper. Surprise-hits and fires electric studs.',
   melttrick: 'A disguised acid shooter. Surprise-hits and fires melting studs.',
   doubletrick: 'Two Brick Tricks. Bigger surprise hit and a quicker hide.',
+  boomerangfort: 'A wall that blocks and throws a boomerang down the lane.',
+  boomerangshooter: 'Fires studs and throws a boomerang that hits the lane twice.',
+  skyboomerang: 'Lobs studs at flyers and bugs, and throws a boomerang.',
+  boomerangfist: 'Punches close bugs and throws a boomerang down the lane.',
+  frostboomerang: 'An icy boomerang. Hits the lane twice, chills bugs, and cools lava.',
+  spikyboomerang: 'Floor spikes that poke walkers and throw a boomerang.',
+  stickyboomerang: 'Floor glue that slows walkers and throws a boomerang.',
+  boomerangbank: 'Throws a boomerang and gathers +10 bricks.',
+  boomboomerang: 'Throws a boomerang until a walker sets off the bomb.',
+  springboomerang: 'Spring-punches flyers and throws a boomerang.',
+  zapboomerang: 'An electric boomerang. Hits the lane twice and zaps wet bugs.',
+  acidboomerang: 'An acid boomerang. Hits the lane twice and melts metal and shells.',
+  trickboomerang: 'A disguised boomerang. Surprise-hits, then throws down the lane.',
+  twinboomerang: 'Two Boomerang Bricks. Throws two boomerangs down the lane.',
+  magnetwall: 'A wall that blocks and yanks lane bugs backward.',
+  magnetshooter: 'Fires studs and yanks bugs in the lane backward.',
+  magnetlobber: 'Lobs studs at flyers and bugs, and yanks the lane.',
+  magnetfist: 'Punches close bugs and yanks the lane backward.',
+  frostmagnet: 'Icy studs that chill bugs, plus a magnet yank.',
+  spikymagnet: 'Floor spikes that poke walkers and yank them backward.',
+  stickymagnet: 'Floor glue that slows walkers and yanks them backward.',
+  magnetbank: 'Yanks bugs backward and gathers +10 bricks.',
+  magnetmine: 'Yanks walkers backward, then explodes when they step on it.',
+  magnetspring: 'Spring-punches flyers and yanks the lane backward.',
+  zapmagnet: 'Electric studs that zap wet bugs, plus a magnet yank.',
+  acidmagnet: 'Acid studs that melt metal, plus a magnet yank.',
+  trickmagnet: 'A disguised magnet. Surprise-hits, then yanks the lane.',
+  megamagnet: 'Two Magnet Bricks. Stronger yank and a longer hold.',
+  magnetboomerang: 'Throws a boomerang and yanks bugs in the lane backward.',
 };
 
 const TRIPLE_BLURB: Record<TripleKind, string> = {
@@ -310,6 +372,11 @@ const BUG_TRAITS: Record<EnemyKind, string[]> = {
   lakeLice: ['WATER', 'GROUND'],
   metalAnt: ['SHELL', 'METAL', 'GROUND'],
   xray: ['X-RAY', 'SHELL', 'GROUND'],
+  bubbleBug: ['BUBBLE', 'GROUND'],
+  tunnelWorm: ['BURROW', 'GROUND'],
+  medicMoth: ['HEAL', 'FLYING'],
+  rocketRoach: ['FAST', 'GROUND'],
+  mirrorBeetle: ['MIRROR', 'SHELL', 'GROUND'],
 };
 
 const BUG_BLURB: Record<EnemyKind, string> = {
@@ -339,6 +406,11 @@ const BUG_BLURB: Record<EnemyKind, string> = {
   lakeLice: 'Glossy water coat. Ordinary studs take a while. Tingling Studder zaps it.',
   metalAnt: 'Slow steel armor. Ordinary studs tickle it. Corroding Stud melts it.',
   xray: 'Sees through Brick Trick and chews it like any other tower. Brick Blaster pops it.',
+  bubbleBug: 'A bubble shield soaks the first few hits. Boomerang Brick pops the bubbles fast.',
+  tunnelWorm: 'Burrows under the first tower it meets. Spike Brick still pokes it underground.',
+  medicMoth: 'Flies and heals nearby bugs. Spring Hitter punches it out of the air.',
+  rocketRoach: 'Gets faster every time it takes a hit. Magnet Brick yanks it back and holds it.',
+  mirrorBeetle: 'A shiny shell deflects some straight shots. Stud Lobber still hits from above.',
 };
 
 const BUG_WEAK: Record<EnemyKind, string> = {
@@ -368,6 +440,11 @@ const BUG_WEAK: Record<EnemyKind, string> = {
   lakeLice: 'Tingling Studder',
   metalAnt: 'Corroding Stud',
   xray: 'Brick Blaster',
+  bubbleBug: 'Boomerang Brick',
+  tunnelWorm: 'Spike Brick',
+  medicMoth: 'Spring',
+  rocketRoach: 'Magnet Brick',
+  mirrorBeetle: 'Lobber',
 };
 
 export function hpBadge(hp: number): string {
@@ -403,6 +480,8 @@ const AIR_MERGES: ReadonlySet<string> = new Set([
   'acidmortar',
   'frostmortar',
   'stormsky',
+  'skyboomerang',
+  'magnetlobber',
 ]);
 
 export function mergeRole(kind: MergeKind): string {

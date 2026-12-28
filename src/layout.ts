@@ -1,4 +1,4 @@
-import { COLS, ROWS, toolsOnPage, type ToolKind } from './config';
+import { COLS, ROWS, toolsOnPage, type ToolKind, type ToolPage } from './config';
 
 export interface Rect {
   x: number;
@@ -24,6 +24,7 @@ export interface Layout {
   tools: Record<ToolKind, Rect>;
   toolSlots: Rect[];
   toolSlots2: Rect[];
+  toolSlots3: Rect[];
   pageFlip: Rect;
   startBtn: Rect;
   sellBtn: Rect;
@@ -36,7 +37,7 @@ function nSlots(count: number, x0: number, y: number, w: number, h: number, gap:
   return Array.from({ length: count }, (_, i) => r(x0 + i * (w + gap), y, w, h));
 }
 
-function toolsFromSlots(page1: Rect[], page2: Rect[]): Record<ToolKind, Rect> {
+function toolsFromSlots(page1: Rect[], page2: Rect[], page3: Rect[]): Record<ToolKind, Rect> {
   const tools = {} as Record<ToolKind, Rect>;
   toolsOnPage(0).forEach((kind, i) => {
     tools[kind] = page1[i];
@@ -44,15 +45,19 @@ function toolsFromSlots(page1: Rect[], page2: Rect[]): Record<ToolKind, Rect> {
   toolsOnPage(1).forEach((kind, i) => {
     tools[kind] = page2[i];
   });
+  toolsOnPage(2).forEach((kind, i) => {
+    tools[kind] = page3[i];
+  });
   return tools;
 }
 
 function landscape(): Layout {
   const cellW = 94;
   const cellH = 86;
-  const slots = nSlots(6, 8, 578, 138, 118, 5);
-  // Page 2 holds seven tools. Narrower buttons still clear the flip and start controls.
-  const slots2 = nSlots(7, 8, 578, 118, 118, 4);
+  // Three pages of five. Wider buttons stay clear of the flip and start controls.
+  const slots = nSlots(5, 8, 578, 164, 118, 6);
+  const slots2 = nSlots(5, 8, 578, 164, 118, 6);
+  const slots3 = nSlots(5, 8, 578, 164, 118, 6);
   return {
     W: 1280,
     H: 720,
@@ -67,9 +72,10 @@ function landscape(): Layout {
     rift: r(236 + cellW * COLS, 96, 1280 - (236 + cellW * COLS), 474),
     cellW,
     cellH,
-    tools: toolsFromSlots(slots, slots2),
+    tools: toolsFromSlots(slots, slots2, slots3),
     toolSlots: slots,
     toolSlots2: slots2,
+    toolSlots3: slots3,
     pageFlip: r(868, 586, 72, 104),
     startBtn: r(1088, 586, 184, 104),
     sellBtn: r(1088, 546, 184, 36),
@@ -93,9 +99,9 @@ function portrait(aspect: number): Layout {
   const toolsY = lawnY + lawnH + 70 + rest * 0.15;
   const toolH = 196 + rest * 0.2;
   const startY = toolsY + toolH + 28 + rest * 0.1;
-  const slots = nSlots(6, 6, toolsY, 86, toolH, 4);
-  // Seven page-2 buttons share the same row. Width stays above a kid-sized tap target.
-  const slots2 = nSlots(7, 6, toolsY, 74, toolH, 3);
+  const slots = nSlots(5, 6, toolsY, 102, toolH, 4);
+  const slots2 = nSlots(5, 6, toolsY, 102, toolH, 4);
+  const slots3 = nSlots(5, 6, toolsY, 102, toolH, 4);
   return {
     W: 720,
     H,
@@ -110,9 +116,10 @@ function portrait(aspect: number): Layout {
     rift: r(lawnX + cellW * COLS, lawnY - 20, 720 - (lawnX + cellW * COLS), lawnH + 40),
     cellW,
     cellH,
-    tools: toolsFromSlots(slots, slots2),
+    tools: toolsFromSlots(slots, slots2, slots3),
     toolSlots: slots,
     toolSlots2: slots2,
+    toolSlots3: slots3,
     pageFlip: r(548, toolsY + 28, 72, toolH - 56),
     startBtn: r(150, startY, 420, 104),
     sellBtn: r(16, startY, 124, 104),
@@ -136,10 +143,10 @@ export function cellAt(L: Layout, x: number, y: number): { row: number; col: num
   return { row, col };
 }
 
-export function toolRect(L: Layout, kind: ToolKind, page: 0 | 1): Rect | null {
+export function toolRect(L: Layout, kind: ToolKind, page: ToolPage): Rect | null {
   const list = toolsOnPage(page);
   const i = list.indexOf(kind);
   if (i < 0) return null;
-  const slots = page === 0 ? L.toolSlots : L.toolSlots2;
+  const slots = page === 0 ? L.toolSlots : page === 1 ? L.toolSlots2 : L.toolSlots3;
   return slots[i] ?? null;
 }

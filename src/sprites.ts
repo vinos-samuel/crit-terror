@@ -98,6 +98,27 @@ export const PAL = {
   xray: '#5ec8c0',
   xrayHi: '#b6f0ea',
   xrayDeep: '#2a7f7a',
+  boom: '#f0a04a',
+  boomHi: '#ffd08a',
+  boomDeep: '#c46a22',
+  magnet: '#d45b6a',
+  magnetHi: '#f0a0aa',
+  magnetDeep: '#8a3040',
+  bubble: '#8ed4f0',
+  bubbleHi: '#d8f4ff',
+  bubbleDeep: '#3a8aaa',
+  worm: '#c9846a',
+  wormHi: '#e8b49a',
+  wormDeep: '#8a4a38',
+  medic: '#f2a0c4',
+  medicHi: '#ffd0e4',
+  medicDeep: '#c45a88',
+  rocket: '#e8783a',
+  rocketHi: '#ffb06a',
+  rocketDeep: '#a04418',
+  mirror: '#c5d4e0',
+  mirrorHi: '#eef6fb',
+  mirrorDeep: '#6a7c8c',
 };
 
 export type SpriteName =
@@ -295,7 +316,48 @@ export type SpriteName =
   | 'melttrick'
   | 'doubletrick'
   | 'xrayA'
-  | 'xrayB';
+  | 'xrayB'
+  | 'boomerang'
+  | 'magnet'
+  | 'boomerangStud'
+  | 'boomerangfort'
+  | 'boomerangshooter'
+  | 'skyboomerang'
+  | 'boomerangfist'
+  | 'frostboomerang'
+  | 'spikyboomerang'
+  | 'stickyboomerang'
+  | 'boomerangbank'
+  | 'boomboomerang'
+  | 'springboomerang'
+  | 'zapboomerang'
+  | 'acidboomerang'
+  | 'trickboomerang'
+  | 'twinboomerang'
+  | 'magnetwall'
+  | 'magnetshooter'
+  | 'magnetlobber'
+  | 'magnetfist'
+  | 'frostmagnet'
+  | 'spikymagnet'
+  | 'stickymagnet'
+  | 'magnetbank'
+  | 'magnetmine'
+  | 'magnetspring'
+  | 'zapmagnet'
+  | 'acidmagnet'
+  | 'trickmagnet'
+  | 'megamagnet'
+  | 'magnetboomerang'
+  | 'bubbleBug'
+  | 'tunnelWormA'
+  | 'tunnelWormB'
+  | 'medicMothA'
+  | 'medicMothB'
+  | 'rocketRoachA'
+  | 'rocketRoachB'
+  | 'mirrorBeetleA'
+  | 'mirrorBeetleB';
 
 export const BOIL_FRAMES = 3;
 
@@ -2810,6 +2872,159 @@ function drawXray(step: 0 | 1): Drawer {
   };
 }
 
+const drawBoomerangStud: Drawer = (ctx, rng) => {
+  shape(ctx, ellipsePts(50, 50, 28, 10, 14), rng, { fill: PAL.boom, lw: 2.6 });
+  shape(ctx, ellipsePts(28, 50, 10, 8, 10), rng, { fill: PAL.boomHi, lw: 2 });
+  shape(ctx, ellipsePts(72, 50, 10, 8, 10), rng, { fill: PAL.boomDeep, lw: 2 });
+};
+
+const drawBoomerangBrick: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 56, 62, 32, 8, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 4);
+  mortar(ctx, rng, 12, 56, 62, 32, 2);
+  brickBlock(ctx, rng, 22, 30, 38, 26, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
+  shape(ctx, ellipsePts(70, 28, 18, 7, 12), rng, { fill: PAL.boomHi, lw: 2.4 });
+  eye(ctx, rng, 32, 46, 4.6, 0.45, 0, 0.55);
+  eye(ctx, rng, 46, 46, 4.6, 0.45, 0, 0.55);
+};
+
+const drawMagnetBrick: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 54, 64, 34, 8, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 4);
+  mortar(ctx, rng, 12, 54, 64, 34, 2);
+  shape(ctx, ellipsePts(50, 32, 22, 16, 14), rng, { fill: PAL.steel, lw: 2.8 });
+  shape(ctx, ellipsePts(50, 34, 12, 9, 12), rng, { fill: PAL.white, lw: 2, sketch: false });
+  shape(ctx, rectPts(30, 28, 10, 16, 3), rng, { fill: PAL.red, lw: 2.2 });
+  shape(ctx, rectPts(60, 28, 10, 16, 3), rng, { fill: PAL.blue, lw: 2.2 });
+  eye(ctx, rng, 32, 68, 4.4, 0.3, 0, 0.5);
+  eye(ctx, rng, 48, 68, 4.4, 0.3, 0, 0.5);
+};
+
+function drawBoomMerge(front: string, top: string, side: string, accent: 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'trick' | 'twin'): Drawer {
+  return (ctx, rng) => {
+    if (accent === 'spike' || accent === 'glue' || accent === 'bomb') {
+      ground(ctx, rng, 50, 92, 36);
+      shape(ctx, ellipsePts(50, 70, 34, 16, 16), rng, { fill: front, lw: 3 });
+      if (accent === 'spike') {
+        line(ctx, [{ x: 28, y: 62 }, { x: 32, y: 46 }], rng, 2.6, side);
+        line(ctx, [{ x: 50, y: 60 }, { x: 50, y: 42 }], rng, 2.6, side);
+        line(ctx, [{ x: 70, y: 62 }, { x: 66, y: 46 }], rng, 2.6, side);
+      } else if (accent === 'glue') {
+        shape(ctx, ellipsePts(50, 74, 22, 8, 12), rng, { fill: PAL.yellow, lw: 2 });
+      } else {
+        shape(ctx, ellipsePts(50, 68, 14, 12, 12), rng, { fill: PAL.bomb, lw: 2.4 });
+      }
+      shape(ctx, ellipsePts(72, 48, 14, 6, 10), rng, { fill: PAL.boomHi, lw: 2 });
+      eye(ctx, rng, 38, 68, 4.2, -0.2, 0, 0.5);
+      eye(ctx, rng, 52, 68, 4.2, -0.2, 0, 0.5);
+      return;
+    }
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
+    if (accent === 'wall') {
+      brickBlock(ctx, rng, 16, 30, 52, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+    } else if (accent === 'gun' || accent === 'ice' || accent === 'zap' || accent === 'acid') {
+      brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      shape(ctx, rectPts(52, 36, 28, 12, 3), rng, { fill: PAL.gray, lw: 2.4 });
+    } else if (accent === 'lob') {
+      brickBlock(ctx, rng, 20, 30, 34, 26, 7, { front, top, side }, 2);
+      line(ctx, [{ x: 54, y: 28 }, { x: 76, y: 16 }], rng, 3, side);
+    } else if (accent === 'fist') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      shape(ctx, ellipsePts(72, 40, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+    } else if (accent === 'bank') {
+      brickBlock(ctx, rng, 20, 30, 36, 26, 7, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+    } else if (accent === 'spring') {
+      brickBlock(ctx, rng, 20, 34, 34, 22, 7, { front, top, side }, 2);
+      line(ctx, [{ x: 58, y: 34 }, { x: 58, y: 16 }, { x: 70, y: 22 }], rng, 2.8, PAL.greenDark);
+    } else if (accent === 'trick') {
+      brickBlock(ctx, rng, 20, 30, 36, 26, 7, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 2);
+      stud(ctx, rng, 70, 22, 6, PAL.yellowHi, PAL.goldDark);
+    } else if (accent === 'twin') {
+      brickBlock(ctx, rng, 16, 28, 28, 26, 7, { front, top, side }, 2);
+      brickBlock(ctx, rng, 48, 28, 28, 26, 7, { front, top, side }, 2);
+    }
+    shape(ctx, ellipsePts(74, 24, 16, 6, 12), rng, { fill: PAL.boomHi, lw: 2.2 });
+    eye(ctx, rng, 30, 50, 4.4, 0.5, 0, 0.55);
+    eye(ctx, rng, 43, 50, 4.4, 0.5, 0, 0.55);
+  };
+}
+
+function drawMagnetMerge(front: string, top: string, side: string, accent: 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'trick' | 'twin'): Drawer {
+  return (ctx, rng) => {
+    drawBoomMerge(front, top, side, accent)(ctx, rng);
+    shape(ctx, ellipsePts(22, 24, 10, 8, 10), rng, { fill: PAL.magnet, lw: 2.2 });
+    shape(ctx, rectPts(16, 20, 5, 10, 2), rng, { fill: PAL.red, lw: 1.6, sketch: false });
+    shape(ctx, rectPts(23, 20, 5, 10, 2), rng, { fill: PAL.blue, lw: 1.6, sketch: false });
+  };
+}
+
+const drawMagnetBoomerang: Drawer = (ctx, rng) => {
+  drawBoomerangBrick(ctx, rng);
+  shape(ctx, ellipsePts(22, 24, 10, 8, 10), rng, { fill: PAL.magnet, lw: 2.2 });
+  shape(ctx, rectPts(16, 20, 5, 10, 2), rng, { fill: PAL.red, lw: 1.6, sketch: false });
+  shape(ctx, rectPts(23, 20, 5, 10, 2), rng, { fill: PAL.blue, lw: 1.6, sketch: false });
+};
+
+const drawBubbleBug: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 90, 32);
+  shape(ctx, ellipsePts(50, 58, 26, 20, 16), rng, { fill: PAL.bubble, lw: 3 });
+  shape(ctx, ellipsePts(50, 54, 34, 28, 16), rng, { fill: 'rgba(180,230,255,0.35)', lw: 2.4 });
+  shape(ctx, ellipsePts(38, 46, 8, 6, 10), rng, { fill: PAL.bubbleHi, lw: 1.8, sketch: false });
+  eye(ctx, rng, 40, 56, 4.4, -0.2, 0, 0.5);
+  eye(ctx, rng, 56, 56, 4.4, -0.2, 0, 0.5);
+};
+
+function drawTunnelWorm(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 34);
+    const bob = step === 0 ? 0 : 2;
+    shape(ctx, ellipsePts(62, 62 + bob, 16, 14, 12), rng, { fill: PAL.wormDeep, lw: 2.6 });
+    shape(ctx, ellipsePts(46, 58 + bob, 16, 15, 12), rng, { fill: PAL.worm, lw: 2.8 });
+    shape(ctx, ellipsePts(30, 54 + bob, 16, 16, 12), rng, { fill: PAL.wormHi, lw: 2.8 });
+    eye(ctx, rng, 24, 52 + bob, 4.2, -0.3, 0, 0.5);
+    eye(ctx, rng, 36, 52 + bob, 4.2, -0.2, 0, 0.5);
+  };
+}
+
+function drawMedicMoth(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    const flap = step === 0 ? 0 : 4;
+    shape(ctx, ellipsePts(28, 48 - flap, 18, 12, 12), rng, { fill: PAL.medicHi, lw: 2.4 });
+    shape(ctx, ellipsePts(72, 48 - flap, 18, 12, 12), rng, { fill: PAL.medicHi, lw: 2.4 });
+    shape(ctx, ellipsePts(50, 58, 16, 18, 14), rng, { fill: PAL.medic, lw: 3 });
+    shape(ctx, rectPts(46, 50, 8, 16, 2), rng, { fill: PAL.white, lw: 1.6, sketch: false });
+    shape(ctx, rectPts(42, 54, 16, 8, 2), rng, { fill: PAL.white, lw: 1.6, sketch: false });
+    eye(ctx, rng, 44, 52, 3.8, -0.2, 0, 0.5);
+    eye(ctx, rng, 56, 52, 3.8, -0.2, 0, 0.5);
+  };
+}
+
+function drawRocketRoach(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 32);
+    const bob = step === 0 ? 0 : 2;
+    shape(ctx, ellipsePts(50, 60 + bob, 28, 16, 14), rng, { fill: PAL.rocket, lw: 3 });
+    shape(ctx, ellipsePts(72, 58 + bob, 12, 10, 12), rng, { fill: PAL.rocketHi, lw: 2.4 });
+    line(ctx, [{ x: 22, y: 58 + bob }, { x: 10, y: 50 + bob }], rng, 2.4, PAL.rocketDeep);
+    line(ctx, [{ x: 22, y: 64 + bob }, { x: 10, y: 72 + bob }], rng, 2.4, PAL.rocketDeep);
+    eye(ctx, rng, 64, 54 + bob, 3.8, 0.3, 0, 0.5);
+    eye(ctx, rng, 74, 54 + bob, 3.8, 0.3, 0, 0.5);
+  };
+}
+
+function drawMirrorBeetle(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 32);
+    const bob = step === 0 ? 0 : 2;
+    shape(ctx, ellipsePts(50, 58 + bob, 28, 20, 16), rng, { fill: PAL.mirror, lw: 3.2 });
+    hatch(ctx, ellipsePts(58, 62 + bob, 14, 10, 10), rng, PAL.mirrorDeep, 4, 1, 0.28);
+    shape(ctx, ellipsePts(38, 50 + bob, 10, 7, 10), rng, { fill: PAL.mirrorHi, lw: 2 });
+    eye(ctx, rng, 34, 54 + bob, 4.2, -0.25, 0, 0.5);
+    eye(ctx, rng, 48, 54 + bob, 4.2, -0.2, 0, 0.5);
+  };
+}
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -3006,4 +3221,45 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   doubletrick: drawTrickMerge(PAL.trick, PAL.trickHi, PAL.trickDeep, 'twin'),
   xrayA: drawXray(0),
   xrayB: drawXray(1),
+  boomerang: drawBoomerangBrick,
+  magnet: drawMagnetBrick,
+  boomerangStud: drawBoomerangStud,
+  boomerangfort: drawBoomMerge(PAL.red, PAL.redTop, PAL.redSide, 'wall'),
+  boomerangshooter: drawBoomMerge(PAL.blue, PAL.blueTop, PAL.blueSide, 'gun'),
+  skyboomerang: drawBoomMerge(PAL.orange, PAL.orangeHi, PAL.orangeDark, 'lob'),
+  boomerangfist: drawBoomMerge(PAL.red, PAL.redTop, PAL.redSide, 'fist'),
+  frostboomerang: drawBoomMerge(PAL.ice, PAL.iceTop, PAL.iceSide, 'ice'),
+  spikyboomerang: drawBoomMerge(PAL.steel, PAL.steelHi, PAL.steelDark, 'spike'),
+  stickyboomerang: drawBoomMerge(PAL.yellow, PAL.yellowHi, PAL.goldDark, 'glue'),
+  boomerangbank: drawBoomMerge(PAL.gold, PAL.goldHi, PAL.goldDark, 'bank'),
+  boomboomerang: drawBoomMerge(PAL.bomb, PAL.bombHi, PAL.grayDark, 'bomb'),
+  springboomerang: drawBoomMerge(PAL.spring, PAL.springHi, PAL.greenDark, 'spring'),
+  zapboomerang: drawBoomMerge(PAL.zapBlue, PAL.blueTop, PAL.zapDeep, 'zap'),
+  acidboomerang: drawBoomMerge(PAL.acid, PAL.acidHi, PAL.acidDeep, 'acid'),
+  trickboomerang: drawBoomMerge(PAL.trick, PAL.trickHi, PAL.trickDeep, 'trick'),
+  twinboomerang: drawBoomMerge(PAL.boom, PAL.boomHi, PAL.boomDeep, 'twin'),
+  magnetwall: drawMagnetMerge(PAL.red, PAL.redTop, PAL.redSide, 'wall'),
+  magnetshooter: drawMagnetMerge(PAL.blue, PAL.blueTop, PAL.blueSide, 'gun'),
+  magnetlobber: drawMagnetMerge(PAL.orange, PAL.orangeHi, PAL.orangeDark, 'lob'),
+  magnetfist: drawMagnetMerge(PAL.red, PAL.redTop, PAL.redSide, 'fist'),
+  frostmagnet: drawMagnetMerge(PAL.ice, PAL.iceTop, PAL.iceSide, 'ice'),
+  spikymagnet: drawMagnetMerge(PAL.steel, PAL.steelHi, PAL.steelDark, 'spike'),
+  stickymagnet: drawMagnetMerge(PAL.yellow, PAL.yellowHi, PAL.goldDark, 'glue'),
+  magnetbank: drawMagnetMerge(PAL.gold, PAL.goldHi, PAL.goldDark, 'bank'),
+  magnetmine: drawMagnetMerge(PAL.bomb, PAL.bombHi, PAL.grayDark, 'bomb'),
+  magnetspring: drawMagnetMerge(PAL.spring, PAL.springHi, PAL.greenDark, 'spring'),
+  zapmagnet: drawMagnetMerge(PAL.zapBlue, PAL.blueTop, PAL.zapDeep, 'zap'),
+  acidmagnet: drawMagnetMerge(PAL.acid, PAL.acidHi, PAL.acidDeep, 'acid'),
+  trickmagnet: drawMagnetMerge(PAL.trick, PAL.trickHi, PAL.trickDeep, 'trick'),
+  megamagnet: drawMagnetMerge(PAL.magnet, PAL.magnetHi, PAL.magnetDeep, 'twin'),
+  magnetboomerang: drawMagnetBoomerang,
+  bubbleBug: drawBubbleBug,
+  tunnelWormA: drawTunnelWorm(0),
+  tunnelWormB: drawTunnelWorm(1),
+  medicMothA: drawMedicMoth(0),
+  medicMothB: drawMedicMoth(1),
+  rocketRoachA: drawRocketRoach(0),
+  rocketRoachB: drawRocketRoach(1),
+  mirrorBeetleA: drawMirrorBeetle(0),
+  mirrorBeetleB: drawMirrorBeetle(1),
 };

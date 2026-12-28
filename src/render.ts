@@ -40,6 +40,7 @@ import {
   ALMANAC_MERGES,
   ALMANAC_TRIPLES,
   almanacLayout,
+  tabCount,
   bugBlurb,
   bugLabel,
   bugTraits,
@@ -109,7 +110,7 @@ export interface ViewState {
   /** Critter just revealed, pulsed on the title gallery until the next game. */
   reveal: EnemyKind | null;
   /** 0 = page 1 of the toolbar, 1 = page 2. */
-  toolPage: 0 | 1;
+  toolPage: 0 | 1 | 2;
   almanacOpen: boolean;
   almanacTab: AlmanacTab;
   almanacIndex: number;
@@ -234,9 +235,38 @@ const MERGE_TINT: Record<AnyMergeKind, string> = {
   zaptrick: 'rgba(90,160,240,0.95)',
   melttrick: 'rgba(125,190,74,0.95)',
   doubletrick: 'rgba(201,132,214,0.95)',
+  boomerangfort: 'rgba(240,160,74,0.95)',
+  boomerangshooter: 'rgba(240,160,74,0.95)',
+  skyboomerang: 'rgba(244,160,90,0.95)',
+  boomerangfist: 'rgba(244,161,154,0.95)',
+  frostboomerang: 'rgba(126,212,240,0.95)',
+  spikyboomerang: 'rgba(197,206,214,0.95)',
+  stickyboomerang: 'rgba(248,213,90,0.95)',
+  boomerangbank: 'rgba(232,180,35,0.95)',
+  boomboomerang: 'rgba(63,58,54,0.95)',
+  springboomerang: 'rgba(125,190,74,0.95)',
+  zapboomerang: 'rgba(90,160,240,0.95)',
+  acidboomerang: 'rgba(125,190,74,0.95)',
+  trickboomerang: 'rgba(201,132,214,0.95)',
+  twinboomerang: 'rgba(240,160,74,0.95)',
+  magnetwall: 'rgba(212,91,106,0.95)',
+  magnetshooter: 'rgba(212,91,106,0.95)',
+  magnetlobber: 'rgba(212,91,106,0.95)',
+  magnetfist: 'rgba(212,91,106,0.95)',
+  frostmagnet: 'rgba(126,212,240,0.95)',
+  spikymagnet: 'rgba(197,206,214,0.95)',
+  stickymagnet: 'rgba(248,213,90,0.95)',
+  magnetbank: 'rgba(232,180,35,0.95)',
+  magnetmine: 'rgba(63,58,54,0.95)',
+  magnetspring: 'rgba(125,190,74,0.95)',
+  zapmagnet: 'rgba(90,160,240,0.95)',
+  acidmagnet: 'rgba(125,190,74,0.95)',
+  trickmagnet: 'rgba(201,132,214,0.95)',
+  megamagnet: 'rgba(212,91,106,0.95)',
+  magnetboomerang: 'rgba(240,160,74,0.95)',
 };
 
-const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0', '#c984d6'];
+const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0', '#c984d6', '#f0a04a'];
 
 export function titleLayout(L: Layout) {
   const gallery: Rect[] = [];
@@ -246,20 +276,18 @@ export function titleLayout(L: Layout) {
     const subY = top + bannerH + 18;
     const cardsY = subY + 20;
     const cardH = Math.min(78, Math.max(64, (L.H - 1180) * 0.03 + 66));
-    const panels: Rect[] = Array.from({ length: 13 }, (_, i) => {
-      const row = i < 7 ? 0 : 1;
-      const col = i < 7 ? i : i - 7;
-      const cols = row === 0 ? 7 : 6;
+    const panels: Rect[] = Array.from({ length: 15 }, (_, i) => {
+      const cols = 5;
+      const row = Math.floor(i / cols);
+      const col = i % cols;
       const gap = 4;
       const w = (720 - 20 - gap * (cols - 1)) / cols;
-      const rowW = cols * w + (cols - 1) * gap;
-      const x0 = (720 - rowW) / 2;
-      return { x: x0 + col * (w + gap), y: cardsY + row * (cardH + 5), w, h: cardH };
+      return { x: 10 + col * (w + gap), y: cardsY + row * (cardH + 5), w, h: cardH };
     });
-    const gy = cardsY + cardH * 2 + 10;
-    const gCols = 5;
+    const gy = cardsY + cardH * 3 + 10;
+    const gCols = 6;
     const gw = Math.floor((720 - 20 - 5 * (gCols - 1)) / gCols);
-    const gh = Math.min(58, Math.max(48, (L.H - 1180) * 0.02 + 50));
+    const gh = Math.min(52, Math.max(42, (L.H - 1180) * 0.02 + 44));
     for (let i = 0; i < CRITTER_ORDER.length; i++) {
       const col = i % gCols;
       const row = Math.floor(i / gCols);
@@ -292,21 +320,19 @@ export function titleLayout(L: Layout) {
       footer: { x: 360, y: footerY },
     };
   }
-  const ph = 58;
-  const panels: Rect[] = Array.from({ length: 13 }, (_, i) => {
-    const row = i < 7 ? 0 : 1;
-    const col = i < 7 ? i : i - 7;
-    const cols = row === 0 ? 7 : 6;
+  const ph = 46;
+  const panels: Rect[] = Array.from({ length: 15 }, (_, i) => {
+    const cols = 5;
+    const row = Math.floor(i / cols);
+    const col = i % cols;
     const gap = 6;
     const w = (1280 - 36 - gap * (cols - 1)) / cols;
-    const rowW = cols * w + (cols - 1) * gap;
-    const x0 = (1280 - rowW) / 2;
-    return { x: x0 + col * (w + gap), y: 78 + row * (ph + 5), w, h: ph };
+    return { x: 18 + col * (w + gap), y: 68 + row * (ph + 4), w, h: ph };
   });
-  const gy = 204;
-  const gCols = 5;
-  const gw = 236;
-  const gh = 36;
+  const gy = 220;
+  const gCols = 6;
+  const gw = 196;
+  const gh = 32;
   const gGap = (1280 - 36 - gw * gCols) / Math.max(1, gCols - 1);
   for (let i = 0; i < CRITTER_ORDER.length; i++) {
     const col = i % gCols;
@@ -315,9 +341,9 @@ export function titleLayout(L: Layout) {
   }
   const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
   const gap = 8;
-  const cols = 6;
+  const cols = 7;
   const lw = (1280 - 56 - gap * (cols - 1)) / cols;
-  const lh = 48;
+  const lh = 46;
   const ly = gy + galleryRows * (gh + 4) + 8;
   const levels: Rect[] = LEVEL_IDS.map((_, i) => {
     const col = i % cols;
@@ -340,7 +366,7 @@ export type OverlayExtra = 'next' | 'endless' | null;
 
 export function overlayExtra(g: { endless: boolean; phase: string; levelId: number }): OverlayExtra {
   if (g.endless || g.phase !== 'won') return null;
-  return g.levelId < 12 ? 'next' : 'endless';
+  return g.levelId < 13 ? 'next' : 'endless';
 }
 
 export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: OverlayExtra = null) {
@@ -424,6 +450,8 @@ export class Renderer {
     tingling: 1,
     corroding: 1,
     bricktrick: 1,
+    boomerang: 1,
+    magnet: 1,
   };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -615,6 +643,16 @@ export class Renderer {
       this.drawSprite(Math.floor(time * 5) % 2 ? 'metalAntA' : 'metalAntB', cx, bottom, size * 1.12, frame);
     } else if (kind === 'xray') {
       this.drawSprite(Math.floor(time * 6) % 2 ? 'xrayA' : 'xrayB', cx, bottom, size * 1.04, frame);
+    } else if (kind === 'bubbleBug') {
+      this.drawSprite('bubbleBug', cx, bottom, size * 1.02, frame);
+    } else if (kind === 'tunnelWorm') {
+      this.drawSprite(Math.floor(time * 7) % 2 ? 'tunnelWormA' : 'tunnelWormB', cx, bottom, size * 1.04, frame);
+    } else if (kind === 'medicMoth') {
+      this.drawSprite(Math.floor(time * 10) % 2 ? 'medicMothA' : 'medicMothB', cx, bottom - 12, size * 1.1, frame);
+    } else if (kind === 'rocketRoach') {
+      this.drawSprite(Math.floor(time * 8) % 2 ? 'rocketRoachA' : 'rocketRoachB', cx, bottom, size * 1.02, frame);
+    } else if (kind === 'mirrorBeetle') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'mirrorBeetleA' : 'mirrorBeetleB', cx, bottom, size * 1.06, frame);
     } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
@@ -716,6 +754,13 @@ export class Renderer {
         ctx.translate(sx, sy);
         ctx.rotate(-0.55);
         ctx.drawImage(sprite('missile', this.px(d), 0), -d / 2, -d / 2, d, d);
+        ctx.restore();
+      } else if (s.boomerang) {
+        const d = size * 0.34;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate((s.boomDir ?? 1) * t * 10);
+        ctx.drawImage(sprite('boomerangStud', this.px(d), 0), -d / 2, -d / 2, d, d);
         ctx.restore();
       } else if (s.lob) {
         const p = Math.min(1, s.lobT ?? 0);
@@ -1298,6 +1343,23 @@ export class Renderer {
       if (e.eating) rot += Math.sin(a * 10) * 0.05;
       const step = Math.floor(a * 6) % 2 === 0 ? 'xrayA' : 'xrayB';
       this.drawSprite(step, cx, bottom, size * 1.04, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'bubbleBug') {
+      this.drawSprite('bubbleBug', cx, bottom, size * 1.02, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'tunnelWorm') {
+      const dip = e.burrowId >= 0 ? size * 0.18 : 0;
+      const step = Math.floor(a * 7) % 2 === 0 ? 'tunnelWormA' : 'tunnelWormB';
+      this.drawSprite(step, cx, bottom + dip, size * 1.04, frame, { sx, sy, rot, alpha: e.burrowId >= 0 ? 0.7 : alpha });
+    } else if (e.kind === 'medicMoth') {
+      const flap = Math.floor(a * 12) % 2 === 0;
+      lift = size * 0.32 + Math.sin(a * 6) * size * 0.04;
+      bottom = ground - lift;
+      this.drawSprite(flap ? 'medicMothA' : 'medicMothB', cx, bottom, size * 1.12, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'rocketRoach') {
+      const step = Math.floor(a * 8) % 2 === 0 ? 'rocketRoachA' : 'rocketRoachB';
+      this.drawSprite(step, cx, bottom, size * 1.02, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'mirrorBeetle') {
+      const step = Math.floor(a * 6) % 2 === 0 ? 'mirrorBeetleA' : 'mirrorBeetleB';
+      this.drawSprite(step, cx, bottom, size * 1.06, frame, { sx, sy, rot, alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -1771,6 +1833,37 @@ export class Renderer {
       zaptrick: PAL.zapBlue,
       melttrick: PAL.acid,
       doubletrick: PAL.trick,
+      boomerang: PAL.boom,
+      magnet: PAL.magnet,
+      boomerangfort: PAL.red,
+      boomerangshooter: PAL.blue,
+      skyboomerang: PAL.orange,
+      boomerangfist: PAL.red,
+      frostboomerang: PAL.ice,
+      spikyboomerang: PAL.steel,
+      stickyboomerang: PAL.yellow,
+      boomerangbank: PAL.gold,
+      boomboomerang: PAL.bomb,
+      springboomerang: PAL.spring,
+      zapboomerang: PAL.zapBlue,
+      acidboomerang: PAL.acid,
+      trickboomerang: PAL.trick,
+      twinboomerang: PAL.boom,
+      magnetwall: PAL.red,
+      magnetshooter: PAL.blue,
+      magnetlobber: PAL.orange,
+      magnetfist: PAL.red,
+      frostmagnet: PAL.ice,
+      spikymagnet: PAL.steel,
+      stickymagnet: PAL.yellow,
+      magnetbank: PAL.gold,
+      magnetmine: PAL.bomb,
+      magnetspring: PAL.spring,
+      zapmagnet: PAL.zapBlue,
+      acidmagnet: PAL.acid,
+      trickmagnet: PAL.trick,
+      megamagnet: PAL.magnet,
+      magnetboomerang: PAL.boom,
     };
     toolsOnPage(v.toolPage).forEach((kind, i) => {
       const r = toolRect(L, kind, v.toolPage) ?? L.tools[kind];
@@ -1782,7 +1875,7 @@ export class Renderer {
       if (v.denyTool?.kind === kind) dx = Math.sin(v.denyTool.t * 50) * 6 * (v.denyTool.t / 0.4);
       const rr = { ...r, x: r.x + dx };
       const y = this.button(rr, colors[kind], 200 + i, { lift, selected });
-      const labelSize = L.portrait ? (v.toolPage === 1 ? 12 : 13) : v.toolPage === 1 ? 14 : 16;
+      const labelSize = L.portrait ? 13 : 15;
       inkText(this.ctx, stats.label, rr.x + rr.w / 2, y + (L.portrait ? 26 : 22), {
         size: labelSize,
         fill: '#fffdf7',
@@ -1819,7 +1912,7 @@ export class Renderer {
       lift: v.hoverUi === 'page' ? 3 : 0,
       radius: 16,
     });
-    inkText(this.ctx, v.toolPage === 0 ? '1/2' : '2/2', flip.x + flip.w / 2, fy + flip.h * 0.38, {
+    inkText(this.ctx, `${v.toolPage + 1}/3`, flip.x + flip.w / 2, fy + flip.h * 0.38, {
       size: L.portrait ? 22 : 26,
       fill: INK,
       outline: 'none',
@@ -2306,6 +2399,8 @@ export class Renderer {
       { name: 'tingling', title: 'Tingling', blurb: 'Zaps wet bugs.', cost: TOWERS.tingling.cost },
       { name: 'corroding', title: 'Corroding', blurb: 'Melts metal.', cost: TOWERS.corroding.cost },
       { name: 'bricktrick', title: 'Brick Trick', blurb: 'Tricks bugs.', cost: TOWERS.bricktrick.cost },
+      { name: 'boomerang', title: 'Boomerang', blurb: 'Hits twice.', cost: TOWERS.boomerang.cost },
+      { name: 'magnet', title: 'Magnet Brick', blurb: 'Yanks bugs.', cost: TOWERS.magnet.cost },
     ];
     cards.forEach((c, i) => {
       const r = T.panels[i];
@@ -2357,7 +2452,7 @@ export class Renderer {
       if (unlocked) {
         this.drawCritter(kind, r.x + (L.portrait ? r.w / 2 : 20), r.y + r.h - 3, L.portrait ? 36 : 32, frame, v.time);
         inkText(ctx, stats.label, L.portrait ? r.x + r.w / 2 : r.x + 38, L.portrait ? r.y + 14 : r.y + r.h / 2, {
-          size: L.portrait ? 12 : 11,
+          size: L.portrait ? 12 : 12,
           fill: INK,
           align: L.portrait ? 'center' : 'left',
           outline: 'none',
@@ -2396,7 +2491,7 @@ export class Renderer {
         fill: '#fffdf7',
       });
       inkText(ctx, lv.name, rect.x + rect.w / 2, y + rect.h * 0.54, {
-        size: L.portrait ? 16 : 15,
+        size: L.portrait ? 16 : 13,
         font: 'hand',
         fill: open ? INK : '#5c574f',
         outline: 'none',
@@ -2426,7 +2521,7 @@ export class Renderer {
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10, 11, or 12  ·  0 is Endless', T.footer.x, T.footer.y, {
+    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10, 11, 12, or 13  ·  0 is Endless', T.footer.x, T.footer.y, {
       size: 22,
       font: 'hand',
       fill: '#8a8378',
@@ -2508,10 +2603,10 @@ export class Renderer {
     }
 
     const tabMeta: { id: AlmanacTab; label: string }[] = [
-      { id: 'legos', label: 'LEGOS (13)' },
-      { id: 'merges', label: 'MERGES (90)' },
-      { id: 'triples', label: 'TRIPLES (12)' },
-      { id: 'bugs', label: 'BUGS (25)' },
+      { id: 'legos', label: `LEGOS (${tabCount('legos')})` },
+      { id: 'merges', label: `MERGES (${tabCount('merges')})` },
+      { id: 'triples', label: `TRIPLES (${tabCount('triples')})` },
+      { id: 'bugs', label: `BUGS (${tabCount('bugs')})` },
     ];
     for (const t of tabMeta) {
       const rect = A.tabs[t.id];
@@ -2868,9 +2963,12 @@ export class Renderer {
       } else cur = next;
     }
     if (cur) lines.push(cur);
-    const maxLines = tab === 'legos' ? 5 : tab === 'triples' ? 3 : 4;
-    lines.slice(0, maxLines).forEach((lineText, i) => {
-      inkText(ctx, lineText, box.x + box.w / 2, textY + i * 22, {
+    const footer = tab === 'legos' ? (L.portrait ? 78 : 86) : 16;
+    const lineH = L.portrait ? 18 : 20;
+    const room = Math.max(1, Math.floor((box.y + box.h - footer - textY) / lineH));
+    const shown = lines.slice(0, room);
+    shown.forEach((lineText, i) => {
+      inkText(ctx, lineText, box.x + box.w / 2, textY + i * lineH, {
         size: blurbSize,
         font: 'hand',
         fill: INK,
@@ -2880,7 +2978,7 @@ export class Renderer {
     });
     if (tab === 'legos') {
       const kind = ALMANAC_LEGOS[index] ?? 'wall';
-      const noteY = textY + Math.min(maxLines, lines.length) * 22 + 8;
+      const noteY = textY + shown.length * lineH + 8;
       inkText(ctx, upgradeNote(kind, v.wallet.levels), box.x + box.w / 2, noteY, {
         size: L.portrait ? 15 : 17,
         fill: INK,
