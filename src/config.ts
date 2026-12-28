@@ -101,7 +101,21 @@ export type TowerKind =
   | 'stormsky'
   | 'meltcrusher'
   | 'megagatherer'
-  | 'frozenrazor';
+  | 'frozenrazor'
+  | 'bricktrick'
+  | 'trickwall'
+  | 'trickshot'
+  | 'tricklob'
+  | 'trickpunch'
+  | 'frosttrick'
+  | 'spiketrick'
+  | 'gluetrick'
+  | 'trickbank'
+  | 'trickbomb'
+  | 'trickspring'
+  | 'zaptrick'
+  | 'melttrick'
+  | 'doubletrick';
 /** Toolbar pieces. Merges are never buttons. */
 export type ToolKind =
   | 'wall'
@@ -115,7 +129,8 @@ export type ToolKind =
   | 'blaster'
   | 'spring'
   | 'tingling'
-  | 'corroding';
+  | 'corroding'
+  | 'bricktrick';
 export type MergeKind =
   | 'bastion'
   | 'missiler'
@@ -193,7 +208,20 @@ export type MergeKind =
   | 'acidspring'
   | 'acidzapper'
   | 'voltcannon'
-  | 'acidblaster';
+  | 'acidblaster'
+  | 'trickwall'
+  | 'trickshot'
+  | 'tricklob'
+  | 'trickpunch'
+  | 'frosttrick'
+  | 'spiketrick'
+  | 'gluetrick'
+  | 'trickbank'
+  | 'trickbomb'
+  | 'trickspring'
+  | 'zaptrick'
+  | 'melttrick'
+  | 'doubletrick';
 export type TripleKind =
   | 'missilefort'
   | 'tripleshot'
@@ -233,8 +261,9 @@ export type EnemyKind =
   | 'splitMite'
   | 'miniMite'
   | 'lakeLice'
-  | 'metalAnt';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  | 'metalAnt'
+  | 'xray';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden' | 'finale';
 
 export const ROWS = 5;
@@ -455,6 +484,19 @@ export const SLUSH_ACID_DAMAGE = 18;
 export const SLUSH_ACID_SHELL = 36;
 export const SLUSH_ACID_METAL = 62;
 
+/** Brick Trick surprise hit. Soft bugs take the big number; shells take a smaller crack. */
+export const TRICK_SOFT = 88;
+export const TRICK_SHELL = 64;
+export const DOUBLE_TRICK_SOFT = 124;
+export const DOUBLE_TRICK_SHELL = 92;
+/** How close a bug must be before the disguise drops. */
+export const TRICK_RANGE = 0.92;
+/** Seconds the tower stays revealed after the surprise hit. */
+export const TRICK_REVEAL = 1.15;
+/** Seconds before a revealed Brick Trick can hide and strike again. */
+export const TRICK_COOLDOWN = 4.4;
+export const DOUBLE_TRICK_COOLDOWN = 3.3;
+
 /** Fixed-distance hop used by rollers (walls only) and pogo punks (any tower). */
 export const HOP_DUR = 0.42;
 export const HOP_DIST = 1.22;
@@ -591,6 +633,20 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
   meltcrusher: { label: 'Melt Crusher', cost: 140, hp: 300, blurb: 'Corrosive explosive punch' },
   megagatherer: { label: 'Mega Gatherer', cost: 90, hp: 120, blurb: 'Gathers more bricks than Turbo Gatherer' },
   frozenrazor: { label: 'Frozen Razor', cost: 120, hp: Infinity, blurb: 'Icy, sticky spike floor' },
+  bricktrick: { label: 'Brick Trick', cost: 50, hp: 120, blurb: 'Pretends to be a bug, then surprise-hits' },
+  trickwall: { label: 'Trick Wall', cost: 90, hp: 400, blurb: 'Disguised wall. Surprise hit, then blocks' },
+  trickshot: { label: 'Trick Shot', cost: 100, hp: 140, blurb: 'Disguised shooter. Surprise hit and studs' },
+  tricklob: { label: 'Trick Lob', cost: 100, hp: 140, blurb: 'Disguised lobber. Surprise hit and lobbed studs' },
+  trickpunch: { label: 'Trick Punch', cost: 100, hp: 240, blurb: 'Disguised smacker. Surprise hit and punches' },
+  frosttrick: { label: 'Frost Trick', cost: 100, hp: 140, blurb: 'Disguised ice. Surprise hit, chill, and lava cool' },
+  spiketrick: { label: 'Spike Trick', cost: 90, hp: Infinity, blurb: 'Disguised spikes. Pokes walkers and surprise-hits' },
+  gluetrick: { label: 'Glue Trick', cost: 80, hp: Infinity, blurb: 'Disguised glue. Slows walkers and surprise-hits' },
+  trickbank: { label: 'Trick Bank', cost: 80, hp: 80, blurb: 'Disguised gatherer. Catches bricks and surprise-hits' },
+  trickbomb: { label: 'Trick Bomb', cost: 90, hp: Infinity, blurb: 'Disguised bomb. Surprise hit, then KABOOM' },
+  trickspring: { label: 'Trick Spring', cost: 100, hp: 180, blurb: 'Disguised spring. Surprise hit and flyer punches' },
+  zaptrick: { label: 'Zap Trick', cost: 100, hp: 140, blurb: 'Disguised zapper. Surprise hit and electric studs' },
+  melttrick: { label: 'Melt Trick', cost: 100, hp: 150, blurb: 'Disguised acid. Surprise hit and melting studs' },
+  doubletrick: { label: 'Double Trick', cost: 100, hp: 160, blurb: 'Two Brick Tricks. Bigger surprise hit, quicker hide' },
 };
 
 const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
@@ -671,6 +727,19 @@ const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
   ['tingling', 'corroding', 'acidzapper'],
   ['tingling', 'tingling', 'voltcannon'],
   ['corroding', 'corroding', 'acidblaster'],
+  ['bricktrick', 'wall', 'trickwall'],
+  ['bricktrick', 'shooter', 'trickshot'],
+  ['bricktrick', 'lobber', 'tricklob'],
+  ['bricktrick', 'smacker', 'trickpunch'],
+  ['bricktrick', 'ice', 'frosttrick'],
+  ['bricktrick', 'spikebrick', 'spiketrick'],
+  ['bricktrick', 'trap', 'gluetrick'],
+  ['bricktrick', 'gatherer', 'trickbank'],
+  ['bricktrick', 'blaster', 'trickbomb'],
+  ['bricktrick', 'spring', 'trickspring'],
+  ['bricktrick', 'tingling', 'zaptrick'],
+  ['bricktrick', 'corroding', 'melttrick'],
+  ['bricktrick', 'bricktrick', 'doubletrick'],
 ];
 
 function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
@@ -847,11 +916,24 @@ export const MERGE_CUE: Record<AnyMergeKind, readonly [string, string]> = {
   meltcrusher: ['TRIPLE!', 'CRUSH!'],
   megagatherer: ['TRIPLE!', 'GATHER!'],
   frozenrazor: ['TRIPLE!', 'RAZOR!'],
+  trickwall: ['TRICK!', 'WALL!'],
+  trickshot: ['TRICK!', 'SHOT!'],
+  tricklob: ['TRICK!', 'LOB!'],
+  trickpunch: ['TRICK!', 'PUNCH!'],
+  frosttrick: ['FROST!', 'TRICK!'],
+  spiketrick: ['SPIKE!', 'TRICK!'],
+  gluetrick: ['GLUE!', 'TRICK!'],
+  trickbank: ['TRICK!', 'BANK!'],
+  trickbomb: ['TRICK!', 'BOMB!'],
+  trickspring: ['TRICK!', 'SPRING!'],
+  zaptrick: ['ZAP!', 'TRICK!'],
+  melttrick: ['MELT!', 'TRICK!'],
+  doubletrick: ['DOUBLE!', 'TRICK!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
 export const TOOL_PAGE_1: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick'];
-export const TOOL_PAGE_2: ToolKind[] = ['trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding'];
+export const TOOL_PAGE_2: ToolKind[] = ['trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick'];
 export const TOOL_ORDER: ToolKind[] = [...TOOL_PAGE_1, ...TOOL_PAGE_2];
 
 export function toolsOnPage(page: 0 | 1): ToolKind[] {
@@ -872,7 +954,8 @@ export function isTrapKind(kind: TowerKind): boolean {
     kind === 'staticglue' ||
     kind === 'acidpuddle' ||
     kind === 'hazardfloor' ||
-    kind === 'frozenrazor'
+    kind === 'frozenrazor' ||
+    kind === 'gluetrick'
   );
 }
 
@@ -886,7 +969,8 @@ export function isMineKind(kind: TowerKind): boolean {
     kind === 'megablaster' ||
     kind === 'empmine' ||
     kind === 'meltbomb' ||
-    kind === 'hazardfloor'
+    kind === 'hazardfloor' ||
+    kind === 'trickbomb'
   );
 }
 
@@ -899,6 +983,7 @@ export function isFloorKind(kind: TowerKind): boolean {
     kind === 'spikemint' ||
     kind === 'voltspikes' ||
     kind === 'acidspikes' ||
+    kind === 'spiketrick' ||
     isMineKind(kind)
   );
 }
@@ -918,7 +1003,8 @@ export function isSpikeFloor(kind: TowerKind): boolean {
     kind === 'voltspikes' ||
     kind === 'acidspikes' ||
     kind === 'hazardfloor' ||
-    kind === 'frozenrazor'
+    kind === 'frozenrazor' ||
+    kind === 'spiketrick'
   );
 }
 
@@ -937,7 +1023,8 @@ export function isGatherKind(kind: TowerKind): boolean {
     kind === 'sparkbank' ||
     kind === 'acidmint' ||
     kind === 'coinbastion' ||
-    kind === 'megagatherer'
+    kind === 'megagatherer' ||
+    kind === 'trickbank'
   );
 }
 
@@ -957,7 +1044,8 @@ export function isSpringKind(kind: TowerKind): boolean {
     kind === 'zapspring' ||
     kind === 'acidspring' ||
     kind === 'spikedbruiser' ||
-    kind === 'stormsky'
+    kind === 'stormsky' ||
+    kind === 'trickspring'
   );
 }
 
@@ -977,7 +1065,8 @@ export function isIceKind(kind: TowerKind): boolean {
     kind === 'slushacid' ||
     kind === 'elementcannon' ||
     kind === 'frostmortar' ||
-    kind === 'frozenrazor'
+    kind === 'frozenrazor' ||
+    kind === 'frosttrick'
   );
 }
 
@@ -997,8 +1086,16 @@ export function isElectricKind(kind: TowerKind): boolean {
     kind === 'acidzapper' ||
     kind === 'voltcannon' ||
     kind === 'elementcannon' ||
-    kind === 'stormsky'
+    kind === 'stormsky' ||
+    kind === 'zaptrick'
   );
+}
+
+/** Brick Trick and every two-Lego merge that keeps the disguise. */
+export function isTrickKind(kind: TowerKind): boolean {
+  if (kind === 'bricktrick') return true;
+  const parents = mergeParents(kind);
+  return !!parents && (parents[0] === 'bricktrick' || parents[1] === 'bricktrick');
 }
 
 export function isAcidKind(kind: TowerKind): boolean {
@@ -1017,7 +1114,8 @@ export function isAcidKind(kind: TowerKind): boolean {
     kind === 'acidzapper' ||
     kind === 'acidblaster' ||
     kind === 'elementcannon' ||
-    kind === 'meltcrusher'
+    kind === 'meltcrusher' ||
+    kind === 'melttrick'
   );
 }
 
@@ -1049,6 +1147,8 @@ export interface EnemyStats {
   water?: boolean;
   /** Heavy metal armor. Ordinary studs tickle it. Acid melts the plate. */
   metal?: boolean;
+  /** Sees through Brick Trick disguises and chews those towers. */
+  xray?: boolean;
   blurb: string;
 }
 
@@ -1259,6 +1359,17 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     metal: true,
     blurb: 'Steel armor. Ordinary studs tickle it. Corroding Stud melts it.',
   },
+  xray: {
+    label: 'X-Ray Bug',
+    hp: 188,
+    speed: 0.33,
+    dps: 30,
+    reward: 16,
+    armor: 0.3,
+    shell: true,
+    xray: true,
+    blurb: 'Sees through Brick Trick. Brick Blaster is the weak spot.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -1285,6 +1396,7 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'splitMite',
   'lakeLice',
   'metalAnt',
+  'xray',
 ];
 
 /**
@@ -1302,7 +1414,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   8: 'bumble',
   9: 'stink',
   10: 'shellTank',
-  11: 'metalAnt',
+  11: 'xray',
 };
 
 export interface WaveDef {
@@ -1330,6 +1442,7 @@ export interface WaveDef {
   splitMite?: number;
   lakeLice?: number;
   metalAnt?: number;
+  xray?: number;
   gap: number;
 }
 
@@ -1440,6 +1553,15 @@ export const WAVES_L11: WaveDef[] = [
   { lakeLice: 9, metalAnt: 4, beetle: 2, blob: 2, gap: 1.35 },
 ];
 
+/** Trick or Treat. Ordinary bugs make Brick Trick useful. X-Ray Bugs keep it honest. */
+export const WAVES_L12: WaveDef[] = [
+  { blob: 5, roller: 2, xray: 2, gap: 2.85 },
+  { blob: 4, roller: 3, beetle: 1, xray: 4, gap: 2.3 },
+  { blob: 4, roller: 3, beetle: 2, xray: 5, gap: 1.95 },
+  { blob: 3, roller: 3, beetle: 2, xray: 6, gap: 1.65 },
+  { blob: 4, roller: 3, beetle: 3, xray: 6, gap: 1.4 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -1475,6 +1597,7 @@ export function endlessWave(index: number): WaveDef {
     splitMite: n >= 9 ? cut(Math.min(6, 1 + Math.floor((n - 9) * 0.35))) : 0,
     lakeLice: n >= 8 ? cut(Math.min(7, 1 + Math.floor((n - 8) * 0.4))) : 0,
     metalAnt: n >= 8 ? cut(Math.min(5, 1 + Math.floor((n - 8) * 0.3))) : 0,
+    xray: n >= 9 ? cut(Math.min(6, 1 + Math.floor((n - 9) * 0.35))) : 0,
     sapBeetle: n >= 5 ? Math.min(6, 1 + Math.floor((n - 5) * 0.35)) : 0,
     kingCrab: cycle === 0 ? 1 : 0,
     skyHornet: cycle === 1 ? 1 : 0,
@@ -1779,9 +1902,31 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  12: {
+    id: 12,
+    name: 'Trick or Treat',
+    tagline: 'Fake bugs. Real surprises.',
+    intro: 'Brick Trick pretends to be a bug. X-Ray Bugs see through the disguise.',
+    teach: 'Brick Trick tricks ordinary bugs. Brick Blaster pops X-Ray Bugs!',
+    theme: 'garden',
+    tools: TOOL_ORDER,
+    waves: WAVES_L12,
+    startBricks: 640,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 78, speed: 0.48 },
+      beetle: { hp: 160, speed: 0.3, armor: 0.52 },
+      roller: { hp: 70, speed: 1.42 },
+      xray: { hp: 172, speed: 0.32, armor: 0.26 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

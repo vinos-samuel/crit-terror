@@ -446,6 +446,19 @@ function handleEvents(events: GameEvent[]) {
           meltcrusher: ['#c8f08a', '#ffb15a'],
           megagatherer: ['#ffe27a', '#fff3a6'],
           frozenrazor: ['#c8f2ff', '#f8d55a'],
+          trickwall: ['#e8b8f0', '#f4a19a'],
+          trickshot: ['#e8b8f0', '#a3c2f5'],
+          tricklob: ['#e8b8f0', '#ffd7a8'],
+          trickpunch: ['#e8b8f0', '#f4a19a'],
+          frosttrick: ['#c8f2ff', '#e8b8f0'],
+          spiketrick: ['#d5dde6', '#e8b8f0'],
+          gluetrick: ['#f8d55a', '#e8b8f0'],
+          trickbank: ['#ffe27a', '#e8b8f0'],
+          trickbomb: ['#ffb15a', '#e8b8f0'],
+          trickspring: ['#b6e08a', '#e8b8f0'],
+          zaptrick: ['#fff3a0', '#e8b8f0'],
+          melttrick: ['#c8f08a', '#e8b8f0'],
+          doubletrick: ['#e8b8f0', '#fff3a6'],
         };
         addEffect({
           kind: 'puff',
@@ -695,6 +708,25 @@ function handleEvents(events: GameEvent[]) {
           size: size * 0.24,
           rot: -0.1,
           color: '#cbb8f0',
+        });
+        break;
+      case 'tricked':
+        addEffect({
+          kind: 'word',
+          text: 'TRICKED!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: Math.max(L.lawn.y + 10, L.lawn.y + e.row * L.cellH - 8),
+          dur: 0.85,
+          size: size * 0.22,
+          rot: -0.08,
+          color: '#e8b8f0',
+        });
+        addEffect({
+          kind: 'pop',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.08,
+          dur: 0.28,
+          size: size * 0.28,
         });
         break;
       case 'split':
@@ -1184,6 +1216,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '4' && tools[3]) selectTool(tools[3]);
   else if (e.key === '5' && tools[4]) selectTool(tools[4]);
   else if (e.key === '6' && tools[5]) selectTool(tools[5]);
+  else if (e.key === '7' && tools[6]) selectTool(tools[6]);
   else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
@@ -1289,8 +1322,8 @@ async function boot() {
     view.hold = true;
     view.paused = false;
     renderer.setTheme('quarry');
-  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -1319,6 +1352,12 @@ async function boot() {
         { type: 'buzz', row: 0, x: 6.8 },
         { type: 'puff', row: 1, x: 4.55 },
       ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
+    if (level === 12) {
+      view.toolPage = 1;
+      handleEvents([{ type: 'tricked', row: 1, col: 2, x: 2.7 }]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;
     }

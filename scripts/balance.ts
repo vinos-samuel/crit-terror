@@ -316,6 +316,15 @@ const PLAN_L11: ReadonlyArray<readonly [TowerKind, number, number]> = [
 ];
 const counterL11 = follow(PLAN_L11);
 
+/** Level 12: Brick Trick for ordinary bugs, Blaster for X-Ray, shooters as backup. */
+const PLAN_L12: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ...steps('shooter', 0),
+  ...steps('bricktrick', 3),
+  ...steps('shooter', 1),
+  ...steps('blaster', 6),
+];
+const counterL12 = follow(PLAN_L12);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -443,13 +452,15 @@ function assertRules() {
   if (into10.into !== 10 || into10.bricks !== 52) throw new Error('Level 9 leftover should carry 52 into Level 10');
   const into11 = bankCarry(into10.records, 10, 50);
   if (into11.into !== 11 || into11.bricks !== 50) throw new Error('Level 10 leftover should carry 50 into Level 11');
-  const noEndless = bankCarry(into11.records, 11, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[11] !== 50) {
-    throw new Error('Level 11 must not write a carry, and must keep the Level 11 bonus');
+  const into12 = bankCarry(into11.records, 11, 200);
+  if (into12.into !== 12 || into12.bricks !== CARRY_CAP) throw new Error('Level 11 leftover should carry into Level 12');
+  const noEndless = bankCarry(into12.records, 12, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[12] !== CARRY_CAP) {
+    throw new Error('Level 12 must not write a carry, and must keep the Level 12 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52 || loaded.carry?.[11] !== 50) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]}, ${loaded.carry?.[11]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52 || loaded.carry?.[11] !== 50 || loaded.carry?.[12] !== CARRY_CAP) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]}, ${loaded.carry?.[11]}, ${loaded.carry?.[12]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
@@ -469,6 +480,8 @@ function assertRules() {
   }
   const zapWave = endlessWave(8);
   if (!zapWave.lakeLice || !zapWave.metalAnt) throw new Error('Endless after Wave 8 should field Lake Lice and Metal Ant');
+  const trickWave = endlessWave(9);
+  if (!trickWave.xray) throw new Error('Endless after Wave 9 should field X-Ray Bug');
 
   const air = new Game(() => 0.4, 7);
   air.bricks = 400;
@@ -609,6 +622,20 @@ function assertRules() {
   if (rec10.records.unlockedLevel !== 11) throw new Error('Clearing Level 10 should unlock Level 11');
   if (!rec10.records.critters.includes('lakeLice')) throw new Error('Clearing Level 10 should reveal Lake Lice');
 
+  const rec11 = recordLevel(
+    {
+      levels: { 11: { score: 3000, stars: 2 } },
+      unlockedLevel: 11,
+      critters: ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth', 'flyingAnt', 'leech', 'bumble', 'stink', 'flea', 'ironHornet', 'shellTank', 'thief', 'hopper', 'splitMite', 'lakeLice', 'metalAnt'],
+    },
+    11,
+    3100,
+    2,
+  );
+  if (rec11.records.unlockedLevel !== 12) throw new Error('Clearing Level 11 should unlock Level 12');
+  if (!rec11.records.critters.includes('xray')) throw new Error('Clearing Level 11 should reveal X-Ray Bug');
+  if (!rec11.records.critters.includes('metalAnt')) throw new Error('Clearing Level 11 should still reveal Metal Ant');
+
   assertNewMerges();
   assertTriples();
   assertLavaAndIce();
@@ -616,6 +643,8 @@ function assertRules() {
   assertEndlessOverhaul();
   assertFinale();
   assertZapAndMelt();
+  assertTrickAndXray();
+  assertOldSaves();
 
   const lawn = new Game(() => 0.2, 1);
   const stash = lawn.bricks;
@@ -720,7 +749,7 @@ function assertWallet() {
   mixed.wall = 1;
   if (gatherAmount('vaultwall', mixed) !== GATHER_AMOUNT + 6) throw new Error('Gatherer merges inherit +3 bricks per gatherer level');
 
-  if (ALMANAC_MERGES.length !== 77) throw new Error('Almanac must keep all 77 merge recipes');
+  if (ALMANAC_MERGES.length !== 90) throw new Error('Almanac must keep all 90 merge recipes');
   if (ALMANAC_TRIPLES.length !== 12) throw new Error('Almanac must list all 12 triples');
 
   const upgraded = new Game(() => 0.2, 1, false, 0, mixed);
@@ -749,10 +778,14 @@ function assertWallet() {
   if (loaded.cash !== wallet.cash || loaded.levels.gatherer !== 5) {
     throw new Error('cash and upgrade levels must survive a reload');
   }
+
+  wallet = { cash: 1000, levels: defaultLevels() };
+  wallet = tryUpgrade(wallet, 'bricktrick').wallet;
+  if (wallet.levels.bricktrick !== 2) throw new Error('Brick Trick should upgrade like the other base Legos');
 }
 
 function unmatchedDrop(into: TowerKind): ToolKind {
-  const tools: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding'];
+  const tools: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick'];
   const miss = tools.find((kind) => mergeInto(kind, into, true) === null);
   if (!miss) throw new Error(`${into} accepted every third piece`);
   return miss;
@@ -825,7 +858,7 @@ function assertTriples() {
         throw new Error(`${into} total spend drifted`);
       }
       g.bricks = 500;
-      for (const extra of ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding'] as ToolKind[]) {
+      for (const extra of ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick'] as ToolKind[]) {
         if (g.place(extra, 1, 1) !== 'occupied') throw new Error(`${into} accepted a fourth piece (${extra})`);
       }
     }
@@ -956,8 +989,21 @@ function assertNewMerges() {
     ['tingling', 'corroding', 'acidzapper'],
     ['tingling', 'tingling', 'voltcannon'],
     ['corroding', 'corroding', 'acidblaster'],
+    ['bricktrick', 'wall', 'trickwall'],
+    ['bricktrick', 'shooter', 'trickshot'],
+    ['bricktrick', 'lobber', 'tricklob'],
+    ['bricktrick', 'smacker', 'trickpunch'],
+    ['bricktrick', 'ice', 'frosttrick'],
+    ['bricktrick', 'spikebrick', 'spiketrick'],
+    ['bricktrick', 'trap', 'gluetrick'],
+    ['bricktrick', 'gatherer', 'trickbank'],
+    ['bricktrick', 'blaster', 'trickbomb'],
+    ['bricktrick', 'spring', 'trickspring'],
+    ['bricktrick', 'tingling', 'zaptrick'],
+    ['bricktrick', 'corroding', 'melttrick'],
+    ['bricktrick', 'bricktrick', 'doubletrick'],
   ];
-  if (recipes.length !== 77) throw new Error(`expected 77 merge recipes, got ${recipes.length}`);
+  if (recipes.length !== 90) throw new Error(`expected 90 merge recipes, got ${recipes.length}`);
   for (const [a, b, into] of recipes) {
     if (mergeInto(a, b, true) !== into || mergeInto(b, a, true) !== into) {
       throw new Error(`mergeInto(${a}, ${b}) should be ${into} in both orders`);
@@ -1046,6 +1092,150 @@ function assertZapAndMelt() {
   dual.place('tingling', 2, 1);
   dual.place('corroding', 2, 1);
   if (dual.grid[2][1]?.kind !== 'acidzapper') throw new Error('Acid Zapper merge');
+}
+
+function assertTrickAndXray() {
+  const pass = new Game(() => 0.4, 12);
+  pass.bricks = 400;
+  if (pass.place('bricktrick', 2, 3) !== 'ok') throw new Error('Brick Trick place');
+  const trick = pass.grid[2][3];
+  if (!trick || trick.hp !== TOWERS.bricktrick.hp || !trick.disguised) throw new Error('Brick Trick should start disguised at 120 HP');
+  const walker = pass.insertEnemy('blob', 2, 6.4);
+  const startX = walker.x;
+  for (let i = 0; i < 24; i++) pass.update(0.05);
+  if (walker.eating) throw new Error('ordinary bugs should walk past a disguised Brick Trick');
+  if (walker.x >= startX) throw new Error('ordinary bug should keep walking past the disguise');
+  if (trick.hp < trick.maxHp) throw new Error('ordinary bugs should not chew a disguised Brick Trick');
+
+  const surprise = new Game(() => 0.4, 12);
+  surprise.bricks = 400;
+  surprise.place('bricktrick', 2, 3);
+  const close = surprise.insertEnemy('blob', 2, 3.7);
+  let tricked = false;
+  for (let i = 0; i < 20; i++) {
+    surprise.update(0.05);
+    if (surprise.drainEvents().some((ev) => ev.type === 'tricked')) tricked = true;
+    if (close.hp < close.maxHp) break;
+  }
+  if (!tricked) throw new Error('Brick Trick should show TRICKED when a bug gets close');
+  if (close.hp >= close.maxHp) throw new Error('Brick Trick surprise hit should damage the close bug');
+  const tower = surprise.grid[2][3];
+  if (!tower || tower.disguised) throw new Error('Brick Trick should drop the disguise for the surprise hit');
+
+  const cool = new Game(() => 0.4, 12);
+  cool.bricks = 400;
+  cool.place('bricktrick', 1, 3);
+  const first = cool.insertEnemy('blob', 1, 3.65);
+  for (let i = 0; i < 16 && first.hp === first.maxHp; i++) cool.update(0.05);
+  if (first.hp >= first.maxHp) throw new Error('first surprise hit missed');
+  const afterFirst = first.hp;
+  for (let i = 0; i < 20; i++) cool.update(0.05);
+  const mid = cool.grid[1][3];
+  if (!mid || mid.disguised) throw new Error('Brick Trick should stay revealed during the cooldown');
+  const second = cool.insertEnemy('roller', 1, 3.65);
+  for (let i = 0; i < 8; i++) cool.update(0.05);
+  if (second.hp < second.maxHp && !second.eating) {
+    throw new Error('Brick Trick should wait out the cooldown before another surprise hit');
+  }
+  for (let i = 0; i < 100; i++) cool.update(0.05);
+  const again = cool.grid[1][3];
+  if (again && !again.disguised && again.trickCd <= 0) {
+    throw new Error('Brick Trick should hide again after the cooldown');
+  }
+  if (second.hp >= second.maxHp && cool.enemies.includes(second) && cool.grid[1][3]) {
+    throw new Error('Brick Trick should surprise-hit again after the cooldown');
+  }
+  void afterFirst;
+
+  const xray = new Game(() => 0.4, 12);
+  xray.bricks = 400;
+  xray.place('bricktrick', 2, 3);
+  const seer = xray.insertEnemy('xray', 2, 4.15);
+  let chewed = false;
+  for (let i = 0; i < 40; i++) {
+    xray.update(0.05);
+    if (seer.eating) chewed = true;
+    if ((xray.grid[2][3]?.hp ?? 0) < TOWERS.bricktrick.hp) chewed = true;
+  }
+  if (!chewed) throw new Error('X-Ray Bug should see through the disguise and chew Brick Trick');
+
+  const mergeX = new Game(() => 0.4, 12);
+  mergeX.bricks = 400;
+  mergeX.place('bricktrick', 0, 3);
+  mergeX.place('wall', 0, 3);
+  if (mergeX.grid[0][3]?.kind !== 'trickwall') throw new Error('Trick Wall merge');
+  const seer2 = mergeX.insertEnemy('xray', 0, 4.15);
+  let mergeChew = false;
+  for (let i = 0; i < 40; i++) {
+    mergeX.update(0.05);
+    if (seer2.eating || (mergeX.grid[0][3]?.hp ?? 999) < TOWERS.trickwall.hp) mergeChew = true;
+  }
+  if (!mergeChew) throw new Error('X-Ray Bug should see through Trick Wall');
+
+  const blast = new Game(() => 0.4, 12);
+  blast.bricks = 400;
+  blast.place('blaster', 2, 4);
+  const xbomb = blast.insertEnemy('xray', 2, 4.5);
+  const before = xbomb.hp;
+  for (let i = 0; i < 40 && blast.grid[2][4]; i++) blast.update(0.05);
+  if (xbomb.hp > before - BLAST_SHELL + 1) throw new Error(`Brick Blaster should crack X-Ray Bug (${before} -> ${xbomb.hp})`);
+
+  const upgraded = defaultLevels();
+  upgraded.bricktrick = 3;
+  if (statMul('bricktrick', upgraded) !== 1.4) throw new Error('LVL 3 Brick Trick should deal +40%');
+  if (scaledHp('bricktrick', upgraded) !== Math.round(TOWERS.bricktrick.hp * 1.4)) {
+    throw new Error('LVL 3 Brick Trick HP should be +40%');
+  }
+  upgraded.wall = 1;
+  if (Math.abs(statMul('trickwall', upgraded) - (1 + 0.2 * 1)) > 1e-9) {
+    throw new Error('Trick Wall inherits the average Brick Trick / Wall bonus');
+  }
+}
+
+function assertOldSaves() {
+  installMemoryStorage();
+  localStorage.setItem(
+    'crit-terror.wallet.v1',
+    JSON.stringify({
+      cash: 350,
+      levels: {
+        wall: 2,
+        shooter: 3,
+        lobber: 1,
+        smacker: 1,
+        ice: 4,
+        spikebrick: 1,
+        trap: 2,
+        gatherer: 5,
+        blaster: 1,
+        spring: 1,
+        tingling: 2,
+        corroding: 2,
+      },
+    }),
+  );
+  const wallet = loadWallet();
+  if (wallet.cash !== 350) throw new Error('old cash must still load');
+  if (wallet.levels.shooter !== 3 || wallet.levels.gatherer !== 5 || wallet.levels.ice !== 4) {
+    throw new Error('old upgrade levels must still load');
+  }
+  if (wallet.levels.bricktrick !== 1) throw new Error('missing Brick Trick level should default to LVL 1');
+
+  localStorage.setItem(
+    'crit-terror.records.v1',
+    JSON.stringify({
+      levels: { 1: { score: 2000, stars: 2 }, 11: { score: 2800, stars: 2 } },
+      unlockedLevel: 11,
+      critters: ['blob', 'beetle', 'roller', 'pogo', 'crab', 'wisp', 'skitter', 'moth', 'flyingAnt', 'leech', 'bumble', 'stink', 'flea', 'ironHornet', 'shellTank', 'thief', 'hopper', 'splitMite', 'lakeLice', 'metalAnt'],
+      carry: { 11: 40 },
+    }),
+  );
+  const records = loadRecords();
+  if (records.levels[1]?.score !== 2000 || records.levels[11]?.score !== 2800) {
+    throw new Error('old campaign bests must still load');
+  }
+  if (records.unlockedLevel !== 12) throw new Error('a Level 11 clear should unlock Level 12 on load');
+  if (!records.critters.includes('metalAnt')) throw new Error('old saves should keep Metal Ant revealed');
 }
 
 function firstHit(g: Game, enemyHp: () => number, start: number, steps = 80) {
@@ -1859,6 +2049,10 @@ console.log('— Level 11 Zap & Melt —');
 const l11shoot = report('L11 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 11)));
 const l11 = report('L11 tingling + corroding', seeds.map((s) => run(counterL11, s, 11)));
 
+console.log('— Level 12 Trick or Treat —');
+const l12shoot = report('L12 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 12)));
+const l12 = report('L12 brick trick + blaster', seeds.map((s) => run(counterL12, s, 12)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -1896,19 +2090,22 @@ check(l10shoot.wins <= 14, `Level 10 shooters alone should struggle with the fin
 check(l10.wins >= 10, `Level 10 gatherer + blaster + spring plan can win (${l10.wins}/60)`);
 check(l11shoot.wins <= 16, `Level 11 shooters alone should struggle with Lake Lice and Metal Ants (${l11shoot.wins}/60)`);
 check(l11.wins >= 10, `Level 11 tingling + corroding plan can win (${l11.wins}/60)`);
-const twelve = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring,tingling,corroding';
-check(LEVELS[1].tools.join() === twelve, 'Level 1 toolbar is the twelve base pieces');
-check(LEVELS[2].tools.join() === twelve, 'Level 2 toolbar is the twelve base pieces');
-check(LEVELS[3].tools.join() === twelve, 'Level 3 toolbar has no Bastion button');
-check(LEVELS[4].tools.join() === twelve, 'Level 4 toolbar stays the twelve base pieces');
-check(LEVELS[6].tools.join() === twelve, 'Level 6 toolbar stays the twelve base pieces');
-check(LEVELS[7].tools.join() === twelve, 'Level 7 toolbar stays the twelve base pieces');
-check(LEVELS[8].tools.join() === twelve, 'Level 8 toolbar stays the twelve base pieces');
-check(LEVELS[9].tools.join() === twelve, 'Level 9 toolbar stays the twelve base pieces');
-check(LEVELS[10].tools.join() === twelve, 'Level 10 toolbar stays the twelve base pieces');
-check(LEVELS[11].tools.join() === twelve, 'Level 11 toolbar is the twelve base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges && LEVELS[11].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 12 && LEVELS[11].tools.length === 12, 'Merges are not toolbar picks');
+check(l12shoot.wins <= 16, `Level 12 shooters alone should struggle with X-Ray Bugs (${l12shoot.wins}/60)`);
+check(l12.wins >= 10, `Level 12 brick trick + blaster plan can win (${l12.wins}/60)`);
+const thirteen = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring,tingling,corroding,bricktrick';
+check(LEVELS[1].tools.join() === thirteen, 'Level 1 toolbar is the thirteen base pieces');
+check(LEVELS[2].tools.join() === thirteen, 'Level 2 toolbar is the thirteen base pieces');
+check(LEVELS[3].tools.join() === thirteen, 'Level 3 toolbar has no Bastion button');
+check(LEVELS[4].tools.join() === thirteen, 'Level 4 toolbar stays the thirteen base pieces');
+check(LEVELS[6].tools.join() === thirteen, 'Level 6 toolbar stays the thirteen base pieces');
+check(LEVELS[7].tools.join() === thirteen, 'Level 7 toolbar stays the thirteen base pieces');
+check(LEVELS[8].tools.join() === thirteen, 'Level 8 toolbar stays the thirteen base pieces');
+check(LEVELS[9].tools.join() === thirteen, 'Level 9 toolbar stays the thirteen base pieces');
+check(LEVELS[10].tools.join() === thirteen, 'Level 10 toolbar stays the thirteen base pieces');
+check(LEVELS[11].tools.join() === thirteen, 'Level 11 toolbar is the thirteen base pieces');
+check(LEVELS[12].tools.join() === thirteen, 'Level 12 toolbar is the thirteen base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges && LEVELS[11].extraMerges && LEVELS[12].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 13 && LEVELS[12].tools.length === 13, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))

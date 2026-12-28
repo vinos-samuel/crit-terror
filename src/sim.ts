@@ -153,6 +153,14 @@ import {
   SLUSH_ACID_DAMAGE,
   SLUSH_ACID_SHELL,
   SLUSH_ACID_METAL,
+  TRICK_SOFT,
+  TRICK_SHELL,
+  DOUBLE_TRICK_SOFT,
+  DOUBLE_TRICK_SHELL,
+  TRICK_RANGE,
+  TRICK_REVEAL,
+  TRICK_COOLDOWN,
+  DOUBLE_TRICK_COOLDOWN,
   carryBonus,
   GLUE_SLOW,
   HOP_DIST,
@@ -189,6 +197,7 @@ import {
   isSpringKind,
   isToolKind,
   isTrapKind,
+  isTrickKind,
   TRICKLE_AMOUNT,
   TRICKLE_EVERY,
   WAVE_BONUS,
@@ -262,6 +271,12 @@ export interface Tower {
   gatherT: number;
   /** Seconds a mine has been armed after a walker stepped on it. */
   mineT: number;
+  /** Brick Trick disguise. Ordinary bugs walk past while this is true. */
+  disguised: boolean;
+  /** Seconds left before a revealed Brick Trick can hide again. */
+  trickCd: number;
+  /** Seconds left in the revealed pose after a surprise hit. */
+  revealT: number;
 }
 
 export interface Enemy {
@@ -388,7 +403,8 @@ export type GameEvent =
   | { type: 'kaboom'; row: number; col: number }
   | { type: 'boing'; row: number; x: number }
   | { type: 'yoink'; row: number; x: number; amount: number }
-  | { type: 'split'; row: number; x: number };
+  | { type: 'split'; row: number; x: number }
+  | { type: 'tricked'; row: number; col: number; x: number };
 
 export type Phase = 'ready' | 'wave' | 'intermission' | 'won' | 'lost';
 export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked' | 'scorched';
@@ -419,7 +435,7 @@ const LIGHT: EnemyKind[] = [
   'splitMite',
   'miniMite',
 ];
-const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink', 'shellTank', 'lakeLice', 'metalAnt'];
+const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink', 'shellTank', 'lakeLice', 'metalAnt', 'xray'];
 const BOSSES: EnemyKind[] = ['kingCrab', 'skyHornet', 'magmaQueen'];
 
 export class Game {
@@ -586,6 +602,9 @@ export class Game {
       existing.placedT = 0;
       existing.gatherT = gatherEvery(into);
       existing.mineT = 0;
+      existing.disguised = isTrickKind(into);
+      existing.trickCd = 0;
+      existing.revealT = 0;
       this.bastionsBuilt++;
       this.events.push({ type: 'merge', row, col, paid: cost, into });
       return 'ok';
@@ -607,6 +626,9 @@ export class Game {
       placedT: 0,
       gatherT: gatherEvery(kind),
       mineT: 0,
+      disguised: isTrickKind(kind),
+      trickCd: 0,
+      revealT: 0,
     };
     this.towersBuilt++;
     this.events.push({ type: 'place', row, col, kind });
@@ -913,7 +935,11 @@ export class Game {
       kind === 'missilefort' ||
       kind === 'tripleshot' ||
       kind === 'elementcannon' ||
-      kind === 'coinbastion'
+      kind === 'coinbastion' ||
+      kind === 'trickshot' ||
+      kind === 'frosttrick' ||
+      kind === 'zaptrick' ||
+      kind === 'melttrick'
     );
   }
 
@@ -933,7 +959,8 @@ export class Game {
       kind === 'stormlobber' ||
       kind === 'acidmortar' ||
       kind === 'frostmortar' ||
-      kind === 'stormsky'
+      kind === 'stormsky' ||
+      kind === 'tricklob'
     );
   }
 
@@ -952,7 +979,8 @@ export class Game {
       kind === 'thunderfist' ||
       kind === 'meltknuckle' ||
       kind === 'spikedbruiser' ||
-      kind === 'meltcrusher'
+      kind === 'meltcrusher' ||
+      kind === 'trickpunch'
     );
   }
 
@@ -1201,12 +1229,13 @@ export class Game {
       t.kind === 'blizzard' ||
       t.kind === 'iciclespike' ||
       t.kind === 'frostbank' ||
-      t.kind === 'frostspring';
+      t.kind === 'frostspring' ||
+      t.kind === 'frosttrick';
     const quill = t.kind === 'quillshooter';
     const icicle = t.kind === 'iciclespike';
     const boom = t.kind === 'boomshooter';
-    const zap = t.kind === 'tingling' || t.kind === 'shockwall' || t.kind === 'sparkbank' || t.kind === 'frostvolt' || t.kind === 'voltcannon';
-    const acid = t.kind === 'corroding' || t.kind === 'acidwall' || t.kind === 'acidmint' || t.kind === 'slushacid' || t.kind === 'acidblaster';
+    const zap = t.kind === 'tingling' || t.kind === 'shockwall' || t.kind === 'sparkbank' || t.kind === 'frostvolt' || t.kind === 'voltcannon' || t.kind === 'zaptrick';
+    const acid = t.kind === 'corroding' || t.kind === 'acidwall' || t.kind === 'acidmint' || t.kind === 'slushacid' || t.kind === 'acidblaster' || t.kind === 'melttrick';
     const frostvolt = t.kind === 'frostvolt';
     const slushacid = t.kind === 'slushacid';
     const volt = t.kind === 'voltcannon';
@@ -1266,11 +1295,11 @@ export class Game {
     if (kind === 'tripleshot') return TRIPLE_SHOT_COOLDOWN;
     if (kind === 'elementcannon') return ELEMENT_CANNON_COOLDOWN;
     if (kind === 'frostrepeater') return FROST_REPEATER_COOLDOWN;
-    if (kind === 'ice' || kind === 'blizzard' || kind === 'iciclespike' || kind === 'frostbank' || kind === 'frostspring') {
+    if (kind === 'ice' || kind === 'blizzard' || kind === 'iciclespike' || kind === 'frostbank' || kind === 'frostspring' || kind === 'frosttrick') {
       return ICE_COOLDOWN;
     }
-    if (kind === 'tingling' || kind === 'shockwall' || kind === 'sparkbank' || kind === 'frostvolt') return ZAP_COOLDOWN;
-    if (kind === 'corroding' || kind === 'acidwall' || kind === 'acidmint' || kind === 'slushacid') return ACID_COOLDOWN;
+    if (kind === 'tingling' || kind === 'shockwall' || kind === 'sparkbank' || kind === 'frostvolt' || kind === 'zaptrick') return ZAP_COOLDOWN;
+    if (kind === 'corroding' || kind === 'acidwall' || kind === 'acidmint' || kind === 'slushacid' || kind === 'melttrick') return ACID_COOLDOWN;
     if (kind === 'sparkrepeater') return SPARK_REPEATER_COOLDOWN;
     if (kind === 'venomrepeater') return VENOM_REPEATER_COOLDOWN;
     if (kind === 'voltcannon') return VOLT_CANNON_COOLDOWN;
@@ -1283,10 +1312,56 @@ export class Game {
     return t.stinkT > 0 && !isFloorKind(t.kind) ? STINK_TICK : 1;
   }
 
+  private seesThrough(e: Enemy) {
+    return !!this.statsFor(e.kind).xray;
+  }
+
+  private trickDamage(kind: TowerKind, target: Enemy) {
+    const shell = !!this.statsFor(target.kind).shell;
+    if (kind === 'doubletrick') return { damage: shell ? DOUBLE_TRICK_SHELL : DOUBLE_TRICK_SOFT, shell };
+    return { damage: shell ? TRICK_SHELL : TRICK_SOFT, shell };
+  }
+
+  private trickCooldown(kind: TowerKind) {
+    return kind === 'doubletrick' ? DOUBLE_TRICK_COOLDOWN : TRICK_COOLDOWN;
+  }
+
+  private trickTargets(t: Tower) {
+    return this.enemies
+      .filter((e) => e.row === t.row && e.hp > 0 && !this.flies(e) && Math.abs(e.x - (t.col + 0.5)) <= TRICK_RANGE)
+      .sort((a, b) => a.x - b.x);
+  }
+
+  private tickTrick(t: Tower, dt: number) {
+    if (!isTrickKind(t.kind)) return;
+    t.trickCd = Math.max(0, t.trickCd - dt);
+    t.revealT = Math.max(0, t.revealT - dt);
+    if (t.trickCd <= 0) t.disguised = true;
+    if (!t.disguised || t.trickCd > 0) return;
+    const hits = this.trickTargets(t);
+    if (!hits.length) return;
+    t.disguised = false;
+    t.revealT = TRICK_REVEAL;
+    t.trickCd = this.trickCooldown(t.kind);
+    t.recoil = 1;
+    this.events.push({ type: 'tricked', row: t.row, col: t.col, x: hits[0].x });
+    this.withMul(t.kind, () => {
+      for (const target of hits) {
+        const hit = this.trickDamage(t.kind, target);
+        this.hurt(target, hit.damage, false, false, hit.shell, true);
+        if (t.kind === 'frosttrick') this.chill(target);
+        if (t.kind === 'gluetrick') this.glueHit(target);
+      }
+    });
+    if (t.kind === 'trickbomb' && this.grid[t.row][t.col] === t) this.explodeMine(t);
+  }
+
   private updateTowers(dt: number) {
     for (const t of this.towers()) {
       t.stinkT = Math.max(0, t.stinkT - dt);
       t.zapT = Math.max(0, t.zapT - dt);
+      this.tickTrick(t, dt);
+      if (!this.grid[t.row][t.col]) continue;
       if (t.zapT > 0 && !isFloorKind(t.kind)) continue;
       const rate = this.tickRate(t);
       t.punchCd = Math.max(0, t.punchCd - dt * rate);
@@ -1554,6 +1629,7 @@ export class Game {
     for (let c = Math.min(COLS - 1, c0 + 1); c >= Math.max(0, c0 - 1); c--) {
       const t = this.grid[e.row][c];
       if (!t || isFloorKind(t.kind)) continue;
+      if (isTrickKind(t.kind) && t.disguised && !this.seesThrough(e)) continue;
       if (flying && !isFlyerSnag(t.kind)) continue;
       if (e.x > c + 0.5 && e.x - 0.3 <= c + 0.95) return t;
     }
@@ -1764,7 +1840,7 @@ export class Game {
     if (kind === 'frozenrazor') return FROZEN_RAZOR_DPS;
     if (kind === 'megaspikes') return MEGA_SPIKES_DPS;
     if (kind === 'razorgoo') return RAZOR_GOO_DPS;
-    if (kind === 'spikebrick' || kind === 'spikemint') return SPIKE_BRICK_DPS;
+    if (kind === 'spikebrick' || kind === 'spikemint' || kind === 'spiketrick') return SPIKE_BRICK_DPS;
     if (kind === 'shrapnelmine') return SPIKE_BRICK_DPS;
     if (kind === 'voltspikes') return e && this.water(e) ? VOLT_SPIKES_WATER_DPS : VOLT_SPIKES_DPS;
     if (kind === 'acidspikes') {
@@ -1890,7 +1966,7 @@ export class Game {
         } else if ((trap || this.nearSticky(e) || this.nearSnare(e)) && !this.glueImmune(e)) {
           e.slowT = GLUE_LINGER;
         }
-        if (floor && isMineKind(floor.kind)) {
+        if (floor && isMineKind(floor.kind) && !(floor.kind === 'trickbomb' && floor.disguised && !this.seesThrough(e))) {
           floor.mineT += dt;
           const arm =
             floor.kind === 'shrapnelmine' || floor.kind === 'hazardfloor'
@@ -2043,7 +2119,7 @@ function shuffle<T>(arr: T[], rng: () => number) {
  * A still scene for screenshots: towers down, powers mid-animation, sim not required to be running.
  * Bricks are topped up so the tableau can place a full lane of towers.
  */
-export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11): Game {
+export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12): Game {
   const g = new Game(() => 0.5, levelId);
   g.bricks = 4000;
   if (levelId === 2) {
@@ -2275,11 +2351,31 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11): 
     g.studs.push({ id: 9020, row: 2, x: 3.3, zap: true });
     g.studs.push({ id: 9021, row: 1, x: 3.1, acid: true });
     g.studs.push({ id: 9022, row: 0, x: 3.6, zap: true });
+  } else if (levelId === 12) {
+    g.place('bricktrick', 2, 3);
+    g.place('bricktrick', 1, 2);
+    g.place('bricktrick', 0, 4);
+    g.place('blaster', 3, 5);
+    g.place('shooter', 4, 1);
+    g.place('shooter', 2, 1);
+    const revealed = g.grid[1][2];
+    if (revealed) {
+      revealed.disguised = false;
+      revealed.revealT = 0.8;
+      revealed.trickCd = 3.2;
+      revealed.recoil = 0.9;
+    }
+    g.insertEnemy('blob', 2, 3.7, { age: 1.1 });
+    g.insertEnemy('xray', 3, 5.15, { age: 1.3, eating: false, hp: 110 });
+    g.insertEnemy('roller', 0, 6.4, { age: 0.6 });
+    g.insertEnemy('beetle', 4, 5.8, { age: 0.9, hp: 90 });
+    g.insertEnemy('xray', 1, 6.2, { age: 0.7 });
+    g.insertEnemy('blob', 4, 7.3, { age: 0.4 });
   }
   for (const t of g.towers()) t.placedT = 8;
-  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : levelId === 9 ? 88 : levelId === 10 ? 92 : levelId === 11 ? 94 : 110;
+  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : levelId === 9 ? 88 : levelId === 10 ? 92 : levelId === 11 ? 94 : levelId === 12 ? 96 : 110;
   g.lives = 2;
-  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 || levelId === 10 || levelId === 11 ? 1 : 3;
+  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 || levelId === 10 || levelId === 11 || levelId === 12 ? 1 : 3;
   g.phase = 'wave';
   g.events = [];
   return g;
