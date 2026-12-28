@@ -2731,12 +2731,15 @@ const drawBrickTrick: Drawer = (ctx, rng) => {
 
 const drawBrickTrickOpen: Drawer = (ctx, rng) => {
   ground(ctx, rng, 48, 89, 40);
-  brickBlock(ctx, rng, 8, 50, 70, 36, 9, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 4);
-  brickBlock(ctx, rng, 22, 22, 38, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 2);
-  shape(ctx, ellipsePts(78, 58, 11, 9, 12), rng, { fill: PAL.trickHi, lw: 2.2 });
-  eye(ctx, rng, 34, 42, 4.8, 0.6, 0, 0.55);
-  eye(ctx, rng, 48, 42, 4.8, 0.6, 0, 0.55);
-  stud(ctx, rng, 72, 16, 8, PAL.yellowHi, PAL.goldDark);
+  brickBlock(ctx, rng, 10, 56, 66, 32, 8, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 4);
+  mortar(ctx, rng, 10, 56, 66, 32, 2);
+  brickBlock(ctx, rng, 20, 28, 40, 28, 7, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 2);
+  mortar(ctx, rng, 20, 28, 40, 28, 2);
+  eye(ctx, rng, 32, 44, 5.2, 0.55, 0, 0.55);
+  eye(ctx, rng, 46, 44, 5.2, 0.55, 0, 0.55);
+  shape(ctx, ellipsePts(78, 70, 10, 8, 12), rng, { fill: PAL.trickHi, lw: 2.2 });
+  eye(ctx, rng, 75, 68, 2.6, 0.3, 0, 0.5);
+  eye(ctx, rng, 82, 68, 2.6, 0.3, 0, 0.5);
 };
 
 function drawTrickMerge(front: string, top: string, side: string, accent: 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'twin'): Drawer {

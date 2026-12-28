@@ -172,7 +172,7 @@ const LEGO_BLURB: Record<ToolKind, string> = {
   spring: 'Spring-punches flyers ahead of it. Heavy hits crack flying shells.',
   tingling: 'Fires electric studs down the lane. Heavy zaps on water-covered Lake Lice.',
   corroding: 'Fires acid studs down the lane. Melts Metal Ants and cracks shells.',
-  bricktrick: 'Pretends to be a bug. Ordinary bugs walk past, then it drops the disguise and lands a surprise hit. A small stud shows it is yours.',
+  bricktrick: 'Pretends to be a bug. Ordinary bugs walk past. Then it surprise-hits and shouts TRICKED! A small stud shows it is yours.',
 };
 
 const MERGE_BLURB: Record<MergeKind, string> = {

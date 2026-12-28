@@ -715,9 +715,9 @@ function handleEvents(events: GameEvent[]) {
           kind: 'word',
           text: 'TRICKED!',
           x: L.lawn.x + (e.col + 0.5) * L.cellW,
-          y: L.lawn.y + (e.row + 0.02) * L.cellH,
+          y: Math.max(L.lawn.y + 10, L.lawn.y + e.row * L.cellH - 8),
           dur: 0.85,
-          size: size * 0.26,
+          size: size * 0.22,
           rot: -0.08,
           color: '#e8b8f0',
         });

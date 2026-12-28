@@ -246,12 +246,15 @@ export function titleLayout(L: Layout) {
     const subY = top + bannerH + 18;
     const cardsY = subY + 20;
     const cardH = Math.min(78, Math.max(64, (L.H - 1180) * 0.03 + 66));
-    const gapX = 5;
-    const pw = (720 - 20 - gapX * 5) / 6;
-    const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
-      const row = Math.floor(i / 6);
-      const col = i % 6;
-      return { x: 10 + col * (pw + gapX), y: cardsY + row * (cardH + 5), w: pw, h: cardH };
+    const panels: Rect[] = Array.from({ length: 13 }, (_, i) => {
+      const row = i < 7 ? 0 : 1;
+      const col = i < 7 ? i : i - 7;
+      const cols = row === 0 ? 7 : 6;
+      const gap = 4;
+      const w = (720 - 20 - gap * (cols - 1)) / cols;
+      const rowW = cols * w + (cols - 1) * gap;
+      const x0 = (720 - rowW) / 2;
+      return { x: x0 + col * (w + gap), y: cardsY + row * (cardH + 5), w, h: cardH };
     });
     const gy = cardsY + cardH * 2 + 10;
     const gCols = 5;
@@ -289,12 +292,16 @@ export function titleLayout(L: Layout) {
       footer: { x: 360, y: footerY },
     };
   }
-  const pw = 198;
   const ph = 58;
-  const panels: Rect[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
-    const row = Math.floor(i / 6);
-    const col = i % 6;
-    return { x: 18 + col * (pw + 8), y: 78 + row * (ph + 5), w: pw, h: ph };
+  const panels: Rect[] = Array.from({ length: 13 }, (_, i) => {
+    const row = i < 7 ? 0 : 1;
+    const col = i < 7 ? i : i - 7;
+    const cols = row === 0 ? 7 : 6;
+    const gap = 6;
+    const w = (1280 - 36 - gap * (cols - 1)) / cols;
+    const rowW = cols * w + (cols - 1) * gap;
+    const x0 = (1280 - rowW) / 2;
+    return { x: x0 + col * (w + gap), y: 78 + row * (ph + 5), w, h: ph };
   });
   const gy = 204;
   const gCols = 5;
@@ -1026,7 +1033,9 @@ export class Renderer {
       this.drawTripleBadge(cx - drawSize * 0.4, badgeY);
       if (shown > 1) this.drawLevelBadge(cx + drawSize * 0.38, badgeY, shown);
     } else if (shown > 1) {
-      this.drawLevelBadge(cx + size * 0.38, bottom - size * 0.92, shown);
+      const cellTop = L.lawn.y + tw.row * L.cellH;
+      const badgeY = Math.max(cellTop + 4, Math.min(bottom - size * 0.92, bottom - 22));
+      this.drawLevelBadge(cx + size * 0.38, badgeY, shown);
     }
   }
 
@@ -2296,6 +2305,7 @@ export class Renderer {
       { name: 'spring', title: 'Spring', blurb: 'Hits flyers.', cost: TOWERS.spring.cost },
       { name: 'tingling', title: 'Tingling', blurb: 'Zaps wet bugs.', cost: TOWERS.tingling.cost },
       { name: 'corroding', title: 'Corroding', blurb: 'Melts metal.', cost: TOWERS.corroding.cost },
+      { name: 'bricktrick', title: 'Brick Trick', blurb: 'Tricks bugs.', cost: TOWERS.bricktrick.cost },
     ];
     cards.forEach((c, i) => {
       const r = T.panels[i];
@@ -2847,23 +2857,25 @@ export class Renderer {
     const words = blurb.split(' ');
     const lines: string[] = [];
     let cur = '';
-    const maxChars = L.portrait ? 28 : 32;
+    const blurbSize = L.portrait ? 16 : 18;
+    const blurbMax = box.w - 28;
+    ctx.font = `${blurbSize}px "Patrick Hand"`;
     for (const word of words) {
       const next = cur ? `${cur} ${word}` : word;
-      if (next.length > maxChars && cur) {
+      if (ctx.measureText(next).width > blurbMax && cur) {
         lines.push(cur);
         cur = word;
       } else cur = next;
     }
     if (cur) lines.push(cur);
-    const maxLines = tab === 'legos' || tab === 'triples' ? 3 : 4;
+    const maxLines = tab === 'legos' ? 5 : tab === 'triples' ? 3 : 4;
     lines.slice(0, maxLines).forEach((lineText, i) => {
       inkText(ctx, lineText, box.x + box.w / 2, textY + i * 22, {
-        size: L.portrait ? 16 : 18,
+        size: blurbSize,
         font: 'hand',
         fill: INK,
         outline: 'none',
-        maxWidth: box.w - 28,
+        maxWidth: blurbMax,
       });
     });
     if (tab === 'legos') {
