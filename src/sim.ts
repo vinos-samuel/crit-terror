@@ -281,6 +281,25 @@ import {
   sellRefund,
   type PerkId,
 } from './endless';
+import {
+  DUO_BRICK_AMOUNT,
+  DUO_BRICK_EVERY,
+  DUO_HOUSE_BOOM,
+  DUO_HOUSE_HP,
+  DUO_HOUSE_LOB,
+  DUO_HOUSE_MISSILE,
+  DUO_HOUSE_PUNCH,
+  DUO_HOUSE_STUD,
+  DUO_ROW_GAP,
+  DUO_SEND_GAP,
+  DUO_SLIME_MAX,
+  DUO_SLIME_RATE,
+  DUO_SPEED_MUL,
+  DUO_START_BRICKS,
+  DUO_START_SLIME,
+  duoBugCost,
+  isDuoBug,
+} from './duo';
 
 function gatherEvery(kind: TowerKind) {
   if (kind === 'megagatherer') return MEGA_GATHER_EVERY;
@@ -508,7 +527,8 @@ export type GameEvent =
   | { type: 'slugheal'; row: number; x: number }
   | { type: 'charge'; row: number; x: number }
   | { type: 'smash'; row: number; col: number }
-  | { type: 'crown'; row: number; x: number };
+  | { type: 'crown'; row: number; x: number }
+  | { type: 'houseHit'; row: number; damage: number; hp: number };
 
 export type Phase = 'ready' | 'wave' | 'intermission' | 'won' | 'lost';
 export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked' | 'scorched';
@@ -562,6 +582,14 @@ export class Game {
    * The roster is the full critter list (see `endlessWave`), not the title unlocks.
    */
   readonly endless: boolean;
+  /** Shared-screen Double Player. Legos vs bugs. Does not touch campaign saves. */
+  readonly duo: boolean;
+  slime = 0;
+  houseHp = 0;
+  houseMax = DUO_HOUSE_HP;
+  private sendGap = 0;
+  private rowGap: number[] = [0, 0, 0, 0, 0];
+  private duoBrickT = 0;
   /** Pieces snapped onto empty squares. A merge does not increment this. */
   towersBuilt = 0;
   /**
@@ -604,15 +632,24 @@ export class Game {
     endless = false,
     carryIn = 0,
     upgrades?: LegoLevels,
+    duo = false,
   ) {
     this.rng = rng;
-    this.endless = endless;
-    this.levelId = endless ? 3 : levelId;
-    this.carried = endless ? 0 : carryBonus(carryIn);
-    this.bricks = (endless ? ENDLESS_START_BRICKS : LEVELS[this.levelId].startBricks) + this.carried;
+    this.duo = duo;
+    this.endless = duo ? false : endless;
+    this.levelId = duo ? 2 : endless ? 3 : levelId;
+    this.carried = duo || endless ? 0 : carryBonus(carryIn);
+    this.bricks = duo ? DUO_START_BRICKS : (endless ? ENDLESS_START_BRICKS : LEVELS[this.levelId].startBricks) + this.carried;
     this.grid = Array.from({ length: ROWS }, () => Array<Tower | null>(COLS).fill(null));
     this.scorched = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
     if (upgrades) this.upgrades = { ...defaultLevels(), ...upgrades };
+    if (duo) {
+      this.lives = 1;
+      this.slime = DUO_START_SLIME;
+      this.houseHp = DUO_HOUSE_HP;
+      this.houseMax = DUO_HOUSE_HP;
+      this.phase = 'wave';
+    }
   }
 
   /** Apply Almanac upgrades to towers already on the lawn. */
@@ -751,6 +788,7 @@ export class Game {
   }
 
   startWave() {
+    if (this.duo) return;
     if (this.awaitingPerk) return;
     if (this.phase !== 'ready' && this.phase !== 'intermission') return;
     this.phase = 'wave';
@@ -927,6 +965,23 @@ export class Game {
       t.placedT += dt;
     }
 
+    if (this.duo) {
+      this.slime = Math.min(DUO_SLIME_MAX, this.slime + DUO_SLIME_RATE * dt);
+      this.sendGap = Math.max(0, this.sendGap - dt);
+      for (let i = 0; i < this.rowGap.length; i++) this.rowGap[i] = Math.max(0, this.rowGap[i] - dt);
+      this.duoBrickT += dt;
+      while (this.duoBrickT >= DUO_BRICK_EVERY) {
+        this.duoBrickT -= DUO_BRICK_EVERY;
+        this.bricks += DUO_BRICK_AMOUNT;
+        this.events.push({ type: 'bricks', amount: DUO_BRICK_AMOUNT });
+      }
+      this.updateTowers(dt);
+      this.updateStuds(dt);
+      this.updateEnemies(dt);
+      this.resetIdleMines();
+      return;
+    }
+
     if (this.phase === 'intermission' && !this.awaitingPerk) {
       this.intermissionT -= dt;
       if (this.intermissionT <= 0) this.startWave();
@@ -983,6 +1038,9 @@ export class Game {
     const base = ENEMIES[kind];
     const mod = this.level.enemyMods?.[kind];
     const stats = mod ? { ...base, ...mod } : base;
+    if (this.duo) {
+      return { ...stats, speed: stats.speed * DUO_SPEED_MUL };
+    }
     if (!this.endless) return stats;
     const n = this.waveIndex;
     return {
@@ -992,6 +1050,42 @@ export class Game {
       dps: Math.round(stats.dps * endlessDpsMul(n)),
       reward: endlessKillReward(stats.reward, n),
     };
+  }
+
+  sendBug(kind: EnemyKind, row: number): 'ok' | 'slime' | 'wait' | 'blocked' {
+    if (!this.duo || this.phase === 'won' || this.phase === 'lost') return 'blocked';
+    if (!isDuoBug(kind)) return 'blocked';
+    if (row < 0 || row >= ROWS) return 'blocked';
+    const cost = duoBugCost(kind);
+    if (this.slime < cost) return 'slime';
+    if (this.sendGap > 0 || this.rowGap[row] > 0) return 'wait';
+    this.slime -= cost;
+    this.sendGap = DUO_SEND_GAP;
+    this.rowGap[row] = DUO_ROW_GAP;
+    this.spawn(kind, row, COLS + 0.45);
+    return 'ok';
+  }
+
+  private houseAhead(t: Tower) {
+    return this.duo && this.houseHp > 0 && t.col < COLS;
+  }
+
+  private hitHouse(row: number, damage: number) {
+    if (!this.duo || this.houseHp <= 0 || this.phase === 'won' || this.phase === 'lost') return;
+    const dealt = Math.max(1, Math.round(damage));
+    this.houseHp = Math.max(0, this.houseHp - dealt);
+    this.events.push({ type: 'houseHit', row, damage: dealt, hp: this.houseHp });
+    if (this.houseHp <= 0) {
+      this.houseHp = 0;
+      this.phase = 'won';
+    }
+  }
+
+  private houseShotDamage(s: Stud) {
+    if (s.missile) return DUO_HOUSE_MISSILE;
+    if (s.lob) return DUO_HOUSE_LOB;
+    if (s.boomerang) return DUO_HOUSE_BOOM;
+    return DUO_HOUSE_STUD;
   }
 
   private spawn(kind: EnemyKind, row: number, x: number, extra: Partial<Enemy> = {}): Enemy {
@@ -1175,6 +1269,11 @@ export class Game {
     return ground[0] ?? null;
   }
 
+  private houseLobTarget(t: Tower): number | null {
+    if (!this.houseAhead(t) || this.lobTarget(t)) return null;
+    return COLS + 0.05;
+  }
+
   private smackTarget(t: Tower): Enemy | null {
     const reach = t.col + 0.5 + SMACK_AHEAD;
     const electric = this.electricSrc(t.kind);
@@ -1336,7 +1435,16 @@ export class Game {
 
   private firePunch(t: Tower) {
     const target = this.smackTarget(t);
-    if (!target) return false;
+    if (!target) {
+      const reach = t.col + 0.5 + SMACK_AHEAD;
+      if (this.duo && this.houseHp > 0 && reach >= COLS - 0.15) {
+        this.hitHouse(t.row, DUO_HOUSE_PUNCH);
+        t.punchCd = this.punchCooldown(t.kind);
+        t.recoil = 1;
+        return true;
+      }
+      return false;
+    }
     const hit = this.punchDamage(t.kind, target);
     this.withMul(t.kind, () => {
       this.hurt(target, hit.damage, false, false, hit.shell, true, hit.steam, !!hit.zap, !!hit.melt);
@@ -1351,7 +1459,18 @@ export class Game {
 
   private fireSpring(t: Tower) {
     const target = this.springTarget(t);
-    if (!target) return false;
+    if (!target) {
+      const reach = t.col + 0.5 + SPRING_AHEAD;
+      if (this.duo && this.houseHp > 0 && reach >= COLS - 0.15) {
+        this.hitHouse(t.row, DUO_HOUSE_PUNCH);
+        const cd = t.kind === 'superspring' ? SUPER_SPRING_COOLDOWN : SPRING_COOLDOWN;
+        if (t.kind === 'doublepuncher' || t.kind === 'spikedbruiser') t.cooldown = cd;
+        else t.punchCd = cd;
+        t.recoil = 1;
+        return true;
+      }
+      return false;
+    }
     const hit = this.springDamage(t.kind, target);
     this.withMul(t.kind, () => {
       this.hurt(target, hit.damage, false, false, hit.shell, true, false);
@@ -1374,9 +1493,10 @@ export class Game {
 
   private lobShot(t: Tower, extra: Partial<Stud> = {}) {
     const target = this.lobTarget(t);
-    if (!target) return false;
+    const houseTo = target ? null : this.houseLobTarget(t);
+    if (!target && houseTo == null) return false;
     const from = t.col + 0.7;
-    const to = target.x;
+    const to = target ? target.x : houseTo!;
     const dist = Math.max(0.6, to - from);
     this.studs.push({
       id: this.nextId++,
@@ -1387,7 +1507,7 @@ export class Game {
       lobDur: dist / LOB_SPEED,
       lobFrom: from,
       lobTo: to,
-      lobTarget: target.id,
+      lobTarget: target?.id,
       src: t.kind,
       ...extra,
     });
@@ -1518,7 +1638,7 @@ export class Game {
     const rate = this.tickRate(t);
     if (isBoomerangKind(t.kind) && !(isTrickKind(t.kind) && t.disguised)) {
       t.boomCd = Math.max(0, t.boomCd - dt * rate);
-      if (t.boomCd <= 0 && this.laneBugs(t).length) {
+      if (t.boomCd <= 0 && (this.laneBugs(t).length || this.houseAhead(t))) {
         this.throwBoomerang(t);
         t.boomCd = t.kind === 'twinboomerang' ? TWIN_BOOMERANG_COOLDOWN : BOOMERANG_COOLDOWN;
         t.recoil = 1;
@@ -1688,7 +1808,7 @@ export class Game {
       if (t.kind === 'skyrepeater') {
         t.cooldown -= dt * this.tickRate(t);
         if (t.cooldown > 0) continue;
-        const ahead = this.laneAhead(t).length > 0;
+        const ahead = this.laneAhead(t).length > 0 || this.houseAhead(t);
         const lobbed = this.lobShot(t);
         if (!ahead && !lobbed) continue;
         if (ahead) this.fireFlat(t);
@@ -1700,7 +1820,7 @@ export class Game {
       if (!this.shootsFlat(t.kind)) continue;
       t.cooldown -= dt * this.tickRate(t);
       if (t.cooldown > 0) continue;
-      const target = this.laneAhead(t).length > 0;
+      const target = this.laneAhead(t).length > 0 || this.houseAhead(t);
       if (target) {
         this.fireFlat(t);
         t.cooldown = this.flatCooldown(t.kind);
@@ -1753,7 +1873,10 @@ export class Game {
         if (Math.abs(e.x - s.x) < 0.42 && (!target || e.x < target.x)) target = e;
       }
     }
-    if (!target) return;
+    if (!target) {
+      if (this.duo && (s.lobTo ?? s.x) >= COLS - 0.2) this.hitHouse(s.row, this.houseShotDamage(s));
+      return;
+    }
     this.withMul(s.src, () => this.applyLobHit(s, target!));
   }
 
@@ -1834,6 +1957,7 @@ export class Game {
         if (dir > 0 && s.x >= (s.boomMax ?? COLS)) {
           s.boomDir = -1;
           s.x = s.boomMax ?? COLS;
+          if (this.duo) this.hitHouse(s.row, DUO_HOUSE_BOOM);
           keep.push(s);
           continue;
         }
@@ -1931,6 +2055,7 @@ export class Game {
         continue;
       }
       if (s.x < COLS + 0.2) keep.push(s);
+      else if (this.duo) this.hitHouse(s.row, this.houseShotDamage(s));
     }
     this.studs = keep;
     this.enemies = this.enemies.filter((e) => e.hp > 0);

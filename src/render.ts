@@ -58,7 +58,8 @@ import {
   towerLabel,
   type AlmanacTab,
 } from './almanac';
-import { pickLayout, toolRect, type Layout, type Rect } from './layout';
+import { pickDuoLayout, pickLayout, toolRect, type Layout, type Rect } from './layout';
+import { DUO_BUG_PAGES, DUO_SLIME_MAX, duoBugCost, duoBugsOnPage } from './duo';
 import { formatScore, isLevelUnlocked, type Records, type RunOutcome } from './score';
 import type { Enemy, Game, Tower } from './sim';
 import {
@@ -73,7 +74,7 @@ import {
 } from './wallet';
 import { BOIL_FRAMES, clearSpriteCache, PAL, sprite, type SpriteName } from './sprites';
 
-export type Screen = 'title' | 'play' | 'sheet';
+export type Screen = 'modes' | 'title' | 'howto' | 'play' | 'sheet';
 
 export interface Effect {
   kind: 'word' | 'float' | 'pop' | 'puff' | 'cash';
@@ -117,6 +118,10 @@ export interface ViewState {
   /** True when opening the Almanac paused a running game, so close can resume it. */
   almanacHeldPause: boolean;
   wallet: Wallet;
+  duo: boolean;
+  selectedBug: EnemyKind | null;
+  bugPage: number;
+  denyBug: { kind: EnemyKind; t: number } | null;
 }
 
 export interface UiButton {
@@ -441,6 +446,14 @@ export class Renderer {
     this.ctx = canvas.getContext('2d')!;
   }
 
+  duoMode = false;
+
+  setDuoMode(on: boolean) {
+    if (this.duoMode === on && this.canvas.width > 0) return;
+    this.duoMode = on;
+    this.resize();
+  }
+
   resize() {
     this.cssW = window.innerWidth;
     this.cssH = window.innerHeight;
@@ -449,7 +462,7 @@ export class Renderer {
     this.canvas.height = Math.round(this.cssH * this.dpr);
     this.canvas.style.width = `${this.cssW}px`;
     this.canvas.style.height = `${this.cssH}px`;
-    this.L = pickLayout(this.cssW, this.cssH);
+    this.L = this.duoMode ? pickDuoLayout(this.cssW, this.cssH) : pickLayout(this.cssW, this.cssH);
     this.scale = Math.min(this.cssW / this.L.W, this.cssH / this.L.H);
     this.offX = (this.cssW - this.L.W * this.scale) / 2;
     this.offY = (this.cssH - this.L.H * this.scale) / 2;
@@ -512,7 +525,8 @@ export class Renderer {
                     : 0;
     drawFortress(fctx, L, mulberry32(11 + themeSeed), theme);
     drawLawn(fctx, L, mulberry32(21 + themeSeed), theme);
-    drawRift(fctx, L, mulberry32(31 + themeSeed), theme);
+    if (this.duoMode) drawBugHouse(fctx, L, mulberry32(51 + themeSeed));
+    else drawRift(fctx, L, mulberry32(31 + themeSeed), theme);
     this.drawBanner(fctx, L.banner, mulberry32(41));
   }
 
@@ -560,11 +574,13 @@ export class Renderer {
     const ctx = this.ctx;
     this.boardLevels = { ...v.wallet.levels };
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (v.screen === 'title') {
+    if (v.screen === 'modes' || v.screen === 'title' || v.screen === 'howto') {
       ctx.drawImage(this.paperLayer, 0, 0);
       this.designTransform(ctx);
-      this.drawTitle(v);
-      this.drawLegoButton(v, 'title');
+      if (v.screen === 'modes') this.drawModes(v);
+      else if (v.screen === 'howto') this.drawHowto(v);
+      else this.drawTitle(v);
+      if (v.screen !== 'howto') this.drawLegoButton(v, 'title');
       if (v.almanacOpen) this.drawAlmanac(v);
       return;
     }
@@ -587,13 +603,19 @@ export class Renderer {
     this.designTransform(ctx, sx, sy);
     this.drawScene(v);
     this.designTransform(ctx);
-    this.drawHud(v);
-    this.drawToolbar(v);
-    this.drawLegoButton(v, 'play');
+    if (v.duo && v.game.phase !== 'won' && v.game.phase !== 'lost') {
+      this.drawDuoHud(v);
+      this.drawDuoToolbar(v);
+    } else if (!v.duo) {
+      this.drawHud(v);
+      this.drawToolbar(v);
+      this.drawLegoButton(v, 'play');
+    }
     this.drawEffects(v, true);
     this.drawToast(v);
     const g = v.game;
-    if (g.phase === 'won' || g.phase === 'lost') this.drawOverlay(v, g.phase);
+    if (v.duo && (g.phase === 'won' || g.phase === 'lost')) this.drawDuoTrophy(v, g.phase === 'won' ? 1 : 2);
+    else if (g.phase === 'won' || g.phase === 'lost') this.drawOverlay(v, g.phase);
     else if (v.almanacOpen) this.drawAlmanac(v);
     else if (v.paused) this.drawOverlay(v, 'pause');
     else if (g.awaitingPerk) this.drawPerkOverlay(v);
@@ -726,8 +748,9 @@ export class Renderer {
     const t = v.time;
     const frame = this.boil(t);
 
-    this.drawRiftArrows(t, g.theme);
+    if (!v.duo) this.drawRiftArrows(t, g.theme);
     this.drawScorched(g, t);
+    if (v.duo && v.game.phase !== 'won' && v.game.phase !== 'lost') this.drawHouseHealth(v);
 
     if (v.selected && g.phase !== 'won' && g.phase !== 'lost' && !g.sellMode) {
       ctx.save();
@@ -2169,7 +2192,7 @@ export class Renderer {
     ctx.font = `28px ${HAND_FONT}`;
     const w = ctx.measureText(text).width + 48;
     const cx = L.lawn.x + L.lawn.w / 2;
-    const cy = L.lawn.y + 40;
+    const cy = v.duo ? L.lawn.y + L.lawn.h - 28 : L.lawn.y + 40;
     const rng = mulberry32(700);
     const pts = rectPts(cx - w / 2, cy - 26, w, 52, 22);
     shape(ctx, pts, rng, { fill: '#fffdf7', lw: 3.4 });
@@ -2492,6 +2515,309 @@ export class Renderer {
 
   // ---------- title ----------
 
+  private drawModes(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const M = modeLayout(L);
+    this.drawBanner(ctx, M.banner, mulberry32(41));
+    inkText(ctx, 'Pick a game. One player builds Legos. Two players share this screen.', M.subtitle.x, M.subtitle.y, {
+      size: L.portrait ? 24 : 26,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+      maxWidth: L.W - 48,
+    });
+    const frame = this.boil(v.time);
+    this.drawSprite('shooter', M.single.x + M.single.w * 0.22, M.single.y + M.single.h - 18, L.portrait ? 78 : 92, frame);
+    this.drawCritter('blob', M.duo.x + M.duo.w * 0.78, M.duo.y + M.duo.h - 16, L.portrait ? 70 : 84, frame, v.time);
+    const sy = this.button(M.single, GREEN_BTN, 1601, { lift: v.hoverUi === 'single' ? 4 : 0, radius: 22 });
+    inkText(ctx, 'Single Player', M.single.x + M.single.w / 2, sy + M.single.h * 0.38, {
+      size: L.portrait ? 36 : 40,
+      fill: '#fffdf7',
+    });
+    inkText(ctx, 'The normal game. Pick a level.', M.single.x + M.single.w / 2, sy + M.single.h * 0.68, {
+      size: L.portrait ? 20 : 22,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+    });
+    const dy = this.button(M.duo, PAL.orange, 1602, { lift: v.hoverUi === 'double' ? 4 : 0, radius: 22 });
+    inkText(ctx, 'Double Player', M.duo.x + M.duo.w / 2, dy + M.duo.h * 0.38, {
+      size: L.portrait ? 36 : 40,
+      fill: '#fffdf7',
+    });
+    inkText(ctx, 'One plays Legos. One plays bugs.', M.duo.x + M.duo.w / 2, dy + M.duo.h * 0.68, {
+      size: L.portrait ? 20 : 22,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+    });
+  }
+
+  private drawHowto(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const H = howtoLayout(L);
+    const rng = mulberry32(1701);
+    shape(ctx, rectPts(H.panel.x + 5, H.panel.y + 7, H.panel.w, H.panel.h, 22), rng, { fill: 'rgba(42,38,34,0.28)', stroke: 'none' });
+    shape(ctx, rectPts(H.panel.x, H.panel.y, H.panel.w, H.panel.h, 22), rng, { fill: '#fffdf7', lw: 4.4 });
+    inkText(ctx, 'How to play Double Player', L.W / 2, H.panel.y + 42, {
+      size: L.portrait ? 32 : 40,
+      fill: INK,
+      outline: 'none',
+    });
+    const frame = this.boil(v.time);
+    this.drawSprite('shooter', H.panel.x + 70, H.panel.y + 150, 72, frame);
+    this.drawCritter('beetle', H.panel.x + H.panel.w - 70, H.panel.y + 150, 72, frame, v.time);
+    const lines = [
+      'Player 1 plays the Legos on the left.',
+      'Pick a Lego, then tap the lawn to snap it down.',
+      'Shots that reach the bug house hurt it.',
+      'Break the bug house, and Player 1 wins!',
+      '',
+      'Player 2 plays the bugs on the right.',
+      'Pick a bug, then tap a row to send it.',
+      'Bugs cost slime. Slime fills back up.',
+      'If a bug reaches the fort, Player 2 wins!',
+    ];
+    lines.forEach((line, i) => {
+      if (!line) return;
+      inkText(ctx, line, L.W / 2, H.panel.y + 188 + i * (L.portrait ? 34 : 32), {
+        size: L.portrait ? 22 : 24,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        maxWidth: H.panel.w - 48,
+      });
+    });
+    const py = this.button(H.play, GREEN_BTN, 1702, { lift: v.hoverUi === 'howto-play' ? 4 : 0, radius: 18 });
+    inkText(ctx, "Let's Play", H.play.x + H.play.w / 2, py + H.play.h / 2, { size: 32, fill: '#fffdf7' });
+    const by = this.button(H.back, PAL.yellow, 1703, { lift: v.hoverUi === 'howto-back' ? 4 : 0, radius: 18 });
+    inkText(ctx, 'Back', H.back.x + H.back.w / 2, by + H.back.h / 2, { size: 32, fill: INK, outline: 'none' });
+  }
+
+  private drawHouseHealth(v: ViewState) {
+    const L = this.L;
+    const bar = L.houseBar;
+    if (!bar) return;
+    const g = v.game;
+    const ctx = this.ctx;
+    const rng = mulberry32(1810);
+    shape(ctx, rectPts(bar.x + 2, bar.y + 3, bar.w, bar.h, 10), rng, { fill: 'rgba(42,38,34,0.3)', stroke: 'none' });
+    shape(ctx, rectPts(bar.x, bar.y, bar.w, bar.h, 10), rng, { fill: '#3a3835', lw: 3 });
+    const ratio = Math.max(0, g.houseHp / Math.max(1, g.houseMax));
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bar.x + 5, bar.y + 5, Math.max(0, (bar.w - 10) * ratio), bar.h - 10, 6);
+    ctx.fillStyle = ratio > 0.45 ? '#ee6358' : '#f5c745';
+    ctx.fill();
+    ctx.restore();
+    inkText(ctx, `BUG HOUSE  ${Math.ceil(g.houseHp)}`, bar.x + bar.w / 2, bar.y + bar.h / 2, {
+      size: L.portrait ? 13 : 14,
+      fill: '#fffdf7',
+      maxWidth: bar.w - 12,
+    });
+  }
+
+  private drawDuoHud(v: ViewState) {
+    const L = this.L;
+    const g = v.game;
+    this.pill(L.bricksPill, 102);
+    const bp = L.bricksPill;
+    const is = bp.h * 0.8;
+    this.ctx.drawImage(sprite('brickIcon', this.px(is), 0), bp.x + 8, bp.y + (bp.h - is) / 2, is, is);
+    inkText(this.ctx, String(g.bricks), bp.x + is + 8 + (bp.w - is - 16) / 2, bp.y + bp.h / 2, {
+      size: bp.h * 0.55,
+      fill: '#fffdf7',
+      shadow: false,
+      lw: 0,
+      outline: 'none',
+    });
+    this.pill(L.livesPill, 101);
+    inkText(this.ctx, 'PLAYER 1', L.livesPill.x + L.livesPill.w / 2, L.livesPill.y + L.livesPill.h * 0.34, {
+      size: 14,
+      fill: '#fffdf7',
+      shadow: false,
+      outline: 'none',
+    });
+    inkText(this.ctx, 'LEGOS', L.livesPill.x + L.livesPill.w / 2, L.livesPill.y + L.livesPill.h * 0.7, {
+      size: 18,
+      fill: '#fffdf7',
+      shadow: false,
+      outline: 'none',
+    });
+    const pb = L.pauseBtn;
+    const lift = v.hoverUi === 'pause' ? -2 : 0;
+    this.pill({ ...pb, y: pb.y + lift }, 104);
+    const ctx = this.ctx;
+    const cx = pb.x + pb.w / 2;
+    const cy = pb.y + pb.h / 2 + lift;
+    const bh = pb.h * 0.42;
+    if (v.paused) {
+      shape(
+        ctx,
+        [
+          { x: cx - bh * 0.35, y: cy - bh / 2 },
+          { x: cx + bh * 0.5, y: cy },
+          { x: cx - bh * 0.35, y: cy + bh / 2 },
+        ],
+        mulberry32(5),
+        { fill: '#fffdf7', stroke: '#fffdf7', lw: 3, sketch: false, step: 8 },
+      );
+    } else {
+      for (const dx of [-bh * 0.28, bh * 0.28]) {
+        shape(ctx, rectPts(cx + dx - bh * 0.12, cy - bh / 2, bh * 0.24, bh, 3), mulberry32(6), {
+          fill: '#fffdf7',
+          stroke: '#fffdf7',
+          lw: 2,
+          sketch: false,
+        });
+      }
+    }
+  }
+
+  private drawDuoToolbar(v: ViewState) {
+    const L = this.L;
+    const g = v.game;
+    const frame = this.boil(v.time);
+    toolsOnPage(v.toolPage).forEach((kind, i) => {
+      const r = toolRect(L, kind, v.toolPage) ?? L.tools[kind];
+      const stats = TOWERS[kind];
+      const selected = v.selected === kind;
+      const affordable = g.bricks >= stats.cost;
+      const lift = selected ? 6 : v.hoverUi === kind ? 3 : 0;
+      const fills: Partial<Record<TowerKind, string>> = {
+        wall: PAL.red,
+        shooter: PAL.blue,
+        lobber: PAL.orange,
+        smacker: PAL.red,
+        ice: PAL.ice,
+        spikebrick: PAL.steel,
+        trap: PAL.yellow,
+        gatherer: PAL.gold,
+        blaster: PAL.crimson,
+        spring: PAL.spring,
+        tingling: PAL.zap,
+        corroding: PAL.acid,
+        bricktrick: PAL.trick,
+        boomerang: PAL.boom,
+        magnet: PAL.magnet,
+      };
+      const y = this.button(r, affordable ? (fills[kind] ?? PAL.blue) : '#9aa3ad', 2100 + i, { lift, selected, radius: 16 });
+      inkText(this.ctx, stats.label, r.x + r.w / 2, y + 16, {
+        size: 13,
+        fill: '#fffdf7',
+        maxWidth: r.w - 10,
+      });
+      this.drawTowerSprite(kind, r.x + r.w / 2 - 10, y + r.h - 8, 46, frame, 1);
+      inkText(this.ctx, String(stats.cost), r.x + r.w - 20, y + r.h - 18, {
+        size: 16,
+        fill: affordable ? '#fffdf7' : '#ffd0cc',
+        outline: 'none',
+        shadow: false,
+      });
+    });
+    const flip = L.pageFlip;
+    const fy = this.button(flip, PAL.yellow, 2180, { lift: v.hoverUi === 'page' ? 3 : 0, radius: 16 });
+    inkText(this.ctx, `${v.toolPage + 1}/3  FLIP`, flip.x + flip.w / 2, fy + flip.h / 2, {
+      size: 18,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+    });
+
+    const slime = L.slimeBar;
+    if (slime) {
+      this.pill(slime, 2201, '#3d5a32');
+      inkText(this.ctx, 'PLAYER 2  SLIME', slime.x + slime.w / 2, slime.y + 18, {
+        size: 14,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+      });
+      const ratio = Math.max(0, Math.min(1, g.slime / DUO_SLIME_MAX));
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(slime.x + 12, slime.y + 36, (slime.w - 24) * ratio, 18, 8);
+      ctx.fillStyle = '#8fd15a';
+      ctx.fill();
+      ctx.restore();
+      inkText(this.ctx, `${Math.floor(g.slime)}`, slime.x + slime.w / 2, slime.y + 62, {
+        size: 16,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+      });
+    }
+
+    const bugs = duoBugsOnPage(v.bugPage);
+    (L.bugSlots ?? []).forEach((r, i) => {
+      const kind = bugs[i];
+      if (!kind) return;
+      const cost = duoBugCost(kind);
+      const selected = v.selectedBug === kind;
+      const affordable = g.slime >= cost;
+      const lift = selected ? 6 : v.hoverUi === `bug-${kind}` ? 3 : 0;
+      const y = this.button(r, affordable ? '#c984d6' : '#9aa3ad', 2300 + i, { lift, selected, radius: 16 });
+      this.drawCritter(kind, r.x + 36, y + r.h - 10, 52, frame, v.time);
+      inkText(this.ctx, ENEMIES[kind].label, r.x + r.w * 0.62, y + r.h * 0.38, {
+        size: 15,
+        fill: '#fffdf7',
+        maxWidth: r.w * 0.7,
+      });
+      inkText(this.ctx, `${cost} slime`, r.x + r.w * 0.62, y + r.h * 0.68, {
+        size: 14,
+        font: 'hand',
+        fill: affordable ? INK : '#ffd0cc',
+        outline: 'none',
+      });
+    });
+    const bugFlip = L.bugPageFlip;
+    if (bugFlip) {
+      const y = this.button(bugFlip, PAL.yellow, 2380, { lift: v.hoverUi === 'bug-page' ? 3 : 0, radius: 16 });
+      inkText(this.ctx, `BUGS ${v.bugPage + 1}/${DUO_BUG_PAGES}`, bugFlip.x + bugFlip.w / 2, y + bugFlip.h / 2, {
+        size: 18,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+    }
+    if (v.selectedBug) {
+      (L.rowBtns ?? []).forEach((r) => {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = '#f0c43a';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.restore();
+      });
+    }
+  }
+
+  private drawDuoTrophy(v: ViewState, winner: 1 | 2) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const T = duoTrophyLayout(L);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(42,38,34,0.55)';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.restore();
+    const rng = mulberry32(2501);
+    shape(ctx, rectPts(T.panel.x + 6, T.panel.y + 8, T.panel.w, T.panel.h, 24), rng, { fill: 'rgba(42,38,34,0.3)', stroke: 'none' });
+    shape(ctx, rectPts(T.panel.x, T.panel.y, T.panel.w, T.panel.h, 24), rng, { fill: '#fff6d8', lw: 4.6 });
+    drawTrophy(ctx, T.trophy.x + T.trophy.w / 2, T.trophy.y + T.trophy.h, Math.min(T.trophy.w, T.trophy.h), mulberry32(2502), v.time);
+    inkText(ctx, winner === 1 ? 'Player One wins!' : 'Player Two wins!', L.W / 2, T.panel.y + T.panel.h * 0.58, {
+      size: L.portrait ? 36 : 48,
+      fill: winner === 1 ? '#2f6fbf' : '#c45a2a',
+    });
+    const ay = this.button(T.again, PAL.blue, 2503, { lift: v.hoverUi === 'duo-again' ? 4 : 0, radius: 18 });
+    inkText(ctx, 'Play Again', T.again.x + T.again.w / 2, ay + T.again.h / 2, { size: 30, fill: '#fffdf7' });
+    const hy = this.button(T.home, PAL.yellow, 2504, { lift: v.hoverUi === 'duo-home' ? 4 : 0, radius: 18 });
+    inkText(ctx, 'Home', T.home.x + T.home.w / 2, hy + T.home.h / 2, { size: 30, fill: INK, outline: 'none' });
+  }
+
   private drawTitle(v: ViewState) {
     const ctx = this.ctx;
     const L = this.L;
@@ -2629,6 +2955,7 @@ export class Renderer {
     if (screen === 'play') {
       const phase = v.game.phase;
       if (phase === 'won' || phase === 'lost' || v.game.awaitingPerk) return;
+      if (v.duo) return;
     }
     const L = this.L;
     const r = legoButtonRect(L, screen);
@@ -3683,6 +4010,141 @@ function drawRampart(ctx: CanvasRenderingContext2D, L: Layout, rng: Rng, theme: 
     { fill: look.flag, lw: 2.4, sketch: false, step: 6 },
   );
   for (let i = 0; i < 4; i++) rock(ctx, rng, f.x + 8 + rng() * (f.w - 12), bottom + 4 + rng() * 10, 7 + rng() * 4);
+}
+
+function drawBugHouse(ctx: CanvasRenderingContext2D, L: Layout, rng: Rng) {
+  const { x, w } = L.rift;
+  const y = L.rift.y + 36;
+  const h = L.rift.h - 36;
+  const mound: Pt[] = [
+    { x: x - 8, y: y + h },
+    { x: x + 6, y: y + h * 0.72 },
+    { x: x + w * 0.18, y: y + h * 0.28 },
+    { x: x + w * 0.5, y: y + 8 },
+    { x: x + w * 0.86, y: y + h * 0.3 },
+    { x: x + w + 10, y: y + h * 0.7 },
+    { x: x + w + 16, y: y + h },
+  ];
+  shape(ctx, mound, rng, { fill: '#8a5a32', lw: 4, amp: 2.4, step: 16 });
+  hatch(ctx, mound, rng, INK, 6, 1.2, 0.28);
+  const body = ellipsePts(x + w * 0.52, y + h * 0.52, w * 0.42, h * 0.34, 22, rng, 0.12);
+  shape(ctx, body, rng, { fill: '#c9844a', lw: 3.8, amp: 2 });
+  hatch(ctx, body, rng, '#5a3218', 5, 1.1, 0.25);
+  const mouth = ellipsePts(x + w * 0.42, y + h * 0.58, w * 0.2, h * 0.16, 16, rng, 0.1);
+  shape(ctx, mouth, rng, { fill: '#2a1c16', lw: 3.2 });
+  shape(ctx, ellipsePts(x + w * 0.34, y + h * 0.5, 7, 9, 10), rng, { fill: '#f4efe3', lw: 2.2, sketch: false });
+  shape(ctx, ellipsePts(x + w * 0.5, y + h * 0.5, 7, 9, 10), rng, { fill: '#f4efe3', lw: 2.2, sketch: false });
+  shape(ctx, ellipsePts(x + w * 0.35, y + h * 0.51, 3, 4, 8), rng, { fill: INK, lw: 1.4, sketch: false });
+  shape(ctx, ellipsePts(x + w * 0.51, y + h * 0.51, 3, 4, 8), rng, { fill: INK, lw: 1.4, sketch: false });
+  line(ctx, [{ x: x + w * 0.38, y: y + h * 0.28 }, { x: x + w * 0.28, y: y + h * 0.08 }], rng, 3.2);
+  line(ctx, [{ x: x + w * 0.62, y: y + h * 0.26 }, { x: x + w * 0.74, y: y + h * 0.06 }], rng, 3.2);
+  shape(ctx, ellipsePts(x + w * 0.27, y + h * 0.07, 7, 7, 10), rng, { fill: '#d6f08a', lw: 2.2, sketch: false });
+  shape(ctx, ellipsePts(x + w * 0.75, y + h * 0.05, 7, 7, 10), rng, { fill: '#d6f08a', lw: 2.2, sketch: false });
+  for (let i = 0; i < 5; i++) {
+    const sx = x + 10 + rng() * (w - 16);
+    const sy = y + h * 0.72 + rng() * h * 0.18;
+    shape(ctx, ellipsePts(sx, sy, 5 + rng() * 4, 8 + rng() * 5, 10, rng, 0.3), rng, {
+      fill: '#8fd15a',
+      lw: 2,
+      sketch: false,
+    });
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  shape(ctx, ellipsePts(x + w * 0.62, y + h * 0.4, w * 0.12, h * 0.06, 12), rng, { fill: '#fff6d8', stroke: 'none' });
+  ctx.restore();
+}
+
+function drawTrophy(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  bottom: number,
+  size: number,
+  rng: Rng,
+  time: number,
+) {
+  const bob = Math.sin(time * 3) * 4;
+  const s = size / 180;
+  ctx.save();
+  ctx.translate(cx, bottom - bob);
+  ctx.scale(s, s);
+  const cup: Pt[] = [
+    { x: -48, y: -150 },
+    { x: 48, y: -150 },
+    { x: 40, y: -78 },
+    { x: 18, y: -58 },
+    { x: -18, y: -58 },
+    { x: -40, y: -78 },
+  ];
+  shape(ctx, cup, rng, { fill: '#f0c43a', lw: 4, amp: 1.8 });
+  hatch(ctx, cup, rng, '#8a6410', 6, 1.2, 0.28);
+  const leftHandle = ellipsePts(-58, -112, 18, 28, 14, rng, 0.08);
+  const rightHandle = ellipsePts(58, -112, 18, 28, 14, rng, 0.08);
+  shape(ctx, leftHandle, rng, { fill: '#e8b423', lw: 3.4 });
+  shape(ctx, rightHandle, rng, { fill: '#e8b423', lw: 3.4 });
+  shape(ctx, ellipsePts(-58, -112, 9, 16, 12), rng, { fill: '#fff6d8', lw: 2.2, sketch: false });
+  shape(ctx, ellipsePts(58, -112, 9, 16, 12), rng, { fill: '#fff6d8', lw: 2.2, sketch: false });
+  shape(ctx, rectPts(-10, -58, 20, 28, 4), rng, { fill: '#e0b03a', lw: 3 });
+  shape(ctx, rectPts(-36, -32, 72, 16, 4), rng, { fill: '#f0c43a', lw: 3.2 });
+  shape(ctx, rectPts(-48, -16, 96, 16, 4), rng, { fill: '#d4a017', lw: 3.2 });
+  const star: Pt[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+    const rr = i % 2 ? 8 : 18;
+    star.push({ x: Math.cos(a) * rr, y: -112 + Math.sin(a) * rr });
+  }
+  shape(ctx, star, rng, { fill: '#fffdf7', lw: 2.2, sketch: false, step: 4 });
+  ctx.save();
+  ctx.globalAlpha = 0.4;
+  shape(ctx, ellipsePts(-16, -128, 14, 8, 10), rng, { fill: '#fffdf7', stroke: 'none' });
+  ctx.restore();
+  ctx.restore();
+}
+
+export function modeLayout(L: Layout) {
+  if (L.portrait) {
+    return {
+      banner: { x: 40, y: 24, w: 640, h: 80 },
+      subtitle: { x: 360, y: 130 },
+      single: { x: 70, y: 220, w: 580, h: 180 },
+      duo: { x: 70, y: 440, w: 580, h: 180 },
+    };
+  }
+  return {
+    banner: { x: 290, y: 36, w: 700, h: 72 },
+    subtitle: { x: 640, y: 140 },
+    single: { x: 140, y: 230, w: 460, h: 280 },
+    duo: { x: 680, y: 230, w: 460, h: 280 },
+  };
+}
+
+export function howtoLayout(L: Layout) {
+  const pw = Math.min(L.portrait ? 680 : 860, L.W - 36);
+  const ph = Math.min(L.portrait ? 980 : 620, L.H - 28);
+  const panel: Rect = { x: (L.W - pw) / 2, y: Math.max(12, (L.H - ph) / 2), w: pw, h: ph };
+  const bw = Math.min(240, (pw - 72) / 2);
+  const bh = 72;
+  const by = panel.y + ph - bh - 22;
+  return {
+    panel,
+    play: { x: panel.x + pw / 2 + 10, y: by, w: bw, h: bh },
+    back: { x: panel.x + pw / 2 - bw - 10, y: by, w: bw, h: bh },
+  };
+}
+
+export function duoTrophyLayout(L: Layout) {
+  const pw = Math.min(L.portrait ? 660 : 760, L.W - 32);
+  const ph = Math.min(L.portrait ? 860 : 560, L.H - 24);
+  const panel: Rect = { x: (L.W - pw) / 2, y: Math.max(10, (L.H - ph) / 2), w: pw, h: ph };
+  const bw = Math.min(240, (pw - 72) / 2);
+  const bh = 74;
+  const by = panel.y + ph - bh - 22;
+  return {
+    panel,
+    trophy: { x: panel.x + pw / 2 - 90, y: panel.y + 24, w: 180, h: 200 },
+    again: { x: panel.x + pw / 2 - bw - 12, y: by, w: bw, h: bh },
+    home: { x: panel.x + pw / 2 + 12, y: by, w: bw, h: bh },
+  };
 }
 
 function drawRift(ctx: CanvasRenderingContext2D, L: Layout, rng: Rng, theme: Theme) {

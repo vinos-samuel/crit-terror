@@ -555,8 +555,8 @@ export function pageCount(L: Layout, tab: AlmanacTab): number {
   return Math.max(1, Math.ceil(tabCount(tab) / pageSize(L, tab)));
 }
 
-export function legoButtonRect(L: Layout, screen: 'title' | 'play'): Rect {
-  if (screen === 'title') {
+export function legoButtonRect(L: Layout, screen: 'title' | 'play' | 'modes'): Rect {
+  if (screen === 'title' || screen === 'modes') {
     if (L.portrait) return { x: 8, y: 8, w: 118, h: 52 };
     return { x: 16, y: 8, w: 132, h: 56 };
   }

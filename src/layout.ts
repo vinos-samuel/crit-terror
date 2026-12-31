@@ -29,6 +29,12 @@ export interface Layout {
   startBtn: Rect;
   sellBtn: Rect;
   hint: { x: number; y: number; w: number };
+  duo?: boolean;
+  bugSlots?: Rect[];
+  bugPageFlip?: Rect;
+  rowBtns?: Rect[];
+  slimeBar?: Rect;
+  houseBar?: Rect;
 }
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
@@ -127,9 +133,72 @@ function portrait(aspect: number): Layout {
   };
 }
 
+function duoLandscape(): Layout {
+  const cellW = 76;
+  const cellH = 82;
+  const lawnX = 250;
+  const lawnY = 112;
+  const slots = Array.from({ length: 5 }, (_, i) => r(8, 78 + i * 112, 148, 104));
+  const bugSlots = Array.from({ length: 4 }, (_, i) => r(1064, 168 + i * 108, 204, 100));
+  const rowBtns = Array.from({ length: ROWS }, (_, i) => r(lawnX, lawnY + i * cellH, cellW * COLS, cellH));
+  return {
+    W: 1280,
+    H: 720,
+    portrait: false,
+    duo: true,
+    banner: r(300, 8, 420, 52),
+    livesPill: r(168, 10, 150, 52),
+    bricksPill: r(730, 10, 168, 52),
+    wavePill: r(908, 10, 200, 52),
+    pauseBtn: r(1168, 10, 100, 52),
+    fortress: r(158, 96, 92, 456),
+    lawn: r(lawnX, lawnY, cellW * COLS, cellH * ROWS),
+    rift: r(lawnX + cellW * COLS, lawnY - 16, 118, cellH * ROWS + 32),
+    cellW,
+    cellH,
+    tools: toolsFromSlots(slots, slots, slots),
+    toolSlots: slots,
+    toolSlots2: slots,
+    toolSlots3: slots,
+    pageFlip: r(8, 640, 148, 70),
+    startBtn: r(0, 0, 0, 0),
+    sellBtn: r(0, 0, 0, 0),
+    hint: { x: 640, y: 96, w: 520 },
+    bugSlots,
+    bugPageFlip: r(1064, 604, 204, 52),
+    rowBtns,
+    slimeBar: r(1064, 78, 204, 78),
+    houseBar: r(lawnX + cellW * COLS + 2, lawnY - 30, 114, 26),
+  };
+}
+
+function duoPortrait(aspect: number): Layout {
+  const base = portrait(aspect);
+  const bugSlots = Array.from({ length: 4 }, (_, i) => r(8 + (i % 2) * 176, base.lawn.y + base.lawn.h + 8 + Math.floor(i / 2) * 70, 168, 64));
+  const rowBtns = Array.from({ length: ROWS }, (_, i) =>
+    r(base.lawn.x + base.lawn.w + 2, base.lawn.y + i * base.cellH + 4, Math.max(36, base.rift.w - 4), base.cellH - 8),
+  );
+  return {
+    ...base,
+    duo: true,
+    startBtn: r(0, 0, 0, 0),
+    sellBtn: r(0, 0, 0, 0),
+    bugSlots,
+    bugPageFlip: r(368, base.lawn.y + base.lawn.h + 8, 160, 64),
+    rowBtns,
+    slimeBar: r(360, base.livesPill.y, 200, 66),
+    houseBar: r(base.lawn.x, base.lawn.y - 28, base.lawn.w, 22),
+  };
+}
+
 export function pickLayout(viewW: number, viewH: number): Layout {
   const aspect = viewW / viewH;
   return aspect < 0.9 ? portrait(aspect) : landscape();
+}
+
+export function pickDuoLayout(viewW: number, viewH: number): Layout {
+  const aspect = viewW / viewH;
+  return aspect < 0.9 ? duoPortrait(aspect) : duoLandscape();
 }
 
 export function hit(rect: Rect, x: number, y: number, pad = 0) {
