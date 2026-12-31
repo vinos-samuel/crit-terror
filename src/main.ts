@@ -630,49 +630,18 @@ function handleEvents(events: GameEvent[]) {
         addEffect({
           kind: 'word',
           text: 'SPAWN!',
-          x: L.lawn.x + e.x * L.cellW,
-          y: laneY(e.row) - size * 0.9,
+          x: L.lawn.x + (e.x + 0.85) * L.cellW,
+          y: Math.min(L.lawn.y + L.lawn.h - 18, Math.max(L.lawn.y + 18, laneY(e.row) + size * 0.12)),
           dur: 0.7,
-          size: size * 0.26,
+          size: size * 0.18,
           rot: 0.08,
           color: '#ffb15a',
         });
         break;
       case 'freeze':
-        addEffect({
-          kind: 'word',
-          text: 'FROZEN!',
-          x: L.lawn.x + (e.col + 0.5) * L.cellW,
-          y: L.lawn.y + (e.row + 0.3) * L.cellH,
-          dur: 0.7,
-          size: size * 0.24,
-          rot: -0.08,
-          color: '#c8f2ff',
-        });
-        break;
       case 'web':
-        addEffect({
-          kind: 'word',
-          text: 'WEB!',
-          x: L.lawn.x + (e.col + 0.5) * L.cellW,
-          y: L.lawn.y + (e.row + 0.3) * L.cellH,
-          dur: 0.7,
-          size: size * 0.24,
-          rot: 0.08,
-          color: '#cbb8d8',
-        });
         break;
       case 'fade':
-        addEffect({
-          kind: 'word',
-          text: 'FADE!',
-          x: L.lawn.x + e.x * L.cellW,
-          y: laneY(e.row) - size * 0.95,
-          dur: 0.55,
-          size: size * 0.22,
-          rot: -0.06,
-          color: '#d8d0f0',
-        });
         break;
       case 'slugheal':
         addEffect({
@@ -1470,9 +1439,6 @@ async function boot() {
     if (level === 14) {
       view.toolPage = 1;
       handleEvents([
-        { type: 'freeze', row: 1, col: 4 },
-        { type: 'web', row: 2, col: 1 },
-        { type: 'fade', row: 0, x: 4.4 },
         { type: 'slugheal', row: 3, x: 5.2 },
         { type: 'spawn', row: 2, x: 6.8 },
       ]);

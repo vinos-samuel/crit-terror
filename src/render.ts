@@ -1582,7 +1582,8 @@ export class Renderer {
       this.comicTag('BOSS', cx, bottom - size * 1.18, '#f4a19a', 14);
     }
     if (e.kind === 'ghostGnat' && e.faded) {
-      this.comicTag('FADE!', cx, bottom - size * 0.95, '#d8d0f0', 16);
+      const fadeY = Math.max(this.L.lawn.y + 36, Math.min(this.L.lawn.y + this.L.lawn.h - 18, bottom - size * 0.28));
+      this.comicTag('FADE!', cx + size * 0.55, fadeY, '#d8d0f0', 16);
     }
     if (e.kind === 'glueSlug' && e.healing) {
       this.comicTag('HEAL!', cx, bottom - size * 0.95, '#c8f08a', 16);
@@ -2659,7 +2660,7 @@ export class Renderer {
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10, 11, 12, or 13  ·  0 is Endless', T.footer.x, T.footer.y, {
+    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10, 11, 12, 13, or 14  ·  0 is Endless', T.footer.x, T.footer.y, {
       size: 22,
       font: 'hand',
       fill: '#8a8378',
