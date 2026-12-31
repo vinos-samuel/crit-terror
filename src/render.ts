@@ -2583,7 +2583,7 @@ export class Renderer {
       'Break the bug house, and Player 1 wins!',
       '',
       'Player 2 plays the bugs on the right.',
-      'Pick a bug, then tap a row to send it.',
+      'Pick a bug, then tap that row, or the bug house on that row.',
       'Bugs cost slime. Slime fills back up.',
       'If a bug reaches the fort, Player 2 wins!',
     ];
@@ -2802,12 +2802,14 @@ export class Renderer {
       });
     }
     if (v.selectedBug) {
-      (L.rowBtns ?? []).forEach((r) => {
+      (L.rowBtns ?? []).forEach((r, i) => {
         const ctx = this.ctx;
         ctx.save();
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.16;
         ctx.fillStyle = '#f0c43a';
-        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillRect(L.lawn.x, L.lawn.y + i * L.cellH, L.lawn.w, L.cellH);
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(r.x, r.y + 6, r.w, r.h - 12);
         ctx.restore();
       });
     }
