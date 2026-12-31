@@ -5,7 +5,19 @@ import { almanacLayout, legoButtonRect, pageCount, pageSize, tabCount, type Alma
 import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, nextToolPage, toolsOnPage, type AnyMergeKind, type LevelId, type TowerKind } from './config';
 import { mulberry32 } from './ink';
 import { cellAt, hit, toolRect } from './layout';
-import { overlayExtra, overlayLayout, perkCardLayout, Renderer, titleLayout, type Effect, type ViewState } from './render';
+import {
+  duoTrophyLayout,
+  howtoLayout,
+  modeLayout,
+  overlayExtra,
+  overlayLayout,
+  perkCardLayout,
+  Renderer,
+  titleLayout,
+  type Effect,
+  type ViewState,
+} from './render';
+import { duoBugCost, duoBugsOnPage, isDuoBug, nextDuoBugPage } from './duo';
 import { PERKS } from './endless';
 import {
   bankCarry,
@@ -34,7 +46,7 @@ const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new Renderer(canvas);
 
 const view: ViewState = {
-  screen: 'title',
+  screen: 'modes',
   game: new Game(),
   paused: false,
   selected: null,
@@ -57,6 +69,10 @@ const view: ViewState = {
   almanacPage: 0,
   almanacHeldPause: false,
   wallet: loadWallet(),
+  duo: false,
+  selectedBug: null,
+  bugPage: 0,
+  denyBug: null,
 };
 
 function newGame(level?: LevelId, endless?: boolean) {
@@ -77,8 +93,45 @@ function newGame(level?: LevelId, endless?: boolean) {
   view.almanacOpen = false;
   view.almanacHeldPause = false;
   view.screen = 'play';
+  view.duo = false;
+  view.selectedBug = null;
+  view.bugPage = 0;
+  renderer.setDuoMode(false);
   renderer.setTheme(view.game.theme);
   if (view.game.carried > 0) toast(`+${view.game.carried} bricks from the last level!`, 2.4);
+}
+
+function newDuoGame() {
+  view.game = new Game(Math.random, 2, false, 0, view.wallet.levels, true);
+  view.paused = false;
+  view.selected = null;
+  view.selectedBug = null;
+  view.effects = [];
+  view.toast = null;
+  view.shakeT = 0;
+  view.hold = false;
+  view.outcome = null;
+  view.freezeFx = false;
+  view.reveal = null;
+  view.toolPage = 0;
+  view.bugPage = 0;
+  view.almanacOpen = false;
+  view.almanacHeldPause = false;
+  view.duo = true;
+  view.screen = 'play';
+  renderer.setDuoMode(true);
+  renderer.setTheme(view.game.theme);
+}
+
+function goHome() {
+  view.screen = 'modes';
+  view.paused = false;
+  view.duo = false;
+  view.almanacOpen = false;
+  view.almanacHeldPause = false;
+  view.selected = null;
+  view.selectedBug = null;
+  renderer.setDuoMode(false);
 }
 
 function toast(text: string, dur = 1.6) {
@@ -330,7 +383,37 @@ function handleEvents(events: GameEvent[]) {
           rot: -0.15,
           color: '#f4a19a',
         });
-        toast(view.game.lives > 0 ? `A critter got in! ${view.game.lives} ${view.game.lives === 1 ? 'life' : 'lives'} left` : 'The fort has fallen!');
+        toast(
+          view.duo
+            ? 'A bug reached the fort! Player Two wins!'
+            : view.game.lives > 0
+              ? `A critter got in! ${view.game.lives} ${view.game.lives === 1 ? 'life' : 'lives'} left`
+              : 'The fort has fallen!',
+        );
+        break;
+      case 'sent':
+        addEffect({
+          kind: 'word',
+          text: 'SENT!',
+          x: L.lawn.x + L.lawn.w - 90,
+          y: laneY(e.row) - size * 0.15,
+          dur: 1.6,
+          size: size * 0.28,
+          rot: -0.06,
+          color: '#f0c43a',
+        });
+        break;
+      case 'houseHit':
+        addEffect({
+          kind: 'word',
+          text: 'HIT!',
+          x: L.rift.x + L.rift.w * 0.45,
+          y: laneY(e.row) - size * 0.2,
+          dur: 0.55,
+          size: size * 0.28,
+          rot: 0.08,
+          color: '#ffb15a',
+        });
         break;
       case 'place':
         addEffect({
@@ -847,6 +930,7 @@ function handleEvents(events: GameEvent[]) {
         });
         break;
       case 'waveClear':
+        if (view.duo) break;
         view.wallet = awardWaveCash(view.wallet);
         if (e.bonus > 0) {
           addEffect({
@@ -896,7 +980,7 @@ function handleEvents(events: GameEvent[]) {
 // ---------- input ----------
 
 function commitOutcome() {
-  if (view.outcome) return;
+  if (view.outcome || view.duo || view.game.duo) return;
   const g = view.game;
   if (g.endless) {
     if (g.phase !== 'lost') return;
@@ -1025,10 +1109,22 @@ function almanacTargetAt(x: number, y: number): string | null {
 function uiTargetAt(x: number, y: number): string | null {
   const L = renderer.L;
   if (view.almanacOpen) return almanacTargetAt(x, y);
-  if (view.screen !== 'sheet' && hit(legoButtonRect(L, view.screen), x, y, 6)) {
-    if (view.screen === 'title') return 'lego';
+  if (view.screen !== 'sheet' && view.screen !== 'howto' && !view.duo && hit(legoButtonRect(L, view.screen === 'play' ? 'play' : 'title'), x, y, 6)) {
+    if (view.screen === 'title' || view.screen === 'modes') return 'lego';
     const g = view.game;
     if (g.phase !== 'won' && g.phase !== 'lost' && !g.awaitingPerk) return 'lego';
+  }
+  if (view.screen === 'modes') {
+    const M = modeLayout(L);
+    if (hit(M.single, x, y, 6)) return 'single';
+    if (hit(M.duo, x, y, 6)) return 'double';
+    return null;
+  }
+  if (view.screen === 'howto') {
+    const H = howtoLayout(L);
+    if (hit(H.play, x, y, 6)) return 'howto-play';
+    if (hit(H.back, x, y, 6)) return 'howto-back';
+    return null;
   }
   if (view.screen === 'title') {
     const title = titleLayout(L);
@@ -1037,9 +1133,35 @@ function uiTargetAt(x: number, y: number): string | null {
     return null;
   }
   const g = view.game;
+  if (view.duo && (g.phase === 'won' || g.phase === 'lost')) {
+    const T = duoTrophyLayout(L);
+    if (hit(T.again, x, y, 6)) return 'duo-again';
+    if (hit(T.home, x, y, 6)) return 'duo-home';
+    return null;
+  }
   if (g.phase === 'won' || g.phase === 'lost' || view.paused) {
     const kind = g.phase === 'won' || g.phase === 'lost' ? g.phase : 'pause';
     for (const b of overlayLayout(L, kind, overlayExtra(g)).buttons) if (hit(b.rect, x, y, 6)) return b.id;
+    return null;
+  }
+  if (view.duo) {
+    if (hit(L.pauseBtn, x, y, 6)) return 'pause';
+    if (hit(L.pageFlip, x, y, 8)) return 'page';
+    if (L.bugPageFlip && hit(L.bugPageFlip, x, y, 8)) return 'bug-page';
+    for (const k of toolsOnPage(view.toolPage)) {
+      const rect = toolRect(L, k, view.toolPage);
+      if (rect && hit(rect, x, y, 8)) return k;
+    }
+    const bugs = duoBugsOnPage(view.bugPage);
+    for (let i = 0; i < bugs.length; i++) {
+      const rect = L.bugSlots?.[i];
+      if (rect && hit(rect, x, y, 8)) return `bug-${bugs[i]}`;
+    }
+    if (view.selectedBug) {
+      for (let i = 0; i < (L.rowBtns?.length ?? 0); i++) {
+        if (hit(L.rowBtns![i], x, y, 2)) return `row-${i}`;
+      }
+    }
     return null;
   }
   if (g.awaitingPerk) {
@@ -1093,6 +1215,28 @@ function onPointerDown(ev: PointerEvent) {
     case 'almanac-upgrade':
       upgradeSelectedLego();
       return;
+    case 'single':
+      view.screen = 'title';
+      return;
+    case 'double':
+      view.screen = 'howto';
+      return;
+    case 'howto-play':
+      newDuoGame();
+      return;
+    case 'howto-back':
+      view.screen = 'modes';
+      return;
+    case 'duo-again':
+      newDuoGame();
+      return;
+    case 'duo-home':
+      goHome();
+      return;
+    case 'bug-page':
+      view.bugPage = nextDuoBugPage(view.bugPage);
+      view.selectedBug = null;
+      return;
     case 'endless':
       newGame(3, true);
       return;
@@ -1105,6 +1249,10 @@ function onPointerDown(ev: PointerEvent) {
       newGame();
       return;
     case 'menu':
+      if (view.duo) {
+        goHome();
+        return;
+      }
       view.screen = 'title';
       view.paused = false;
       view.almanacOpen = false;
@@ -1144,6 +1292,20 @@ function onPointerDown(ev: PointerEvent) {
         selectTool(target as TowerKind);
         return;
       }
+      if (target?.startsWith('bug-') && target !== 'bug-page') {
+        const kind = target.slice(4);
+        if (isDuoBug(kind as never)) {
+          view.selectedBug = view.selectedBug === kind ? null : (kind as typeof view.selectedBug);
+          if (view.selectedBug && view.game.slime < duoBugCost(view.selectedBug)) {
+            toast(`Need ${duoBugCost(view.selectedBug) - Math.floor(view.game.slime)} more slime`);
+          }
+        }
+        return;
+      }
+      if (target?.startsWith('row-')) {
+        sendSelectedBug(Number(target.slice(4)));
+        return;
+      }
       if (target?.startsWith('almanac-tile-')) {
         view.almanacIndex = Number(target.slice('almanac-tile-'.length));
         return;
@@ -1155,12 +1317,29 @@ function onPointerDown(ev: PointerEvent) {
   const cell = cellAt(renderer.L, x, y);
   if (cell) {
     view.hover = ev.pointerType === 'mouse' ? cell : null;
+    if (view.duo && view.selectedBug && !view.selected) {
+      sendSelectedBug(cell.row);
+      return;
+    }
     if (g.sellMode) {
       if (!g.sell(cell.row, cell.col)) toast('Tap a tower to sell it');
       return;
     }
     tryPlace(cell.row, cell.col);
+    if (ev.pointerType !== 'mouse') view.hover = null;
   }
+}
+
+function sendSelectedBug(row: number) {
+  const kind = view.selectedBug;
+  if (!kind) {
+    toast('Pick a bug first, then tap a row');
+    return;
+  }
+  const res = view.game.sendBug(kind, row);
+  view.hover = null;
+  if (res === 'slime') toast(`Need ${duoBugCost(kind)} slime`);
+  else if (res === 'wait') toast('Wait a moment before sending another bug');
 }
 
 function onPointerMove(ev: PointerEvent) {
@@ -1232,6 +1411,18 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (view.screen === 'modes') {
+    if (e.key === 'Enter' || e.key === '1') view.screen = 'title';
+    else if (e.key === '2') view.screen = 'howto';
+    return;
+  }
+  if (view.screen === 'howto') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      newDuoGame();
+    } else if (e.key === 'Escape') view.screen = 'modes';
+    return;
+  }
   if (view.screen === 'title') {
     if (e.key === 'Enter') newGame(1);
     else if (e.key >= '1' && e.key <= '9') {
@@ -1241,6 +1432,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   const g = view.game;
+  if (view.duo && (g.phase === 'won' || g.phase === 'lost')) {
+    if (e.key === 'Enter' || e.key === 'r' || e.key === 'R') newDuoGame();
+    else if (e.key === 'Escape') goHome();
+    return;
+  }
   if (g.phase === 'won' || g.phase === 'lost') {
     if (e.key === 'n' || e.key === 'N') {
       const next = nextLevelId(g.levelId);
@@ -1285,7 +1481,8 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '3' && tools[2]) selectTool(tools[2]);
   else if (e.key === '4' && tools[3]) selectTool(tools[3]);
   else if (e.key === '5' && tools[4]) selectTool(tools[4]);
-  else if (e.key === ' ' || e.key === 'Enter') {
+  if (view.duo) return;
+  if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     startWave();
   }
@@ -1322,6 +1519,10 @@ function frame(now: number) {
   if (view.denyTool) {
     view.denyTool.t -= dt;
     if (view.denyTool.t <= 0) view.denyTool = null;
+  }
+  if (view.denyBug) {
+    view.denyBug.t -= dt;
+    if (view.denyBug.t <= 0) view.denyBug = null;
   }
   renderer.render(view);
   requestAnimationFrame(frame);
@@ -1579,6 +1780,7 @@ async function boot() {
     };
     view.reveal = 'wisp';
     view.screen = 'title';
+    view.duo = false;
   } else if (import.meta.env.DEV && shot === 'winreveal') {
     const g = new Game(mulberry32(4), 3);
     g.phase = 'won';
@@ -1629,6 +1831,89 @@ async function boot() {
   });
 }
 
+function cssRect(r: { x: number; y: number; w: number; h: number }) {
+  return {
+    x: renderer.offX + r.x * renderer.scale,
+    y: renderer.offY + r.y * renderer.scale,
+    w: r.w * renderer.scale,
+    h: r.h * renderer.scale,
+  };
+}
+
+function uiSnapshot() {
+  const L = renderer.L;
+  const targets: Record<string, { x: number; y: number; w: number; h: number }> = {};
+  if (view.screen === 'modes') {
+    const M = modeLayout(L);
+    targets.single = cssRect(M.single);
+    targets.double = cssRect(M.duo);
+  } else if (view.screen === 'howto') {
+    const H = howtoLayout(L);
+    targets['howto-play'] = cssRect(H.play);
+    targets['howto-back'] = cssRect(H.back);
+  } else if (view.screen === 'title') {
+    const title = titleLayout(L);
+    targets.endless = cssRect(title.endless);
+    title.levels.forEach((rect, i) => {
+      targets[`level${i + 1}`] = cssRect(rect);
+    });
+  } else if (view.duo && (view.game.phase === 'won' || view.game.phase === 'lost')) {
+    const T = duoTrophyLayout(L);
+    targets['duo-again'] = cssRect(T.again);
+    targets['duo-home'] = cssRect(T.home);
+  } else if (view.screen === 'play') {
+    for (const k of toolsOnPage(view.toolPage)) {
+      const rect = toolRect(L, k, view.toolPage);
+      if (rect) targets[k] = cssRect(rect);
+    }
+    targets.page = cssRect(L.pageFlip);
+    if (view.duo) {
+      duoBugsOnPage(view.bugPage).forEach((kind, i) => {
+        const rect = L.bugSlots?.[i];
+        if (rect) targets[`bug-${kind}`] = cssRect(rect);
+      });
+      if (L.bugPageFlip) targets['bug-page'] = cssRect(L.bugPageFlip);
+      L.rowBtns?.forEach((rect, i) => {
+        targets[`row-${i}`] = cssRect(rect);
+      });
+      const lawn = L.lawn;
+      targets.lawn = cssRect(lawn);
+    } else {
+      targets.start = cssRect(L.startBtn);
+    }
+  }
+  return {
+    screen: view.screen,
+    duo: view.duo,
+    phase: view.game.phase,
+    bricks: view.game.bricks,
+    slime: view.game.slime,
+    houseHp: view.game.houseHp,
+    selected: view.selected,
+    selectedBug: view.selectedBug,
+    records: view.records,
+    wallet: view.wallet,
+    targets,
+  };
+}
+
+Object.assign(window, { __critUi: uiSnapshot });
+if (new URLSearchParams(location.search).get('e2e') === '1') {
+  Object.assign(window, {
+    __critE2E: {
+      finish(winner: 1 | 2) {
+        if (!view.duo) return;
+        if (winner === 1) {
+          view.game.houseHp = 0;
+          view.game.phase = 'won';
+        } else {
+          view.game.lives = 0;
+          view.game.phase = 'lost';
+        }
+      },
+    },
+  });
+}
 if (import.meta.env.DEV) Object.assign(window, { __brick: { view, renderer, canAffordUpgrade } });
 
 boot();

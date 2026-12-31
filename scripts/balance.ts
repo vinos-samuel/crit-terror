@@ -2578,6 +2578,48 @@ if (l1Scores.length) {
   );
 }
 
+console.log('— Double Player —');
+function duoIdleP1() {
+  const g = new Game(mulberry32(21), 2, false, 0, undefined, true);
+  for (const row of [0, 1, 2, 3, 4]) g.place('shooter', row, 1);
+  let t = 0;
+  while (g.phase !== 'won' && g.phase !== 'lost' && t < 240) {
+    g.update(0.05);
+    t += 0.05;
+  }
+  return { phase: g.phase, t };
+}
+function duoFloodP2() {
+  const g = new Game(mulberry32(22), 2, false, 0, undefined, true);
+  let t = 0;
+  while (g.phase !== 'won' && g.phase !== 'lost' && t < 240) {
+    if (g.slime >= 14) g.sendBug('skitter', Math.floor(t * 2) % 5);
+    g.update(0.05);
+    t += 0.05;
+  }
+  return { phase: g.phase, t };
+}
+const duoIdle = duoIdleP1();
+const duoFlood = duoFloodP2();
+console.log(`duo idle Player 2 vs 5 shooters  ${duoIdle.phase} at ${duoIdle.t.toFixed(1)}s`);
+console.log(`duo flood Player 2 vs no Legos  ${duoFlood.phase} at ${duoFlood.t.toFixed(1)}s`);
+check(duoIdle.phase === 'won', `Idle Player 2 versus a Lego setup gives a Player 1 win (${duoIdle.phase})`);
+check(duoIdle.t >= 30, `Player 1 does not win in under 30 seconds (${duoIdle.t.toFixed(1)}s)`);
+check(duoFlood.phase === 'lost', `Player 2 flooding bugs versus no Legos gives a Player 2 win (${duoFlood.phase})`);
+check(duoFlood.t >= 30, `Player 2 does not win in under 30 seconds (${duoFlood.t.toFixed(1)}s)`);
+{
+  const before = loadRecords();
+  const walletBefore = loadWallet();
+  const g = new Game(mulberry32(23), 2, false, 0, undefined, true);
+  g.place('shooter', 2, 1);
+  g.sendBug('blob', 2);
+  for (let i = 0; i < 40; i++) g.update(0.05);
+  const after = loadRecords();
+  const walletAfter = loadWallet();
+  check(JSON.stringify(before) === JSON.stringify(after), 'Double Player does not change saved level records');
+  check(walletBefore.cash === walletAfter.cash, 'Double Player does not award cash');
+}
+
 console.log('— checks —');
 for (const n of notes) console.log(n);
 if (notes.some((n) => n.startsWith('WARN'))) {
