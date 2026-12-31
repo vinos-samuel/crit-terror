@@ -149,7 +149,7 @@ export const ALMANAC_MERGES: readonly MergeRecipe[] = [
   { a: 'boomerang', b: 'magnet', into: 'magnetboomerang' },
 ];
 
-/** 20 campaign critters + 3 Endless bosses + Sap Beetle. Mini Mites stay off the list. */
+/** Campaign critters, including Bug King, plus 3 Endless bosses and Sap Beetle. Mini Mites stay off the list. */
 export const ALMANAC_BUGS: readonly EnemyKind[] = [
   ...CRITTER_ORDER,
   'kingCrab',
@@ -377,6 +377,12 @@ const BUG_TRAITS: Record<EnemyKind, string[]> = {
   medicMoth: ['HEAL', 'FLYING'],
   rocketRoach: ['FAST', 'GROUND'],
   mirrorBeetle: ['MIRROR', 'SHELL', 'GROUND'],
+  snowBeetle: ['FREEZE', 'GROUND'],
+  webSpider: ['WEB', 'GROUND'],
+  ghostGnat: ['FADE', 'GROUND'],
+  glueSlug: ['HEAL', 'GROUND'],
+  ramRhino: ['CHARGE', 'GROUND'],
+  bugKing: ['BOSS', 'CROWN', 'GROUND'],
 };
 
 const BUG_BLURB: Record<EnemyKind, string> = {
@@ -411,6 +417,12 @@ const BUG_BLURB: Record<EnemyKind, string> = {
   medicMoth: 'Flies and heals nearby bugs. Spring Hitter punches it out of the air.',
   rocketRoach: 'Gets faster every time it takes a hit. Magnet Brick yanks it back and holds it.',
   mirrorBeetle: 'A shiny shell deflects some straight shots. Stud Lobber still hits from above.',
+  snowBeetle: 'Freezes the Lego in front of it, so that Lego stops working for a short time. Brick Blaster pops the ice.',
+  webSpider: 'Wraps a Lego in web so it attacks more slowly for a while. Stud Smacker punches through the web.',
+  ghostGnat: 'Fades in and out. Ordinary shots miss while it is faded. Tingling Studder hits it even then.',
+  glueSlug: 'Heals when it crawls over Sticky Traps. Corroding Stud melts the slug and stops the heal.',
+  ramRhino: 'Charges and smashes hard into the first Lego it hits, once. Brick Trick fools it into wasting the charge.',
+  bugKing: 'Calls in small bugs and wears an armored crown. Smacker cracks the crown, then Shooters finish him.',
 };
 
 const BUG_WEAK: Record<EnemyKind, string> = {
@@ -445,6 +457,12 @@ const BUG_WEAK: Record<EnemyKind, string> = {
   medicMoth: 'Spring',
   rocketRoach: 'Magnet Brick',
   mirrorBeetle: 'Lobber',
+  snowBeetle: 'Brick Blaster',
+  webSpider: 'Smacker',
+  ghostGnat: 'Tingling Studder',
+  glueSlug: 'Corroding Stud',
+  ramRhino: 'Brick Trick',
+  bugKing: 'Smacker',
 };
 
 export function hpBadge(hp: number): string {

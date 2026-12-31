@@ -638,6 +638,78 @@ function handleEvents(events: GameEvent[]) {
           color: '#ffb15a',
         });
         break;
+      case 'freeze':
+        addEffect({
+          kind: 'word',
+          text: 'FROZEN!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.3) * L.cellH,
+          dur: 0.7,
+          size: size * 0.24,
+          rot: -0.08,
+          color: '#c8f2ff',
+        });
+        break;
+      case 'web':
+        addEffect({
+          kind: 'word',
+          text: 'WEB!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.3) * L.cellH,
+          dur: 0.7,
+          size: size * 0.24,
+          rot: 0.08,
+          color: '#cbb8d8',
+        });
+        break;
+      case 'fade':
+        addEffect({
+          kind: 'word',
+          text: 'FADE!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.95,
+          dur: 0.55,
+          size: size * 0.22,
+          rot: -0.06,
+          color: '#d8d0f0',
+        });
+        break;
+      case 'slugheal':
+        addEffect({
+          kind: 'word',
+          text: 'HEAL!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.95,
+          dur: 0.55,
+          size: size * 0.22,
+          rot: 0.06,
+          color: '#c8f08a',
+        });
+        break;
+      case 'smash':
+        addEffect({
+          kind: 'word',
+          text: 'SMASH!',
+          x: L.lawn.x + (e.col + 0.5) * L.cellW,
+          y: L.lawn.y + (e.row + 0.3) * L.cellH,
+          dur: 0.7,
+          size: size * 0.26,
+          rot: -0.1,
+          color: '#ffd08a',
+        });
+        break;
+      case 'crown':
+        addEffect({
+          kind: 'word',
+          text: 'CRACK!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 1.05,
+          dur: 0.75,
+          size: size * 0.28,
+          rot: 0.08,
+          color: '#ffb15a',
+        });
+        break;
       case 'zap':
         addEffect({
           kind: 'word',
@@ -984,7 +1056,7 @@ function almanacTargetAt(x: number, y: number): string | null {
 function uiTargetAt(x: number, y: number): string | null {
   const L = renderer.L;
   if (view.almanacOpen) return almanacTargetAt(x, y);
-  if (hit(legoButtonRect(L, view.screen), x, y, 6)) {
+  if (view.screen !== 'sheet' && hit(legoButtonRect(L, view.screen), x, y, 6)) {
     if (view.screen === 'title') return 'lego';
     const g = view.game;
     if (g.phase !== 'won' && g.phase !== 'lost' && !g.awaitingPerk) return 'lego';
@@ -1349,8 +1421,11 @@ async function boot() {
     view.hold = true;
     view.paused = false;
     renderer.setTheme('quarry');
-  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12' || shot === '13') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  } else if (shot === 'king-sheet') {
+    view.screen = 'sheet';
+    view.hold = true;
+  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12' || shot === '13' || shot === '14') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -1388,6 +1463,18 @@ async function boot() {
         { type: 'pop', row: 2, x: 5.1 },
         { type: 'burrow', row: 3, x: 4.55 },
         { type: 'yank', row: 1, x: 4.8 },
+      ]);
+      for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
+      view.freezeFx = true;
+    }
+    if (level === 14) {
+      view.toolPage = 1;
+      handleEvents([
+        { type: 'freeze', row: 1, col: 4 },
+        { type: 'web', row: 2, col: 1 },
+        { type: 'fade', row: 0, x: 4.4 },
+        { type: 'slugheal', row: 3, x: 5.2 },
+        { type: 'spawn', row: 2, x: 6.8 },
       ]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;

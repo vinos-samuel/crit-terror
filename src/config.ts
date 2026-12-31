@@ -329,8 +329,14 @@ export type EnemyKind =
   | 'tunnelWorm'
   | 'medicMoth'
   | 'rocketRoach'
-  | 'mirrorBeetle';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  | 'mirrorBeetle'
+  | 'snowBeetle'
+  | 'webSpider'
+  | 'ghostGnat'
+  | 'glueSlug'
+  | 'ramRhino'
+  | 'bugKing';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden' | 'finale';
 
 export const ROWS = 5;
@@ -574,6 +580,37 @@ export const ROCKET_RAGE_STEP = 0.22;
 export const ROCKET_RAGE_CAP = 2.4;
 /** Mirror Beetle chance to bounce a straight shot. */
 export const MIRROR_DEFLECT = 0.62;
+
+/** Snow Beetle freeze on the Lego in front of it. */
+export const SNOW_FREEZE_DUR = 3.0;
+/** Brick Blaster and blaster merges crack Snow Beetle ice. */
+export const SNOW_BLAST = 148;
+/** Web Spider wrap. The Lego attacks more slowly while this lasts. */
+export const WEB_DUR = 3.1;
+export const WEB_TICK = 0.42;
+/** Smacker and punch merges hit Web Spider harder. */
+export const SPIDER_SMACK = 74;
+/** Ghost Gnat fade cycle. Ordinary shots miss while faded. */
+export const GNAT_SHOW = 0.7;
+export const GNAT_FADE = 1.55;
+/** Tingling Studder and electric merges hit a faded Ghost Gnat. */
+export const GNAT_ZAP = 56;
+/** Glue Slug heal while standing on a Sticky Trap. */
+export const SLUG_HEAL = 16;
+export const SLUG_HEAL_EVERY = 0.8;
+/** Corroding Stud and acid merges melt Glue Slug. */
+export const SLUG_ACID = 72;
+/** Ram Rhino charge speed and the one smash into the first Lego. */
+export const RHINO_CHARGE = 2.05;
+export const RHINO_SMASH = 170;
+/** Brick Trick surprise hit that wastes a Ram Rhino charge. */
+export const RHINO_TRICK = 92;
+/** Bug King summon pulse. Cap keeps a level finite. */
+export const KING_SUMMON_CAP = 6;
+export const KING_SUMMON_EVERY = 3.2;
+export const KING_CROWN_ARMOR = 0.12;
+/** Smacker and punch merges crack the Bug King crown. */
+export const KING_SMACK = 96;
 
 /** Brick Trick surprise hit. Soft bugs take the big number; shells take a smaller crack. */
 export const TRICK_SOFT = 88;
@@ -1166,6 +1203,14 @@ export function isMineKind(kind: TowerKind): boolean {
   );
 }
 
+/** Brick Blaster and every merge that still explodes like a floor bomb. */
+export function isBlasterKind(kind: TowerKind): boolean {
+  if (kind === 'blaster') return true;
+  if (isMineKind(kind)) return true;
+  const parents = mergeParents(kind);
+  return !!parents && (parents[0] === 'blaster' || parents[1] === 'blaster');
+}
+
 /** Floor plates critters walk over. Includes glue, ice glue, spike floors, and mines. */
 export function isFloorKind(kind: TowerKind): boolean {
   return (
@@ -1380,6 +1425,18 @@ export interface EnemyStats {
   rocket?: boolean;
   /** Shiny shell deflects some straight shots. */
   mirror?: boolean;
+  /** Freezes the Lego in front of it. */
+  freeze?: boolean;
+  /** Wraps a Lego in web so it attacks more slowly. */
+  web?: boolean;
+  /** Fades in and out. Ordinary shots miss while faded. */
+  fade?: boolean;
+  /** Heals when crawling over Sticky Traps. */
+  glueHeal?: boolean;
+  /** Charges and smashes the first Lego once. */
+  charge?: boolean;
+  /** Armored crown. Smacker cracks it. */
+  crown?: boolean;
   blurb: string;
 }
 
@@ -1653,6 +1710,66 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     mirror: true,
     blurb: 'Shiny shell deflects some straight shots. Lobber still hits.',
   },
+  snowBeetle: {
+    label: 'Snow Beetle',
+    hp: 168,
+    speed: 0.36,
+    dps: 22,
+    reward: 14,
+    armor: 0.42,
+    freeze: true,
+    blurb: 'Freezes the Lego in front of it. Brick Blaster is the weak spot.',
+  },
+  webSpider: {
+    label: 'Web Spider',
+    hp: 132,
+    speed: 0.4,
+    dps: 18,
+    reward: 13,
+    armor: 1,
+    web: true,
+    blurb: 'Wraps a Lego in web so it attacks more slowly. Smacker is the weak spot.',
+  },
+  ghostGnat: {
+    label: 'Ghost Gnat',
+    hp: 78,
+    speed: 0.72,
+    dps: 12,
+    reward: 12,
+    armor: 1,
+    fade: true,
+    blurb: 'Fades in and out. Ordinary shots miss while faded. Tingling Studder still hits.',
+  },
+  glueSlug: {
+    label: 'Glue Slug',
+    hp: 154,
+    speed: 0.32,
+    dps: 20,
+    reward: 14,
+    armor: 1,
+    glueHeal: true,
+    blurb: 'Heals when it crawls over Sticky Traps. Corroding Stud is the weak spot.',
+  },
+  ramRhino: {
+    label: 'Ram Rhino',
+    hp: 188,
+    speed: 0.48,
+    dps: 26,
+    reward: 16,
+    armor: 0.7,
+    charge: true,
+    blurb: 'Charges and smashes the first Lego once. Brick Trick wastes the charge.',
+  },
+  bugKing: {
+    label: 'Bug King',
+    hp: 720,
+    speed: 0.24,
+    dps: 42,
+    reward: 48,
+    armor: 0.2,
+    crown: true,
+    blurb: 'Calls in small bugs and wears an armored crown. Smacker cracks the crown.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -1685,6 +1802,12 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'medicMoth',
   'rocketRoach',
   'mirrorBeetle',
+  'snowBeetle',
+  'webSpider',
+  'ghostGnat',
+  'glueSlug',
+  'ramRhino',
+  'bugKing',
 ];
 
 /**
@@ -1704,6 +1827,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   10: 'shellTank',
   11: 'xray',
   12: 'bubbleBug',
+  13: 'snowBeetle',
 };
 
 export interface WaveDef {
@@ -1737,6 +1861,12 @@ export interface WaveDef {
   medicMoth?: number;
   rocketRoach?: number;
   mirrorBeetle?: number;
+  snowBeetle?: number;
+  webSpider?: number;
+  ghostGnat?: number;
+  glueSlug?: number;
+  ramRhino?: number;
+  bugKing?: number;
   gap: number;
 }
 
@@ -1865,6 +1995,15 @@ export const WAVES_L13: WaveDef[] = [
   { bubbleBug: 5, tunnelWorm: 4, medicMoth: 4, rocketRoach: 5, mirrorBeetle: 4, blob: 2, gap: 1.25 },
 ];
 
+/** Bug King. New bugs arrive a few at a time, then the crowned boss. */
+export const WAVES_L14: WaveDef[] = [
+  { snowBeetle: 5, blob: 2, gap: 2.45 },
+  { webSpider: 4, snowBeetle: 3, blob: 2, gap: 2.05 },
+  { ghostGnat: 8, glueSlug: 3, webSpider: 2, gap: 1.7 },
+  { ramRhino: 3, ghostGnat: 6, glueSlug: 3, snowBeetle: 2, gap: 1.45 },
+  { bugKing: 1, ramRhino: 2, ghostGnat: 5, glueSlug: 2, webSpider: 2, snowBeetle: 2, gap: 1.28 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -1878,7 +2017,7 @@ export function endlessWave(index: number): WaveDef {
   const boss = wave % 5 === 0;
   const light = boss ? 0.55 : 1;
   const cut = (v: number) => Math.max(0, Math.round(v * light));
-  const cycle = boss ? Math.floor(wave / 5 - 1) % 3 : -1;
+  const cycle = boss ? Math.floor(wave / 5 - 1) % 4 : -1;
   return {
     blob: cut(Math.min(14, 4 + n)),
     pogo: cut(Math.min(10, 1 + Math.floor(n * 0.55))),
@@ -1906,10 +2045,16 @@ export function endlessWave(index: number): WaveDef {
     medicMoth: n >= 10 ? cut(Math.min(5, 1 + Math.floor((n - 10) * 0.3))) : 0,
     rocketRoach: n >= 10 ? cut(Math.min(6, 1 + Math.floor((n - 10) * 0.35))) : 0,
     mirrorBeetle: n >= 10 ? cut(Math.min(5, 1 + Math.floor((n - 10) * 0.3))) : 0,
+    snowBeetle: n >= 11 ? cut(Math.min(5, 1 + Math.floor((n - 11) * 0.3))) : 0,
+    webSpider: n >= 11 ? cut(Math.min(5, 1 + Math.floor((n - 11) * 0.3))) : 0,
+    ghostGnat: n >= 11 ? cut(Math.min(6, 1 + Math.floor((n - 11) * 0.35))) : 0,
+    glueSlug: n >= 11 ? cut(Math.min(5, 1 + Math.floor((n - 11) * 0.3))) : 0,
+    ramRhino: n >= 11 ? cut(Math.min(4, 1 + Math.floor((n - 11) * 0.25))) : 0,
     sapBeetle: n >= 5 ? Math.min(6, 1 + Math.floor((n - 5) * 0.35)) : 0,
     kingCrab: cycle === 0 ? 1 : 0,
     skyHornet: cycle === 1 ? 1 : 0,
     magmaQueen: cycle === 2 ? 1 : 0,
+    bugKing: cycle === 3 ? 1 : 0,
     gap: Math.max(1.05, 3.7 - n * 0.16),
   };
 }
@@ -2256,9 +2401,34 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  14: {
+    id: 14,
+    name: 'Bug King',
+    tagline: 'Freeze, webs, ghosts, glue, rams, crown.',
+    intro: 'Snow Beetles freeze guns. Web Spiders slow them. Ghost Gnats fade. Glue Slugs heal on traps. Ram Rhinos charge.',
+    teach: 'Blaster pops snow. Smacker hits spiders and the crown. Tingling hits gnats. Acid melts slugs. Brick Trick fools rhinos!',
+    theme: 'finale',
+    tools: TOOL_ORDER,
+    waves: WAVES_L14,
+    startBricks: 760,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 68, speed: 0.46 },
+      snowBeetle: { hp: 176, speed: 0.36, armor: 0.28 },
+      webSpider: { hp: 142, speed: 0.4 },
+      ghostGnat: { hp: 128, speed: 0.76 },
+      glueSlug: { hp: 164, speed: 0.32 },
+      ramRhino: { hp: 204, speed: 0.52, armor: 0.56 },
+      bugKing: { hp: 860, speed: 0.23, armor: 0.12 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);
