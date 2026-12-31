@@ -1,6 +1,5 @@
 import {
   COLS,
-  CRITTER_ORDER,
   ENEMIES,
   GAME_TITLE,
   LEVELS,
@@ -284,25 +283,15 @@ export function titleLayout(L: Layout) {
       const w = (720 - 20 - gap * (cols - 1)) / cols;
       return { x: 10 + col * (w + gap), y: cardsY + row * (cardH + 5), w, h: cardH };
     });
-    const gy = cardsY + cardH * 3 + 10;
-    const gCols = 6;
-    const gw = Math.floor((720 - 20 - 5 * (gCols - 1)) / gCols);
-    const gh = Math.min(52, Math.max(42, (L.H - 1180) * 0.02 + 44));
-    for (let i = 0; i < CRITTER_ORDER.length; i++) {
-      const col = i % gCols;
-      const row = Math.floor(i / gCols);
-      gallery.push({ x: 10 + col * (gw + 5), y: gy + row * (gh + 4), w: gw, h: gh });
-    }
-    const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
-    const ly = gy + gh * galleryRows + 8;
-    const endlessH = 64;
-    const footerY = L.H - 26;
-    const endlessY = footerY - endlessH - 10;
+    const ly = cardsY + cardH * 3 + 16;
+    const endlessH = 72;
+    const footerY = L.H - 28;
+    const endlessY = footerY - endlessH - 14;
     const levelCols = 4;
     const lw = 164;
-    const rowGap = 5;
+    const rowGap = 8;
     const levelRows = Math.ceil(LEVEL_IDS.length / levelCols);
-    const lh = Math.max(50, Math.min(72, (endlessY - 8 - ly - rowGap * (levelRows - 1)) / levelRows));
+    const lh = Math.max(88, (endlessY - 16 - ly - rowGap * (levelRows - 1)) / levelRows);
     const levels: Rect[] = LEVEL_IDS.map((_, i) => {
       const col = i % levelCols;
       const row = Math.floor(i / levelCols);
@@ -329,36 +318,29 @@ export function titleLayout(L: Layout) {
     const w = (1280 - 36 - gap * (cols - 1)) / cols;
     return { x: 18 + col * (w + gap), y: 68 + row * (ph + 4), w, h: ph };
   });
-  const gy = 220;
-  const gCols = 6;
-  const gw = 196;
-  const gh = 32;
-  const gGap = (1280 - 36 - gw * gCols) / Math.max(1, gCols - 1);
-  for (let i = 0; i < CRITTER_ORDER.length; i++) {
-    const col = i % gCols;
-    const row = Math.floor(i / gCols);
-    gallery.push({ x: 18 + col * (gw + gGap), y: gy + row * (gh + 4), w: gw, h: gh });
-  }
-  const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
-  const gap = 8;
+  const gap = 10;
   const cols = 7;
   const lw = (1280 - 56 - gap * (cols - 1)) / cols;
-  const lh = 46;
-  const ly = gy + galleryRows * (gh + 4) + 8;
+  const footerY = 700;
+  const endlessH = 68;
+  const endlessY = footerY - endlessH - 16;
+  const ly = 68 + 3 * (ph + 4) + 16;
+  const levelRows = Math.ceil(LEVEL_IDS.length / cols);
+  const rowGap = 12;
+  const lh = Math.max(100, (endlessY - 14 - ly - rowGap * (levelRows - 1)) / levelRows);
   const levels: Rect[] = LEVEL_IDS.map((_, i) => {
     const col = i % cols;
     const row = Math.floor(i / cols);
-    return { x: 28 + col * (lw + gap), y: ly + row * (lh + 5), w: lw, h: lh };
+    return { x: 28 + col * (lw + gap), y: ly + row * (lh + rowGap), w: lw, h: lh };
   });
-  const levelRows = Math.ceil(LEVEL_IDS.length / cols);
   return {
     banner: { x: 290, y: 2, w: 700, h: 42 },
-    subtitle: { x: 640, y: 58 },
+    subtitle: { x: 640, y: 54 },
     panels,
     gallery,
     levels,
-    endless: { x: 390, y: ly + levelRows * (lh + 5) + 6, w: 500, h: 42 },
-    footer: { x: 640, y: 700 },
+    endless: { x: 340, y: endlessY, w: 600, h: endlessH },
+    footer: { x: 640, y: footerY },
   };
 }
 
@@ -2581,35 +2563,6 @@ export class Renderer {
       });
     });
 
-    CRITTER_ORDER.forEach((kind, i) => {
-      const r = T.gallery[i];
-      const unlocked = v.records.critters.includes(kind);
-      const fresh = v.reveal === kind;
-      const rng = mulberry32(1400 + i);
-      shape(ctx, rectPts(r.x, r.y, r.w, r.h, 8), rng, { fill: unlocked ? '#fffdf7' : '#e7e1d6', lw: 3 });
-      const stats = ENEMIES[kind];
-      if (unlocked) {
-        this.drawCritter(kind, r.x + (L.portrait ? r.w / 2 : 20), r.y + r.h - 3, L.portrait ? 36 : 32, frame, v.time);
-        inkText(ctx, stats.label, L.portrait ? r.x + r.w / 2 : r.x + 38, L.portrait ? r.y + 14 : r.y + r.h / 2, {
-          size: L.portrait ? 12 : 12,
-          fill: INK,
-          align: L.portrait ? 'center' : 'left',
-          outline: 'none',
-          shadow: false,
-          maxWidth: L.portrait ? r.w - 8 : r.w - 46,
-        });
-        if (fresh) this.comicTag('NEW!', r.x + r.w - 18, r.y + 8, PAL.yellow, 12);
-      } else {
-        inkText(ctx, '?', r.x + r.w / 2, r.y + r.h * 0.42, { size: 28, fill: '#8a8378' });
-        inkText(ctx, 'Locked', r.x + r.w / 2, r.y + r.h * 0.78, {
-          size: 16,
-          font: 'hand',
-          fill: '#8a8378',
-          outline: 'none',
-        });
-      }
-    });
-
     T.levels.forEach((rect, i) => {
       const lv = LEVELS[LEVEL_IDS[i]];
       const id = `level${lv.id}`;
@@ -2625,23 +2578,25 @@ export class Renderer {
         : best
           ? `Best: ${formatScore(best.score)} · ${best.stars}★`
           : 'Best: —';
-      inkText(ctx, `Level ${lv.id}`, rect.x + rect.w / 2, y + rect.h * 0.28, {
-        size: L.portrait ? 22 : 20,
+      const titleSize = Math.round(Math.min(36, Math.max(24, rect.h * 0.22)));
+      const lineSize = Math.round(Math.min(26, Math.max(18, rect.h * 0.16)));
+      inkText(ctx, `Level ${lv.id}`, rect.x + rect.w / 2, y + rect.h * 0.26, {
+        size: titleSize,
         fill: '#fffdf7',
       });
-      inkText(ctx, lv.name, rect.x + rect.w / 2, y + rect.h * 0.54, {
-        size: L.portrait ? 16 : 13,
+      inkText(ctx, lv.name, rect.x + rect.w / 2, y + rect.h * 0.52, {
+        size: lineSize,
+        font: 'hand',
+        fill: open ? INK : '#5c574f',
+        outline: 'none',
+        maxWidth: rect.w - 18,
+      });
+      inkText(ctx, bestLine, rect.x + rect.w / 2, y + rect.h * 0.78, {
+        size: lineSize,
         font: 'hand',
         fill: open ? INK : '#5c574f',
         outline: 'none',
         maxWidth: rect.w - 16,
-      });
-      inkText(ctx, bestLine, rect.x + rect.w / 2, y + rect.h * 0.8, {
-        size: L.portrait ? 18 : 15,
-        font: 'hand',
-        fill: open ? INK : '#5c574f',
-        outline: 'none',
-        maxWidth: rect.w - 12,
       });
     });
 
@@ -2649,23 +2604,23 @@ export class Renderer {
     const endlessLabel = endlessBest ? `Best: wave ${endlessBest.wave} · ${formatScore(endlessBest.score)}` : 'Best: —';
     const ey = this.button(T.endless, PAL.purple, 1200, { lift: v.hoverUi === 'endless' ? 4 : 0, radius: 22 });
     inkText(ctx, 'Endless', T.endless.x + T.endless.w / 2, ey + T.endless.h * 0.36, {
-      size: L.portrait ? 34 : 32,
+      size: L.portrait ? 36 : 34,
       fill: '#fffdf7',
     });
-    inkText(ctx, endlessLabel, T.endless.x + T.endless.w / 2, ey + T.endless.h * 0.74, {
-      size: 20,
+    inkText(ctx, endlessLabel, T.endless.x + T.endless.w / 2, ey + T.endless.h * 0.72, {
+      size: 22,
       font: 'hand',
       fill: '#fffdf7',
       outline: 'none',
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10, 11, 12, 13, or 14  ·  0 is Endless', T.footer.x, T.footer.y, {
-      size: 22,
+    inkText(ctx, 'Tap a level or Endless. Keys 1–9 pick a level. 0 starts Endless.', T.footer.x, T.footer.y, {
+      size: L.portrait ? 22 : 20,
       font: 'hand',
       fill: '#8a8378',
       outline: 'none',
-      maxWidth: L.W - 40,
+      maxWidth: L.W - 48,
     });
   }
 
