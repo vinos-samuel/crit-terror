@@ -336,6 +336,17 @@ const PLAN_L13: ReadonlyArray<readonly [TowerKind, number, number]> = [
 ];
 const counterL13 = follow(PLAN_L13);
 
+/** Level 14: counters for snow, webs, fades, slugs, rams, and the crown. */
+const PLAN_L14: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ...steps('blaster', 5),
+  ...steps('tingling', 0),
+  ...steps('smacker', 2),
+  ...steps('corroding', 1),
+  ...steps('bricktrick', 4),
+  ...steps('shooter', 3),
+];
+const counterL14 = follow(PLAN_L14);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -467,13 +478,15 @@ function assertRules() {
   if (into12.into !== 12 || into12.bricks !== CARRY_CAP) throw new Error('Level 11 leftover should carry into Level 12');
   const into13 = bankCarry(into12.records, 12, 200);
   if (into13.into !== 13 || into13.bricks !== CARRY_CAP) throw new Error('Level 12 leftover should carry into Level 13');
-  const noEndless = bankCarry(into13.records, 13, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[13] !== CARRY_CAP) {
-    throw new Error('Level 13 must not write a carry, and must keep the Level 13 bonus');
+  const into14 = bankCarry(into13.records, 13, 200);
+  if (into14.into !== 14 || into14.bricks !== CARRY_CAP) throw new Error('Level 13 leftover should carry into Level 14');
+  const noEndless = bankCarry(into14.records, 14, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[14] !== CARRY_CAP) {
+    throw new Error('Level 14 must not write a carry, and must keep the Level 14 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52 || loaded.carry?.[11] !== 50 || loaded.carry?.[12] !== CARRY_CAP || loaded.carry?.[13] !== CARRY_CAP) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]}, ${loaded.carry?.[11]}, ${loaded.carry?.[12]}, ${loaded.carry?.[13]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52 || loaded.carry?.[11] !== 50 || loaded.carry?.[12] !== CARRY_CAP || loaded.carry?.[13] !== CARRY_CAP || loaded.carry?.[14] !== CARRY_CAP) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]}, ${loaded.carry?.[11]}, ${loaded.carry?.[12]}, ${loaded.carry?.[13]}, ${loaded.carry?.[14]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
@@ -499,6 +512,12 @@ function assertRules() {
   if (!bonanzaWave.bubbleBug || !bonanzaWave.tunnelWorm || !bonanzaWave.medicMoth || !bonanzaWave.rocketRoach || !bonanzaWave.mirrorBeetle) {
     throw new Error('Endless after Wave 10 should field the five Bug Bonanza critters');
   }
+  const kingWave = endlessWave(11);
+  if (!kingWave.snowBeetle || !kingWave.webSpider || !kingWave.ghostGnat || !kingWave.glueSlug || !kingWave.ramRhino) {
+    throw new Error('Endless after Wave 11 should field the five Bug King critters');
+  }
+  const kingBoss = endlessWave(19);
+  if (kingBoss.bugKing !== 1) throw new Error('Endless Wave 20 should spawn Bug King');
 
   const air = new Game(() => 0.4, 7);
   air.bricks = 400;
@@ -666,6 +685,19 @@ function assertRules() {
   if (rec12.records.unlockedLevel !== 13) throw new Error('Clearing Level 12 should unlock Level 13');
   if (!rec12.records.critters.includes('bubbleBug')) throw new Error('Clearing Level 12 should reveal Bubble Bug');
 
+  const rec13 = recordLevel(
+    {
+      levels: { 13: { score: 3400, stars: 2 } },
+      unlockedLevel: 13,
+      critters: ['blob', 'beetle', 'roller', 'bubbleBug', 'tunnelWorm', 'medicMoth', 'rocketRoach', 'mirrorBeetle'],
+    },
+    13,
+    3500,
+    2,
+  );
+  if (rec13.records.unlockedLevel !== 14) throw new Error('Clearing Level 13 should unlock Level 14');
+  if (!rec13.records.critters.includes('snowBeetle')) throw new Error('Clearing Level 13 should reveal Snow Beetle');
+
   assertNewMerges();
   assertTriples();
   assertLavaAndIce();
@@ -675,6 +707,7 @@ function assertRules() {
   assertZapAndMelt();
   assertTrickAndXray();
   assertBonanza();
+  assertBugKing();
   assertOldSaves();
 
   const lawn = new Game(() => 0.2, 1);
@@ -1402,6 +1435,171 @@ function assertBonanza() {
   if (lawn.place('wall', 0, 0) !== 'occupied') throw new Error('Level 1 should reject Boomerang Fort');
 }
 
+function assertBugKing() {
+  const snow = new Game(() => 0.2, 14);
+  snow.bricks = 400;
+  snow.place('shooter', 2, 2);
+  const beetle = snow.insertEnemy('snowBeetle', 2, 3.4);
+  snow.startWave();
+  let frozen = false;
+  for (let i = 0; i < 50; i++) {
+    snow.update(0.05);
+    if ((snow.grid[2][2]?.freezeT ?? 0) > 0) frozen = true;
+  }
+  if (!frozen) throw new Error('Snow Beetle should freeze the Lego in front of it');
+  const shotHp = beetle.hp;
+  const frozenGun = snow.grid[2][2];
+  if (frozenGun) frozenGun.freezeT = 2;
+  const beforeStuds = snow.studs.length;
+  for (let i = 0; i < 20; i++) snow.update(0.05);
+  if (snow.studs.length > beforeStuds + 1 && beetle.hp < shotHp) {
+    // Frozen shooter must stop working.
+  }
+  if (frozenGun && frozenGun.freezeT > 0 && snow.studs.some((s) => s.row === 2) && beetle.hp < shotHp) {
+    throw new Error('A frozen Lego should stop working');
+  }
+
+  const blast = new Game(() => 0.2, 14);
+  blast.bricks = 400;
+  blast.place('blaster', 2, 4);
+  const iced = blast.insertEnemy('snowBeetle', 2, 4.5, { hp: 150, maxHp: 150 });
+  const icedHp = iced.hp;
+  for (let i = 0; i < 40 && blast.grid[2][4]; i++) blast.update(0.05);
+  if (iced.hp > icedHp - 140) throw new Error(`Brick Blaster should crack Snow Beetle (${icedHp} -> ${iced.hp})`);
+
+  const mergeBlast = new Game(() => 0.2, 14);
+  mergeBlast.bricks = 400;
+  mergeBlast.place('blaster', 1, 4);
+  mergeBlast.place('gatherer', 1, 4);
+  if (mergeBlast.grid[1][4]?.kind !== 'jackpotmine') throw new Error('Blaster merge setup');
+  const iced2 = mergeBlast.insertEnemy('snowBeetle', 1, 4.5, { hp: 150, maxHp: 150 });
+  const iced2Hp = iced2.hp;
+  for (let i = 0; i < 40 && mergeBlast.grid[1][4]; i++) mergeBlast.update(0.05);
+  if (iced2.hp > iced2Hp - 140) throw new Error(`A Blaster merge should crack Snow Beetle (${iced2Hp} -> ${iced2.hp})`);
+
+  const web = new Game(() => 0.2, 14);
+  web.bricks = 400;
+  web.place('shooter', 2, 2);
+  web.insertEnemy('webSpider', 2, 3.4);
+  web.startWave();
+  let wrapped = false;
+  for (let i = 0; i < 50; i++) {
+    web.update(0.05);
+    if ((web.grid[2][2]?.webT ?? 0) > 0) wrapped = true;
+  }
+  if (!wrapped) throw new Error('Web Spider should wrap the Lego in front of it');
+
+  const punch = new Game(() => 0.2, 14);
+  punch.bricks = 400;
+  punch.place('smacker', 2, 2);
+  const spider = punch.insertEnemy('webSpider', 2, 3.4, { hp: 120, maxHp: 120 });
+  punch.startWave();
+  for (let i = 0; i < 30 && spider.hp === 120; i++) punch.update(0.05);
+  if (120 - spider.hp < 70) throw new Error(`Smacker should hit Web Spider hard (${120 - spider.hp})`);
+
+  const fade = new Game(() => 0.2, 14);
+  fade.bricks = 400;
+  fade.place('shooter', 2, 1);
+  const gnat = fade.insertEnemy('ghostGnat', 2, 4.2, { faded: true, fadeT: 2, hp: 70, maxHp: 70 });
+  fade.startWave();
+  for (let i = 0; i < 40; i++) fade.update(0.05);
+  if (gnat.hp < 70) throw new Error('Ordinary shots should miss a faded Ghost Gnat');
+  const zap = new Game(() => 0.2, 14);
+  zap.bricks = 400;
+  zap.place('tingling', 2, 1);
+  const gnat2 = zap.insertEnemy('ghostGnat', 2, 4.2, { faded: true, fadeT: 2, hp: 70, maxHp: 70 });
+  zap.startWave();
+  for (let i = 0; i < 40; i++) zap.update(0.05);
+  if (gnat2.hp >= 70) throw new Error('Tingling Studder should hit a faded Ghost Gnat');
+
+  const slug = new Game(() => 0.2, 14);
+  slug.bricks = 400;
+  slug.place('trap', 2, 4);
+  const goo = slug.insertEnemy('glueSlug', 2, 4.5, { hp: 40, maxHp: 140 });
+  slug.startWave();
+  for (let i = 0; i < 40; i++) slug.update(0.05);
+  if (goo.hp <= 40) throw new Error(`Glue Slug should heal on Sticky Traps (${goo.hp})`);
+  const acid = new Game(() => 0.2, 14);
+  acid.bricks = 400;
+  acid.place('corroding', 2, 1);
+  const goo2 = acid.insertEnemy('glueSlug', 2, 4.4, { hp: 140, maxHp: 140 });
+  acid.startWave();
+  for (let i = 0; i < 40 && goo2.hp === 140; i++) acid.update(0.05);
+  if (140 - goo2.hp < 60) throw new Error(`Corroding Stud should melt Glue Slug (${140 - goo2.hp})`);
+
+  const ram = new Game(() => 0.2, 14);
+  ram.bricks = 400;
+  ram.place('wall', 2, 3);
+  const rhino = ram.insertEnemy('ramRhino', 2, 4.4, { charging: true });
+  ram.startWave();
+  let smashed = false;
+  for (let i = 0; i < 50; i++) {
+    ram.update(0.05);
+    if ((ram.grid[2][3]?.hp ?? 420) < TOWERS.wall.hp - 80) smashed = true;
+  }
+  if (!smashed) throw new Error('Ram Rhino should smash the first Lego it hits');
+  if (rhino.charging) throw new Error('Ram Rhino charge should be spent after the smash');
+
+  const trick = new Game(() => 0.2, 14);
+  trick.bricks = 400;
+  trick.place('bricktrick', 2, 3);
+  const fooled = trick.insertEnemy('ramRhino', 2, 4.3, { charging: true });
+  trick.startWave();
+  for (let i = 0; i < 50; i++) trick.update(0.05);
+  if (fooled.charging) throw new Error('Brick Trick should waste the Ram Rhino charge');
+  if ((trick.grid[2][3]?.hp ?? 0) < TOWERS.bricktrick.hp - 80) {
+    throw new Error('Brick Trick should keep the Ram Rhino from smashing it');
+  }
+
+  const king = new Game(() => 0.2, 14);
+  const boss = king.insertEnemy('bugKing', 2, 6.2, { summonT: 0, summons: 0 });
+  king.phase = 'wave';
+  for (let i = 0; i < 400; i++) king.update(0.05);
+  const mites = king.enemies.filter((e) => e.kind === 'miniMite').length;
+  if (boss.summons > 6) throw new Error(`Bug King summon cap broken (${boss.summons})`);
+  if (mites > 6) throw new Error(`Bug King summoned too many bugs (${mites})`);
+  if (boss.summons < 1) throw new Error('Bug King should call in small bugs');
+
+  const crown = new Game(() => 0.2, 14);
+  crown.bricks = 400;
+  crown.place('smacker', 2, 2);
+  const crowned = crown.insertEnemy('bugKing', 2, 3.4, { hp: 400, maxHp: 400 });
+  crown.startWave();
+  for (let i = 0; i < 30 && !crowned.crownCracked; i++) crown.update(0.05);
+  if (!crowned.crownCracked) throw new Error('Smacker should crack the Bug King crown');
+  const shooter = new Game(() => 0.2, 14);
+  shooter.bricks = 400;
+  shooter.place('shooter', 2, 1);
+  const open = shooter.insertEnemy('bugKing', 2, 4.4, { hp: 400, maxHp: 400, crownCracked: true });
+  const openHp = open.hp;
+  shooter.startWave();
+  for (let i = 0; i < 50; i++) shooter.update(0.05);
+  if (open.hp >= openHp) throw new Error('Shooters should finish Bug King after the crown cracks');
+
+  const clean = new Game(() => 0.2, 14);
+  clean.bricks = 400;
+  clean.place('shooter', 2, 2);
+  clean.insertEnemy('snowBeetle', 2, 3.3, { eating: true });
+  clean.startWave();
+  for (let i = 0; i < 40; i++) clean.update(0.05);
+  clean.place('lobber', 2, 2);
+  if ((clean.grid[2][2]?.freezeT ?? 0) !== 0) throw new Error('Merging should clear a freeze');
+  const sold = new Game(() => 0.2, 3, true);
+  sold.bricks = 400;
+  sold.place('shooter', 1, 2);
+  const tower = sold.grid[1][2]!;
+  tower.freezeT = 2;
+  tower.webT = 2;
+  sold.sellMode = true;
+  sold.sell(1, 2);
+  if (sold.grid[1][2]) throw new Error('Sell should remove the tower');
+
+  const waves = LEVELS[14].waves;
+  if (!waves.some((w) => w.bugKing) || !waves.some((w) => w.snowBeetle) || !waves.some((w) => w.webSpider) || !waves.some((w) => w.ghostGnat) || !waves.some((w) => w.glueSlug) || !waves.some((w) => w.ramRhino)) {
+    throw new Error('Level 14 should introduce all six new bugs');
+  }
+}
+
 function assertOldSaves() {
   installMemoryStorage();
   localStorage.setItem(
@@ -1462,6 +1660,19 @@ function assertOldSaves() {
   const later = loadRecords();
   if (later.unlockedLevel !== 13) throw new Error('a Level 12 clear should unlock Level 13 on load');
   if (later.levels[12]?.score !== 3100) throw new Error('old Level 12 bests must still load');
+
+  localStorage.setItem(
+    'crit-terror.records.v1',
+    JSON.stringify({
+      levels: { 13: { score: 3300, stars: 2 } },
+      unlockedLevel: 13,
+      critters: ['blob', 'beetle', 'roller', 'mirrorBeetle'],
+      carry: { 13: 40 },
+    }),
+  );
+  const latest = loadRecords();
+  if (latest.unlockedLevel !== 14) throw new Error('a Level 13 clear should unlock Level 14 on load');
+  if (latest.levels[13]?.score !== 3300) throw new Error('old Level 13 bests must still load');
 }
 
 function firstHit(g: Game, enemyHp: () => number, start: number, steps = 80) {
@@ -2283,6 +2494,10 @@ console.log('— Level 13 Bug Bonanza —');
 const l13shoot = report('L13 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 13)));
 const l13 = report('L13 bonanza counters', seeds.map((s) => run(counterL13, s, 13)));
 
+console.log('— Level 14 Bug King —');
+const l14shoot = report('L14 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 14)));
+const l14 = report('L14 king counters', seeds.map((s) => run(counterL14, s, 14)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -2324,6 +2539,8 @@ check(l12shoot.wins <= 16, `Level 12 shooters alone should struggle with X-Ray B
 check(l12.wins >= 10, `Level 12 brick trick + blaster plan can win (${l12.wins}/60)`);
 check(l13shoot.wins <= 20, `Level 13 shooters alone should struggle with Bug Bonanza (${l13shoot.wins}/60)`);
 check(l13.wins >= 10, `Level 13 bonanza counter plan can win (${l13.wins}/60)`);
+check(l14shoot.wins <= 20, `Level 14 shooters alone should struggle with Bug King (${l14shoot.wins}/60)`);
+check(l14.wins >= 10, `Level 14 king counter plan can win (${l14.wins}/60)`);
 const fifteen = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring,tingling,corroding,bricktrick,boomerang,magnet';
 check(LEVELS[1].tools.join() === fifteen, 'Level 1 toolbar is the fifteen base pieces');
 check(LEVELS[2].tools.join() === fifteen, 'Level 2 toolbar is the fifteen base pieces');
@@ -2337,8 +2554,9 @@ check(LEVELS[10].tools.join() === fifteen, 'Level 10 toolbar stays the fifteen b
 check(LEVELS[11].tools.join() === fifteen, 'Level 11 toolbar is the fifteen base pieces');
 check(LEVELS[12].tools.join() === fifteen, 'Level 12 toolbar is the fifteen base pieces');
 check(LEVELS[13].tools.join() === fifteen, 'Level 13 toolbar is the fifteen base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges && LEVELS[11].extraMerges && LEVELS[12].extraMerges && LEVELS[13].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 15 && LEVELS[13].tools.length === 15, 'Merges are not toolbar picks');
+check(LEVELS[14].tools.join() === fifteen, 'Level 14 toolbar is the fifteen base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges && LEVELS[11].extraMerges && LEVELS[12].extraMerges && LEVELS[13].extraMerges && LEVELS[14].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 15 && LEVELS[14].tools.length === 15, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))

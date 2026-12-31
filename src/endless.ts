@@ -11,18 +11,19 @@ export function isBossWave(waveIndex: number): boolean {
 
 export function bossKindForWave(waveIndex: number): EnemyKind | null {
   if (!isBossWave(waveIndex)) return null;
-  const cycle = Math.floor(endlessWaveNumber(waveIndex) / 5 - 1) % 3;
+  const cycle = Math.floor(endlessWaveNumber(waveIndex) / 5 - 1) % 4;
   if (cycle === 0) return 'kingCrab';
   if (cycle === 1) return 'skyHornet';
-  return 'magmaQueen';
+  if (cycle === 2) return 'magmaQueen';
+  return 'bugKing';
 }
 
 export function isBossKind(kind: EnemyKind): boolean {
-  return kind === 'kingCrab' || kind === 'skyHornet' || kind === 'magmaQueen';
+  return kind === 'kingCrab' || kind === 'skyHornet' || kind === 'magmaQueen' || kind === 'bugKing';
 }
 
 export function isEndlessOnlyKind(kind: EnemyKind): boolean {
-  return isBossKind(kind) || kind === 'sapBeetle';
+  return kind === 'kingCrab' || kind === 'skyHornet' || kind === 'magmaQueen' || kind === 'sapBeetle';
 }
 
 /**
@@ -148,8 +149,9 @@ export function sellRefund(cost: number, rate: number): number {
   return Math.max(1, Math.floor(cost * rate));
 }
 
-export const BOSS_LABEL: Record<'kingCrab' | 'skyHornet' | 'magmaQueen', string> = {
+export const BOSS_LABEL: Record<'kingCrab' | 'skyHornet' | 'magmaQueen' | 'bugKing', string> = {
   kingCrab: 'King Crab',
   skyHornet: 'Sky Hornet',
   magmaQueen: 'Magma Queen',
+  bugKing: 'Bug King',
 };

@@ -1,6 +1,5 @@
 import {
   COLS,
-  CRITTER_ORDER,
   ENEMIES,
   GAME_TITLE,
   LEVELS,
@@ -74,7 +73,7 @@ import {
 } from './wallet';
 import { BOIL_FRAMES, clearSpriteCache, PAL, sprite, type SpriteName } from './sprites';
 
-export type Screen = 'title' | 'play';
+export type Screen = 'title' | 'play' | 'sheet';
 
 export interface Effect {
   kind: 'word' | 'float' | 'pop' | 'puff' | 'cash';
@@ -266,7 +265,7 @@ const MERGE_TINT: Record<AnyMergeKind, string> = {
   magnetboomerang: 'rgba(240,160,74,0.95)',
 };
 
-const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0', '#c984d6', '#f0a04a'];
+const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0', '#c984d6', '#f0a04a', '#8ed4f0'];
 
 export function titleLayout(L: Layout) {
   const gallery: Rect[] = [];
@@ -284,25 +283,15 @@ export function titleLayout(L: Layout) {
       const w = (720 - 20 - gap * (cols - 1)) / cols;
       return { x: 10 + col * (w + gap), y: cardsY + row * (cardH + 5), w, h: cardH };
     });
-    const gy = cardsY + cardH * 3 + 10;
-    const gCols = 6;
-    const gw = Math.floor((720 - 20 - 5 * (gCols - 1)) / gCols);
-    const gh = Math.min(52, Math.max(42, (L.H - 1180) * 0.02 + 44));
-    for (let i = 0; i < CRITTER_ORDER.length; i++) {
-      const col = i % gCols;
-      const row = Math.floor(i / gCols);
-      gallery.push({ x: 10 + col * (gw + 5), y: gy + row * (gh + 4), w: gw, h: gh });
-    }
-    const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
-    const ly = gy + gh * galleryRows + 8;
-    const endlessH = 64;
-    const footerY = L.H - 26;
-    const endlessY = footerY - endlessH - 10;
+    const ly = cardsY + cardH * 3 + 16;
+    const endlessH = 72;
+    const footerY = L.H - 28;
+    const endlessY = footerY - endlessH - 14;
     const levelCols = 4;
     const lw = 164;
-    const rowGap = 5;
+    const rowGap = 8;
     const levelRows = Math.ceil(LEVEL_IDS.length / levelCols);
-    const lh = Math.max(50, Math.min(72, (endlessY - 8 - ly - rowGap * (levelRows - 1)) / levelRows));
+    const lh = Math.max(88, (endlessY - 16 - ly - rowGap * (levelRows - 1)) / levelRows);
     const levels: Rect[] = LEVEL_IDS.map((_, i) => {
       const col = i % levelCols;
       const row = Math.floor(i / levelCols);
@@ -329,36 +318,29 @@ export function titleLayout(L: Layout) {
     const w = (1280 - 36 - gap * (cols - 1)) / cols;
     return { x: 18 + col * (w + gap), y: 68 + row * (ph + 4), w, h: ph };
   });
-  const gy = 220;
-  const gCols = 6;
-  const gw = 196;
-  const gh = 32;
-  const gGap = (1280 - 36 - gw * gCols) / Math.max(1, gCols - 1);
-  for (let i = 0; i < CRITTER_ORDER.length; i++) {
-    const col = i % gCols;
-    const row = Math.floor(i / gCols);
-    gallery.push({ x: 18 + col * (gw + gGap), y: gy + row * (gh + 4), w: gw, h: gh });
-  }
-  const galleryRows = Math.ceil(CRITTER_ORDER.length / gCols);
-  const gap = 8;
+  const gap = 10;
   const cols = 7;
   const lw = (1280 - 56 - gap * (cols - 1)) / cols;
-  const lh = 46;
-  const ly = gy + galleryRows * (gh + 4) + 8;
+  const footerY = 700;
+  const endlessH = 68;
+  const endlessY = footerY - endlessH - 16;
+  const ly = 68 + 3 * (ph + 4) + 16;
+  const levelRows = Math.ceil(LEVEL_IDS.length / cols);
+  const rowGap = 12;
+  const lh = Math.max(100, (endlessY - 14 - ly - rowGap * (levelRows - 1)) / levelRows);
   const levels: Rect[] = LEVEL_IDS.map((_, i) => {
     const col = i % cols;
     const row = Math.floor(i / cols);
-    return { x: 28 + col * (lw + gap), y: ly + row * (lh + 5), w: lw, h: lh };
+    return { x: 28 + col * (lw + gap), y: ly + row * (lh + rowGap), w: lw, h: lh };
   });
-  const levelRows = Math.ceil(LEVEL_IDS.length / cols);
   return {
     banner: { x: 290, y: 2, w: 700, h: 42 },
-    subtitle: { x: 640, y: 58 },
+    subtitle: { x: 640, y: 54 },
     panels,
     gallery,
     levels,
-    endless: { x: 390, y: ly + levelRows * (lh + 5) + 6, w: 500, h: 42 },
-    footer: { x: 640, y: 700 },
+    endless: { x: 340, y: endlessY, w: 600, h: endlessH },
+    footer: { x: 640, y: footerY },
   };
 }
 
@@ -366,7 +348,7 @@ export type OverlayExtra = 'next' | 'endless' | null;
 
 export function overlayExtra(g: { endless: boolean; phase: string; levelId: number }): OverlayExtra {
   if (g.endless || g.phase !== 'won') return null;
-  return g.levelId < 13 ? 'next' : 'endless';
+  return g.levelId < 14 ? 'next' : 'endless';
 }
 
 export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: OverlayExtra = null) {
@@ -534,6 +516,46 @@ export class Renderer {
     this.drawBanner(fctx, L.banner, mulberry32(41));
   }
 
+  private drawKingSheet(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const frame = this.boil(v.time);
+    inkText(ctx, 'BUG KING SHEET', L.W / 2, 36, { size: 34, fill: INK, outline: 'none', shadow: false });
+    const cells: Array<{ kind: EnemyKind; label: string; crack?: boolean }> = [
+      { kind: 'beetle', label: 'Armored Beetle' },
+      { kind: 'mirrorBeetle', label: 'Mirror Beetle' },
+      { kind: 'snowBeetle', label: 'Snow Beetle' },
+      { kind: 'webSpider', label: 'Web Spider' },
+      { kind: 'ghostGnat', label: 'Ghost Gnat' },
+      { kind: 'glueSlug', label: 'Glue Slug' },
+      { kind: 'ramRhino', label: 'Ram Rhino' },
+      { kind: 'bugKing', label: 'Bug King' },
+      { kind: 'bugKing', label: 'Crown cracked', crack: true },
+    ];
+    cells.forEach((cell, i) => {
+      const col = i % 5;
+      const row = Math.floor(i / 5);
+      const x = 70 + col * 230;
+      const y = 120 + row * 280;
+      const rng = mulberry32(1900 + i);
+      shape(ctx, rectPts(x, y, 210, 250, 14), rng, { fill: '#fffdf7', lw: 3.2 });
+      if (cell.kind === 'bugKing') {
+        const name = cell.crack ? (Math.floor(v.time * 5) % 2 ? 'bugKingCrackA' : 'bugKingCrackB') : Math.floor(v.time * 5) % 2 ? 'bugKingA' : 'bugKingB';
+        this.drawSprite(name, x + 105, y + 188, 168, frame);
+      } else {
+        this.drawCritter(cell.kind, x + 105, y + 188, 150, frame, v.time);
+      }
+      inkText(ctx, cell.label, x + 105, y + 222, {
+        size: 18,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 190,
+      });
+    });
+  }
+
   render(v: ViewState) {
     const ctx = this.ctx;
     this.boardLevels = { ...v.wallet.levels };
@@ -544,6 +566,12 @@ export class Renderer {
       this.drawTitle(v);
       this.drawLegoButton(v, 'title');
       if (v.almanacOpen) this.drawAlmanac(v);
+      return;
+    }
+    if (v.screen === 'sheet') {
+      ctx.drawImage(this.paperLayer, 0, 0);
+      this.designTransform(ctx);
+      this.drawKingSheet(v);
       return;
     }
     let sx = 0;
@@ -653,6 +681,18 @@ export class Renderer {
       this.drawSprite(Math.floor(time * 8) % 2 ? 'rocketRoachA' : 'rocketRoachB', cx, bottom, size * 1.02, frame);
     } else if (kind === 'mirrorBeetle') {
       this.drawSprite(Math.floor(time * 6) % 2 ? 'mirrorBeetleA' : 'mirrorBeetleB', cx, bottom, size * 1.06, frame);
+    } else if (kind === 'snowBeetle') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'snowBeetleA' : 'snowBeetleB', cx, bottom, size * 1.06, frame);
+    } else if (kind === 'webSpider') {
+      this.drawSprite(Math.floor(time * 7) % 2 ? 'webSpiderA' : 'webSpiderB', cx, bottom, size * 1.08, frame);
+    } else if (kind === 'ghostGnat') {
+      this.drawSprite(Math.floor(time * 10) % 2 ? 'ghostGnatA' : 'ghostGnatB', cx, bottom, size * 0.96, frame);
+    } else if (kind === 'glueSlug') {
+      this.drawSprite(Math.floor(time * 5) % 2 ? 'glueSlugA' : 'glueSlugB', cx, bottom, size * 1.04, frame);
+    } else if (kind === 'ramRhino') {
+      this.drawSprite(Math.floor(time * 7) % 2 ? 'ramRhinoA' : 'ramRhinoB', cx, bottom, size * 1.1, frame);
+    } else if (kind === 'bugKing') {
+      this.drawSprite(Math.floor(time * 5) % 2 ? 'bugKingA' : 'bugKingB', cx, bottom, size * 1.38, frame);
     } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
@@ -1070,6 +1110,8 @@ export class Renderer {
     }
     if (tw.kind !== 'trap' && tw.kind !== 'permafrost' && ratio < 1) this.hpBar(cx, bottom - size * 0.9, size * 0.6, ratio);
     if (tw.zapT > 0 && !isFloorKind(tw.kind)) this.drawZap(tw, size);
+    if (tw.freezeT > 0 && !isFloorKind(tw.kind)) this.drawFreeze(tw, size);
+    if (tw.webT > 0 && !isFloorKind(tw.kind)) this.drawWeb(tw, size);
     const shown = displayLevel(tw.kind, this.boardLevels);
     if (isTripleKind(tw.kind)) {
       const cellTop = L.lawn.y + tw.row * L.cellH;
@@ -1111,6 +1153,46 @@ export class Renderer {
     }
     ctx.restore();
     this.comicTag('ZAP!', cx, cy - size * 0.55, '#cbb8f0', 16);
+  }
+
+  private drawFreeze(tw: Tower, size: number) {
+    const L = this.L;
+    const cx = L.lawn.x + (tw.col + 0.5) * L.cellW;
+    const cy = L.lawn.y + (tw.row + 0.42) * L.cellH;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = 'rgba(160, 220, 245, 0.55)';
+    ctx.beginPath();
+    ctx.roundRect(cx - size * 0.42, cy - size * 0.42, size * 0.84, size * 0.84, 10);
+    ctx.fill();
+    ctx.restore();
+    this.comicTag('FROZEN!', cx, cy - size * 0.55, '#c8f2ff', 15);
+  }
+
+  private drawWeb(tw: Tower, size: number) {
+    const L = this.L;
+    const cx = L.lawn.x + (tw.col + 0.5) * L.cellW;
+    const cy = L.lawn.y + (tw.row + 0.42) * L.cellH;
+    const ctx = this.ctx;
+    const rng = mulberry32(tw.id + 44);
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    for (let i = 0; i < 4; i++) {
+      line(
+        ctx,
+        [
+          { x: cx - size * 0.38, y: cy - size * 0.28 + i * 8 },
+          { x: cx + size * 0.38, y: cy - size * 0.18 + i * 7 },
+        ],
+        rng,
+        1.8,
+        '#efe6ff',
+        0.4,
+      );
+    }
+    ctx.restore();
+    this.comicTag('WEB!', cx, cy - size * 0.55, '#cbb8d8', 15);
   }
 
   private drawScorched(g: Game, t: number) {
@@ -1360,6 +1442,29 @@ export class Renderer {
     } else if (e.kind === 'mirrorBeetle') {
       const step = Math.floor(a * 6) % 2 === 0 ? 'mirrorBeetleA' : 'mirrorBeetleB';
       this.drawSprite(step, cx, bottom, size * 1.06, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'snowBeetle') {
+      if (e.eating) rot += Math.sin(a * 10) * 0.05;
+      const step = Math.floor(a * 6) % 2 === 0 ? 'snowBeetleA' : 'snowBeetleB';
+      this.drawSprite(step, cx, bottom, size * 1.06, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'webSpider') {
+      if (e.eating) rot += Math.sin(a * 10) * 0.05;
+      const step = Math.floor(a * 7) % 2 === 0 ? 'webSpiderA' : 'webSpiderB';
+      this.drawSprite(step, cx, bottom, size * 1.08, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'ghostGnat') {
+      const step = Math.floor(a * 10) % 2 === 0 ? 'ghostGnatA' : 'ghostGnatB';
+      this.drawSprite(step, cx, bottom, size * 0.96, frame, { sx, sy, rot, alpha: e.faded ? 0.28 : alpha });
+    } else if (e.kind === 'glueSlug') {
+      const step = Math.floor(a * 5) % 2 === 0 ? 'glueSlugA' : 'glueSlugB';
+      this.drawSprite(step, cx, bottom, size * 1.04, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'ramRhino') {
+      if (e.eating) rot += Math.sin(a * 12) * 0.06;
+      const step = Math.floor(a * 7) % 2 === 0 ? 'ramRhinoA' : 'ramRhinoB';
+      this.drawSprite(step, cx, bottom, size * 1.1, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'bugKing') {
+      if (e.eating) rot += Math.sin(a * 8) * 0.04;
+      const cracked = e.crownCracked;
+      const step = Math.floor(a * 5) % 2 === 0 ? (cracked ? 'bugKingCrackA' : 'bugKingA') : cracked ? 'bugKingCrackB' : 'bugKingB';
+      this.drawSprite(step, cx, bottom, size * 1.48, frame, { sx, sy, rot, alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -1386,8 +1491,8 @@ export class Renderer {
                 ? 0.78
           : e.kind === 'flea'
             ? 0.7
-            : e.kind === 'kingCrab' || e.kind === 'magmaQueen' || e.kind === 'skyHornet'
-              ? 1.12
+            : e.kind === 'kingCrab' || e.kind === 'magmaQueen' || e.kind === 'skyHornet' || e.kind === 'bugKing'
+              ? 1.18
               : e.kind === 'sapBeetle'
                 ? 0.82
                 : e.kind === 'ironHornet'
@@ -1457,6 +1562,22 @@ export class Renderer {
     }
     if (isBossKind(e.kind)) {
       this.comicTag('BOSS', cx, bottom - size * 1.18, '#f4a19a', 14);
+    }
+    if (e.kind === 'ghostGnat' && e.faded) {
+      const fadeY = Math.max(this.L.lawn.y + 36, Math.min(this.L.lawn.y + this.L.lawn.h - 18, bottom - size * 0.28));
+      this.comicTag('FADE!', cx + size * 0.55, fadeY, '#d8d0f0', 16);
+    }
+    if (e.kind === 'glueSlug' && e.healing) {
+      this.comicTag('HEAL!', cx, bottom - size * 0.95, '#c8f08a', 16);
+    }
+    if (e.kind === 'ramRhino' && e.charging) {
+      this.comicTag('CHARGE!', cx, bottom - size * 0.98, '#ffd08a', 16);
+    }
+    if (e.kind === 'bugKing' && !e.crownCracked) {
+      this.comicTag('CROWN', cx, bottom - size * 1.28, '#ffe27a', 15);
+    }
+    if (e.kind === 'bugKing' && e.crownCracked) {
+      this.comicTag('CRACK!', cx, bottom - size * 1.28, '#ffb15a', 16);
     }
   }
 
@@ -2442,35 +2563,6 @@ export class Renderer {
       });
     });
 
-    CRITTER_ORDER.forEach((kind, i) => {
-      const r = T.gallery[i];
-      const unlocked = v.records.critters.includes(kind);
-      const fresh = v.reveal === kind;
-      const rng = mulberry32(1400 + i);
-      shape(ctx, rectPts(r.x, r.y, r.w, r.h, 8), rng, { fill: unlocked ? '#fffdf7' : '#e7e1d6', lw: 3 });
-      const stats = ENEMIES[kind];
-      if (unlocked) {
-        this.drawCritter(kind, r.x + (L.portrait ? r.w / 2 : 20), r.y + r.h - 3, L.portrait ? 36 : 32, frame, v.time);
-        inkText(ctx, stats.label, L.portrait ? r.x + r.w / 2 : r.x + 38, L.portrait ? r.y + 14 : r.y + r.h / 2, {
-          size: L.portrait ? 12 : 12,
-          fill: INK,
-          align: L.portrait ? 'center' : 'left',
-          outline: 'none',
-          shadow: false,
-          maxWidth: L.portrait ? r.w - 8 : r.w - 46,
-        });
-        if (fresh) this.comicTag('NEW!', r.x + r.w - 18, r.y + 8, PAL.yellow, 12);
-      } else {
-        inkText(ctx, '?', r.x + r.w / 2, r.y + r.h * 0.42, { size: 28, fill: '#8a8378' });
-        inkText(ctx, 'Locked', r.x + r.w / 2, r.y + r.h * 0.78, {
-          size: 16,
-          font: 'hand',
-          fill: '#8a8378',
-          outline: 'none',
-        });
-      }
-    });
-
     T.levels.forEach((rect, i) => {
       const lv = LEVELS[LEVEL_IDS[i]];
       const id = `level${lv.id}`;
@@ -2486,23 +2578,25 @@ export class Renderer {
         : best
           ? `Best: ${formatScore(best.score)} · ${best.stars}★`
           : 'Best: —';
-      inkText(ctx, `Level ${lv.id}`, rect.x + rect.w / 2, y + rect.h * 0.28, {
-        size: L.portrait ? 22 : 20,
+      const titleSize = Math.round(Math.min(36, Math.max(24, rect.h * 0.22)));
+      const lineSize = Math.round(Math.min(26, Math.max(18, rect.h * 0.16)));
+      inkText(ctx, `Level ${lv.id}`, rect.x + rect.w / 2, y + rect.h * 0.26, {
+        size: titleSize,
         fill: '#fffdf7',
       });
-      inkText(ctx, lv.name, rect.x + rect.w / 2, y + rect.h * 0.54, {
-        size: L.portrait ? 16 : 13,
+      inkText(ctx, lv.name, rect.x + rect.w / 2, y + rect.h * 0.52, {
+        size: lineSize,
+        font: 'hand',
+        fill: open ? INK : '#5c574f',
+        outline: 'none',
+        maxWidth: rect.w - 18,
+      });
+      inkText(ctx, bestLine, rect.x + rect.w / 2, y + rect.h * 0.78, {
+        size: lineSize,
         font: 'hand',
         fill: open ? INK : '#5c574f',
         outline: 'none',
         maxWidth: rect.w - 16,
-      });
-      inkText(ctx, bestLine, rect.x + rect.w / 2, y + rect.h * 0.8, {
-        size: L.portrait ? 18 : 15,
-        font: 'hand',
-        fill: open ? INK : '#5c574f',
-        outline: 'none',
-        maxWidth: rect.w - 12,
       });
     });
 
@@ -2510,23 +2604,23 @@ export class Renderer {
     const endlessLabel = endlessBest ? `Best: wave ${endlessBest.wave} · ${formatScore(endlessBest.score)}` : 'Best: —';
     const ey = this.button(T.endless, PAL.purple, 1200, { lift: v.hoverUi === 'endless' ? 4 : 0, radius: 22 });
     inkText(ctx, 'Endless', T.endless.x + T.endless.w / 2, ey + T.endless.h * 0.36, {
-      size: L.portrait ? 34 : 32,
+      size: L.portrait ? 36 : 34,
       fill: '#fffdf7',
     });
-    inkText(ctx, endlessLabel, T.endless.x + T.endless.w / 2, ey + T.endless.h * 0.74, {
-      size: 20,
+    inkText(ctx, endlessLabel, T.endless.x + T.endless.w / 2, ey + T.endless.h * 0.72, {
+      size: 22,
       font: 'hand',
       fill: '#fffdf7',
       outline: 'none',
       maxWidth: T.endless.w - 28,
     });
 
-    inkText(ctx, 'Keys 1–9 pick a level  ·  tap Level 10, 11, 12, or 13  ·  0 is Endless', T.footer.x, T.footer.y, {
-      size: 22,
+    inkText(ctx, 'Tap a level or Endless. Keys 1–9 pick a level. 0 starts Endless.', T.footer.x, T.footer.y, {
+      size: L.portrait ? 22 : 20,
       font: 'hand',
       fill: '#8a8378',
       outline: 'none',
-      maxWidth: L.W - 40,
+      maxWidth: L.W - 48,
     });
   }
 

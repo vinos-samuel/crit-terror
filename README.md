@@ -1,6 +1,6 @@
 # Crit-terror
 
-A thirteen-level tower-defense game for Savyr. Snap brick towers onto the grid, merge them, and stop waves of silly critters. They pour out of the rift on the right and march toward your fortress on the left.
+A fourteen-level tower-defense game for Savyr. Snap brick towers onto the grid, merge them, and stop waves of silly critters. They pour out of the rift on the right and march toward your fortress on the left.
 
 - Hand-drawn comic look: thick wobbly ink outlines, flat pastels, and pencil hatching. Every sprite is drawn in code on a `<canvas>`, so there are no image assets and nothing borrowed from existing brands.
 - Plays with a mouse (laptop) or touch (iPad and phones). The layout adapts to landscape and portrait.
@@ -8,13 +8,13 @@ A thirteen-level tower-defense game for Savyr. Snap brick towers onto the grid, 
 
 ## How to play
 
-1. On the title screen, pick a level or **Endless**. Level 1 is open immediately. Clearing a level unlocks the next one. Endless is always available. Keys `1`–`9` pick a level, `0` starts Endless.
+1. On the title screen, pick a level or **Endless**. Level 1 is open immediately. Clearing a level unlocks the next one. Endless is always available. Keys `1`–`9` pick a level, `0` starts Endless. Levels 10–14 are picked by tapping the title cards.
 2. Pick a tower from the toolbar, then tap or click an empty square to place it. The tower stays selected so you can place several in a row. Tap the button again to deselect it.
 3. Drop one base piece on another to **merge**. You pay only for the piece you just placed. A comic burst names the result. From Level 2, drop a third matching piece onto that merge to make a **triple**.
 4. Press **Start Wave**. After each wave you get a short build break (tap the button to skip it).
-5. Survive every wave to win. If **3 critters** reach the fortress, you lose. After a win, **Next Level** opens the following level and the title gallery reveals one new critter. After Level 13, **Endless** keeps going.
+5. Survive every wave to win. If **3 critters** reach the fortress, you lose. After a win, **Next Level** opens the following level and the title gallery reveals one new critter. After Level 14, **Endless** keeps going.
 
-Keyboard shortcuts: `1` `2` `3` `4` `5` pick a tower on the current toolbar page. `Tab` or `Q` flips the toolbar page. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 13).
+Keyboard shortcuts: `1` `2` `3` `4` `5` pick a tower on the current toolbar page. `Tab` or `Q` flips the toolbar page. `Space` starts the wave, `P` or `Esc` pauses, `Enter` replays the current level, `N` goes to the next level after a win (or Endless after Level 14).
 
 The **LEGO** button opens the Almanac: every Lego, merge recipe, triple, and bug, unlocked from the start. It pauses a live wave. **CLOSE**, `Esc`, or a tap outside the book puts you back.
 
@@ -364,6 +364,18 @@ Boomerang Brick, Magnet Brick, and five new bugs. Five waves. Starting stash: **
 - **Mirror Beetle** deflects some straight shots. Stud Lobber still hits.
 - The open hint: Boomerang pops bubbles. Spikes poke worms. Spring hits moths. Magnet holds roaches. Lobber beats mirrors!
 
+### Level 14 — Bug King
+
+Snow Beetle, Web Spider, Ghost Gnat, Glue Slug, and Ram Rhino, then Bug King. Five waves. Starting stash: **760** bricks, plus any carry from Level 13. Gold finale lawn.
+
+- **Snow Beetle** freezes the Lego in front of it. Brick Blaster pops the ice.
+- **Web Spider** wraps a Lego so it attacks more slowly. Stud Smacker punches through.
+- **Ghost Gnat** fades in and out. Ordinary shots miss while faded. Tingling Studder still hits.
+- **Glue Slug** heals on Sticky Traps. Corroding Stud melts it.
+- **Ram Rhino** charges and smashes the first Lego once. Brick Trick wastes the charge.
+- **Bug King** calls in a capped number of small bugs and wears an armored crown. Smacker cracks the crown, then Shooters finish him.
+- The open hint: Blaster pops snow. Smacker hits spiders and the crown. Tingling hits gnats. Acid melts slugs. Brick Trick fools rhinos!
+
 ### Unlocks
 
 Clearing a level saves a best (same as before) and also:
@@ -385,13 +397,14 @@ Clearing a level saves a best (same as before) and also:
 | Level 10 | Level 11 | Shell Tank, Brick Thief, Spring Hopper, Split Mite, and Lake Lice |
 | Level 11 | Level 12 | Metal Ant and X-Ray Bug |
 | Level 12 | Level 13 | Bubble Bug |
-| Level 13 | — | Tunnel Worm, Medic Moth, Rocket Roach, and Mirror Beetle |
+| Level 13 | Level 14 | Tunnel Worm, Medic Moth, Rocket Roach, Mirror Beetle, and Snow Beetle |
+| Level 14 | — | Web Spider, Ghost Gnat, Glue Slug, Ram Rhino, and Bug King |
 
 An older save that already has a Level 3 best starts with Level 4 unlocked and Pogo, Crab, and Fog Wisp revealed. Fresh devices start on Level 1, with Blob, Beetle, and Roller in the gallery. Locked critters show as a question mark. **Endless is never locked.**
 
 ### Endless roster
 
-Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, shell moths, flying ants, lava leeches, bumble bees, stink bugs, and fleas; the first waves stay close to the old quarry opener so a Bastion plan can still get going. From Wave 6, Sap Beetles join, some tiles scorch for that wave, and bugs pick up extra health and speed. Every 5th wave is a boss wave: King Crab, Sky Hornet, or Magma Queen. After waves 3, 6, 9, and so on, pick 1 of 3 perks. Endless also has a Sell button (50% refund, 75% with Master Recycler). Campaign wave tables for levels 1–11 stay the same. Endless adds Iron Hornet and Brick Thief from Wave 10, then Shell Tank, Spring Hopper, and Split Mite from Wave 11. Lake Lice and Metal Ant join after Wave 8. X-Ray Bug joins after Wave 9. Bubble Bug, Tunnel Worm, Medic Moth, Rocket Roach, and Mirror Beetle join after Wave 10.
+Endless always uses the **full critter roster** (every type, including ones the gallery has not revealed yet), on the quarry map, with Level 3 powers. It is not gated on campaign progress. Later waves mix in wisps, skitters, shell moths, flying ants, lava leeches, bumble bees, stink bugs, and fleas; the first waves stay close to the old quarry opener so a Bastion plan can still get going. From Wave 6, Sap Beetles join, some tiles scorch for that wave, and bugs pick up extra health and speed. Every 5th wave is a boss wave: King Crab, Sky Hornet, Magma Queen, or Bug King. After waves 3, 6, 9, and so on, pick 1 of 3 perks. Endless also has a Sell button (50% refund, 75% with Master Recycler). Campaign wave tables for levels 1–11 stay the same. Endless adds Iron Hornet and Brick Thief from Wave 10, then Shell Tank, Spring Hopper, and Split Mite from Wave 11. Lake Lice and Metal Ant join after Wave 8. X-Ray Bug joins after Wave 9. Bubble Bug, Tunnel Worm, Medic Moth, Rocket Roach, and Mirror Beetle join after Wave 10. Snow Beetle, Web Spider, Ghost Gnat, Glue Slug, and Ram Rhino join after Wave 11.
 
 ### Stars and personal bests
 
@@ -416,7 +429,7 @@ Three lives and a brick stockpile with the whole lawn paved is style 1750, which
 
 ### Endless
 
-**Endless** is one button on the title screen, and again after you beat Level 13. It is the quarry map with the full critter roster and Level 3 powers, and the waves do not stop. Starting stash: **280** bricks (three merged Bastions). Each wave adds more critters, tightens the gap, and slowly raises health, speed, bite, and brick rewards. From Wave 6 the HUD marks the wave **HOT**, health climbs faster, and speed stays capped so bugs remain hittable. After Wave 8, kill bricks taper so a long run cannot bank infinite bricks. Every 5th wave sends a named boss with a lighter escort and a **+100** brick chest. You pay the same merge rule. When the fort falls, the screen shows the wave you reached and your score:
+**Endless** is one button on the title screen, and again after you beat Level 14. It is the quarry map with the full critter roster and Level 3 powers, and the waves do not stop. Starting stash: **280** bricks (three merged Bastions). Each wave adds more critters, tightens the gap, and slowly raises health, speed, bite, and brick rewards. From Wave 6 the HUD marks the wave **HOT**, health climbs faster, and speed stays capped so bugs remain hittable. After Wave 8, kill bricks taper so a long run cannot bank infinite bricks. Every 5th wave sends a named boss with a lighter escort and a **+100** brick chest. You pay the same merge rule. When the fort falls, the screen shows the wave you reached and your score:
 
 ```
 score = waves cleared × 500 + lives × 150 + min(bricks, 200)
@@ -434,9 +447,9 @@ carry = min(60, bricks left)
 next level starts with its normal stash + carry
 ```
 
-- The cap is **60** bricks: one Shooter (50), or a Wall (40) plus change. It cannot fund a from-scratch Bastion (90) or Missiler (80) by itself, so Levels 2–13 keep their own openers.
+- The cap is **60** bricks: one Shooter (50), or a Wall (40) plus change. It cannot fund a from-scratch Bastion (90) or Missiler (80) by itself, so Levels 2–14 keep their own openers.
 - Only the best leftover for each next level is kept. A later clear with fewer bricks does not lower it.
-- Level 1 has nothing to carry in. Beating Level 13 does not feed Endless.
+- Level 1 has nothing to carry in. Beating Level 14 does not feed Endless.
 - Endless always starts at **280** and never reads this bonus.
 - Retrying a level, or coming back later, still uses the saved carry. Losing does not wipe it.
 
@@ -454,7 +467,7 @@ Other scripts:
 ```bash
 npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build on http://localhost:4818
-npm run balance    # headless simulation of all 13 levels with a few bot strategies
+npm run balance    # headless simulation of all 14 levels with a few bot strategies
 ```
 
 ## Deploy to Vercel

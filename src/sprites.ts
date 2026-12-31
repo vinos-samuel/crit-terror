@@ -119,6 +119,24 @@ export const PAL = {
   mirror: '#c5d4e0',
   mirrorHi: '#eef6fb',
   mirrorDeep: '#6a7c8c',
+  snow: '#9ad8f0',
+  snowHi: '#e4f7ff',
+  snowDeep: '#3d86a8',
+  web: '#6b5a78',
+  webHi: '#cbb8d8',
+  webDeep: '#3d3148',
+  gnat: '#d8d0f0',
+  gnatHi: '#f4f0ff',
+  gnatDeep: '#7a70a8',
+  slug: '#c6d46a',
+  slugHi: '#e8f09a',
+  slugDeep: '#7a8a32',
+  rhino: '#c47a4a',
+  rhinoHi: '#e8b07a',
+  rhinoDeep: '#7a4424',
+  kingBug: '#d4543c',
+  kingBugHi: '#f09078',
+  kingBugDeep: '#8a2c22',
 };
 
 export type SpriteName =
@@ -357,7 +375,21 @@ export type SpriteName =
   | 'rocketRoachA'
   | 'rocketRoachB'
   | 'mirrorBeetleA'
-  | 'mirrorBeetleB';
+  | 'mirrorBeetleB'
+  | 'snowBeetleA'
+  | 'snowBeetleB'
+  | 'webSpiderA'
+  | 'webSpiderB'
+  | 'ghostGnatA'
+  | 'ghostGnatB'
+  | 'glueSlugA'
+  | 'glueSlugB'
+  | 'ramRhinoA'
+  | 'ramRhinoB'
+  | 'bugKingA'
+  | 'bugKingB'
+  | 'bugKingCrackA'
+  | 'bugKingCrackB';
 
 export const BOIL_FRAMES = 3;
 
@@ -3148,6 +3180,213 @@ function drawMirrorBeetle(step: 0 | 1): Drawer {
   };
 }
 
+function drawSnowBeetle(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 52, 90, 36);
+    const bob = step === 0 ? 0 : 2;
+    const swing = step === 0 ? 4 : -4;
+    [34, 50, 66].forEach((lx, i) => {
+      line(ctx, [{ x: lx, y: 66 + bob }, { x: lx - 6 + (i % 2 === 0 ? swing : -swing), y: 86 }], rng, 2.8, INK);
+    });
+    shape(ctx, ellipsePts(56, 58 + bob, 30, 20, 16), rng, { fill: PAL.snow, lw: 3.2 });
+    hatch(ctx, ellipsePts(62, 64 + bob, 16, 10, 12), rng, PAL.snowDeep, 4, 1, 0.32);
+    shape(ctx, ellipsePts(50, 42 + bob, 7, 9, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+    shape(ctx, ellipsePts(62, 40 + bob, 6, 10, 8), rng, { fill: PAL.ice, lw: 1.8, sketch: false });
+    shape(ctx, ellipsePts(74, 44 + bob, 6, 8, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+    shape(ctx, ellipsePts(44, 48 + bob, 10, 5, 10), rng, { fill: PAL.snowHi, lw: 1.6, sketch: false });
+    shape(ctx, ellipsePts(30, 54 + bob, 13, 12, 12), rng, { fill: PAL.snowHi, lw: 2.4 });
+    line(ctx, [{ x: 24, y: 44 + bob }, { x: 16, y: 28 + bob }], rng, 2.2, PAL.snowDeep);
+    line(ctx, [{ x: 34, y: 44 + bob }, { x: 40, y: 26 + bob }], rng, 2.2, PAL.snowDeep);
+    shape(ctx, ellipsePts(16, 26 + bob, 3.4, 3.4, 8), rng, { fill: PAL.iceTop, lw: 1.4, sketch: false });
+    shape(ctx, ellipsePts(40, 24 + bob, 3.4, 3.4, 8), rng, { fill: PAL.iceTop, lw: 1.4, sketch: false });
+    eye(ctx, rng, 26, 52 + bob, 4, -0.35, 0, 0.52);
+    eye(ctx, rng, 36, 52 + bob, 4, -0.28, 0, 0.5);
+    line(ctx, [{ x: 24, y: 62 + bob }, { x: 34, y: 64 + bob }], rng, 2, PAL.snowDeep);
+  };
+}
+
+function drawWebSpider(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 38);
+    const bob = step === 0 ? 0 : 2;
+    const swing = step === 0 ? 5 : -5;
+    const legs: Array<[number, number, number]> = [
+      [28, 58, -1],
+      [36, 62, -1],
+      [46, 64, -1],
+      [58, 64, 1],
+      [66, 62, 1],
+      [74, 58, 1],
+    ];
+    legs.forEach(([lx, ly, side], i) => {
+      const kick = (i % 2 === 0 ? swing : -swing) * side;
+      line(ctx, [{ x: lx, y: ly + bob }, { x: lx + side * 10, y: 74 + bob }, { x: lx + side * 16 + kick * 0.3, y: 88 }], rng, 2.6, INK);
+    });
+    shape(ctx, ellipsePts(58, 58 + bob, 22, 18, 14), rng, { fill: PAL.web, lw: 3.2 });
+    hatch(ctx, ellipsePts(62, 62 + bob, 12, 10, 10), rng, PAL.webDeep, 3.6, 1, 0.35);
+    line(ctx, [{ x: 48, y: 50 + bob }, { x: 68, y: 50 + bob }], rng, 1.8, PAL.webHi);
+    line(ctx, [{ x: 50, y: 58 + bob }, { x: 70, y: 60 + bob }], rng, 1.8, PAL.webHi);
+    line(ctx, [{ x: 58, y: 42 + bob }, { x: 58, y: 74 + bob }], rng, 1.8, PAL.webHi);
+    shape(ctx, ellipsePts(34, 56 + bob, 13, 12, 12), rng, { fill: PAL.webHi, lw: 2.6 });
+    eye(ctx, rng, 28, 54 + bob, 3.6, -0.4, 0, 0.55);
+    eye(ctx, rng, 38, 53 + bob, 3.4, -0.3, 0, 0.52);
+    line(ctx, [{ x: 24, y: 46 + bob }, { x: 16, y: 32 + bob }], rng, 2, PAL.webDeep);
+    line(ctx, [{ x: 34, y: 45 + bob }, { x: 40, y: 30 + bob }], rng, 2, PAL.webDeep);
+  };
+}
+
+function drawGhostGnat(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    const flap = step === 0 ? 0 : 5;
+    shape(ctx, ellipsePts(34, 50 - flap, 18, 11, 12), rng, { fill: PAL.gnatHi, lw: 2.2 });
+    shape(ctx, ellipsePts(70, 50 - flap, 18, 11, 12), rng, { fill: PAL.gnatHi, lw: 2.2 });
+    shape(ctx, ellipsePts(52, 58, 20, 16, 14), rng, { fill: PAL.gnat, lw: 3 });
+    hatch(ctx, ellipsePts(58, 62, 10, 8, 10), rng, PAL.gnatDeep, 3.4, 0.9, 0.28);
+    shape(ctx, ellipsePts(32, 56, 12, 11, 12), rng, { fill: PAL.gnatHi, lw: 2.4 });
+    eye(ctx, rng, 28, 54, 3.8, -0.35, 0, 0.5);
+    eye(ctx, rng, 38, 53, 3.6, -0.28, 0, 0.5);
+    line(ctx, [{ x: 24, y: 46 }, { x: 16, y: 30 }], rng, 2, PAL.gnatDeep);
+    line(ctx, [{ x: 34, y: 45 }, { x: 40, y: 28 }], rng, 2, PAL.gnatDeep);
+    line(ctx, [{ x: 42, y: 70 }, { x: 36, y: 84 }], rng, 2.2, PAL.gnatDeep);
+    line(ctx, [{ x: 54, y: 72 }, { x: 54, y: 86 }], rng, 2.2, PAL.gnatDeep);
+    line(ctx, [{ x: 64, y: 70 }, { x: 70, y: 84 }], rng, 2.2, PAL.gnatDeep);
+  };
+}
+
+function drawGlueSlug(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 36);
+    const bob = step === 0 ? 0 : 1.5;
+    shape(ctx, ellipsePts(70, 66 + bob, 18, 12, 12), rng, { fill: PAL.slugDeep, lw: 2.6 });
+    shape(ctx, ellipsePts(52, 64 + bob, 22, 14, 14), rng, { fill: PAL.slug, lw: 3 });
+    hatch(ctx, ellipsePts(60, 66 + bob, 12, 8, 10), rng, PAL.slugDeep, 3.6, 1, 0.3);
+    shape(ctx, ellipsePts(30, 58 + bob, 16, 14, 12), rng, { fill: PAL.slugHi, lw: 2.6 });
+    eye(ctx, rng, 26, 56 + bob, 4, -0.35, 0, 0.52);
+    eye(ctx, rng, 36, 55 + bob, 3.8, -0.28, 0, 0.5);
+    line(ctx, [{ x: 24, y: 46 + bob }, { x: 18, y: 28 + bob }], rng, 2.2, PAL.slugDeep);
+    line(ctx, [{ x: 34, y: 45 + bob }, { x: 40, y: 26 + bob }], rng, 2.2, PAL.slugDeep);
+    shape(ctx, ellipsePts(18, 26 + bob, 3.2, 3.2, 8), rng, { fill: PAL.yellow, lw: 1.4, sketch: false });
+    shape(ctx, ellipsePts(40, 24 + bob, 3.2, 3.2, 8), rng, { fill: PAL.yellow, lw: 1.4, sketch: false });
+    shape(ctx, ellipsePts(70, 78, 16, 4, 10), rng, { fill: 'rgba(198,212,106,0.45)', lw: 1.4, sketch: false });
+  };
+}
+
+function drawRamRhino(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 52, 90, 40);
+    const bob = step === 0 ? 0 : 2;
+    const swing = step === 0 ? 5 : -5;
+    [34, 50, 66].forEach((lx, i) => {
+      const kick = i % 2 === 0 ? swing : -swing;
+      line(
+        ctx,
+        [
+          { x: lx, y: 66 + bob },
+          { x: lx - 5 + kick * 0.4, y: 78 + bob },
+          { x: lx - 10 + kick, y: 88 },
+        ],
+        rng,
+        3.6,
+        INK,
+      );
+      line(ctx, [{ x: lx - 10 + kick, y: 88 }, { x: lx - 16 + kick, y: 90 }], rng, 3.1, INK);
+    });
+    shape(ctx, ellipsePts(58, 58 + bob, 32, 21, 16), rng, { fill: PAL.rhino, lw: 3.4 });
+    hatch(ctx, ellipsePts(64, 64 + bob, 16, 10, 12), rng, PAL.rhinoDeep, 4, 1, 0.32);
+    for (const sx of [46, 58, 70]) {
+      line(ctx, [{ x: sx - 2, y: 40 + bob }, { x: sx + 2, y: 58 + bob }, { x: sx - 1, y: 76 + bob }], rng, 2.3, PAL.rhinoDeep);
+    }
+    line(ctx, [{ x: 30, y: 54 + bob }, { x: 58, y: 50 + bob }, { x: 88, y: 56 + bob }], rng, 2.2, INK);
+    shape(ctx, ellipsePts(48, 46 + bob, 10, 5, 10), rng, { fill: PAL.rhinoHi, lw: 1.5, sketch: false });
+    shape(ctx, ellipsePts(30, 56 + bob, 14, 13, 12), rng, { fill: PAL.rhinoHi, lw: 2.6 });
+    const horn: Pt[] = [
+      { x: 24, y: 48 + bob },
+      { x: 2, y: 34 + bob },
+      { x: 16, y: 60 + bob },
+    ];
+    shape(ctx, horn, rng, { fill: PAL.yellowHi, lw: 2.4, sketch: false });
+    shape(ctx, ellipsePts(18, 50 + bob, 5, 4, 8), rng, { fill: PAL.yellow, lw: 1.4, sketch: false });
+    eye(ctx, rng, 26, 54 + bob, 3.8, -0.4, 0, 0.55);
+    eye(ctx, rng, 36, 53 + bob, 3.6, -0.3, 0, 0.5);
+    line(ctx, [{ x: 24, y: 64 + bob }, { x: 34, y: 66 + bob }], rng, 2.2, PAL.rhinoDeep);
+  };
+}
+
+function drawBugKing(step: 0 | 1, cracked: boolean): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 52, 94, 48);
+    const bob = step === 0 ? 0 : 2;
+    const swing = step === 0 ? 5 : -5;
+    const cape: Pt[] = [
+      { x: 62, y: 40 + bob },
+      { x: 92, y: 36 + bob },
+      { x: 98, y: 58 + bob },
+      { x: 90, y: 86 + bob },
+      { x: 70, y: 80 + bob },
+      { x: 64, y: 58 + bob },
+    ];
+    shape(ctx, cape, rng, { fill: PAL.crimson, lw: 3, sketch: false, step: 6 });
+    line(ctx, [{ x: 74, y: 46 + bob }, { x: 86, y: 78 + bob }], rng, 2, PAL.kingBugDeep);
+    [26, 42, 58, 74].forEach((lx, i) => {
+      const kick = i % 2 === 0 ? swing : -swing;
+      line(
+        ctx,
+        [
+          { x: lx, y: 72 + bob },
+          { x: lx - 5 + kick * 0.4, y: 84 + bob },
+          { x: lx - 10 + kick, y: 94 },
+        ],
+        rng,
+        3.8,
+        INK,
+      );
+      line(ctx, [{ x: lx - 10 + kick, y: 94 }, { x: lx - 16 + kick, y: 96 }], rng, 3.2, INK);
+    });
+    shape(ctx, ellipsePts(54, 62 + bob, 40, 28, 18), rng, { fill: PAL.kingBug, lw: 3.8 });
+    hatch(ctx, ellipsePts(62, 70 + bob, 20, 12, 12), rng, PAL.kingBugDeep, 4.4, 1.1, 0.34);
+    for (const sx of [40, 54, 68]) {
+      line(ctx, [{ x: sx - 2, y: 38 + bob }, { x: sx + 2, y: 62 + bob }, { x: sx - 1, y: 86 + bob }], rng, 2.4, PAL.kingBugDeep);
+    }
+    line(ctx, [{ x: 22, y: 58 + bob }, { x: 54, y: 52 + bob }, { x: 90, y: 60 + bob }], rng, 2.3, INK);
+    shape(ctx, ellipsePts(42, 50 + bob, 14, 7, 12), rng, { fill: PAL.kingBugHi, stroke: 'none' });
+    shape(ctx, ellipsePts(24, 58 + bob, 16, 15, 14), rng, { fill: PAL.kingBugHi, lw: 2.8 });
+    eye(ctx, rng, 18, 56 + bob, 4.8, -0.45, 0, 0.55);
+    eye(ctx, rng, 30, 55 + bob, 4.4, -0.35, 0, 0.52);
+    line(ctx, [{ x: 16, y: 46 + bob }, { x: 8, y: 30 + bob }], rng, 2.4, PAL.kingBugDeep);
+    line(ctx, [{ x: 28, y: 44 + bob }, { x: 34, y: 28 + bob }], rng, 2.4, PAL.kingBugDeep);
+    if (cracked) {
+      const left: Pt[] = [
+        { x: 30, y: 36 + bob },
+        { x: 34, y: 18 + bob },
+        { x: 40, y: 32 + bob },
+        { x: 36, y: 40 + bob },
+      ];
+      const right: Pt[] = [
+        { x: 52, y: 34 + bob },
+        { x: 60, y: 16 + bob },
+        { x: 68, y: 34 + bob },
+        { x: 62, y: 42 + bob },
+      ];
+      shape(ctx, left, rng, { fill: PAL.gold, lw: 2.2, sketch: false, step: 5 });
+      shape(ctx, right, rng, { fill: PAL.goldHi, lw: 2.2, sketch: false, step: 5 });
+      line(ctx, [{ x: 42, y: 22 + bob }, { x: 50, y: 38 + bob }], rng, 2.4, PAL.kingBugDeep);
+    } else {
+      const crown: Pt[] = [
+        { x: 28, y: 36 + bob },
+        { x: 34, y: 14 + bob },
+        { x: 42, y: 30 + bob },
+        { x: 50, y: 8 + bob },
+        { x: 58, y: 30 + bob },
+        { x: 66, y: 14 + bob },
+        { x: 72, y: 36 + bob },
+      ];
+      shape(ctx, crown, rng, { fill: PAL.gold, lw: 2.6, sketch: false, step: 5 });
+      shape(ctx, ellipsePts(50, 12 + bob, 3.4, 3.4, 8), rng, { fill: PAL.iceTop, lw: 1.4, sketch: false });
+    }
+    line(ctx, [{ x: 16, y: 68 + bob }, { x: 30, y: 70 + bob }], rng, 2.4);
+  };
+}
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -3385,4 +3624,18 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   rocketRoachB: drawRocketRoach(1),
   mirrorBeetleA: drawMirrorBeetle(0),
   mirrorBeetleB: drawMirrorBeetle(1),
+  snowBeetleA: drawSnowBeetle(0),
+  snowBeetleB: drawSnowBeetle(1),
+  webSpiderA: drawWebSpider(0),
+  webSpiderB: drawWebSpider(1),
+  ghostGnatA: drawGhostGnat(0),
+  ghostGnatB: drawGhostGnat(1),
+  glueSlugA: drawGlueSlug(0),
+  glueSlugB: drawGlueSlug(1),
+  ramRhinoA: drawRamRhino(0),
+  ramRhinoB: drawRamRhino(1),
+  bugKingA: drawBugKing(0, false),
+  bugKingB: drawBugKing(1, false),
+  bugKingCrackA: drawBugKing(0, true),
+  bugKingCrackB: drawBugKing(1, true),
 };
