@@ -528,7 +528,8 @@ export type GameEvent =
   | { type: 'charge'; row: number; x: number }
   | { type: 'smash'; row: number; col: number }
   | { type: 'crown'; row: number; x: number }
-  | { type: 'houseHit'; row: number; damage: number; hp: number };
+  | { type: 'houseHit'; row: number; damage: number; hp: number }
+  | { type: 'sent'; row: number; kind: EnemyKind };
 
 export type Phase = 'ready' | 'wave' | 'intermission' | 'won' | 'lost';
 export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked' | 'scorched';
@@ -1062,7 +1063,8 @@ export class Game {
     this.slime -= cost;
     this.sendGap = DUO_SEND_GAP;
     this.rowGap[row] = DUO_ROW_GAP;
-    this.spawn(kind, row, COLS + 0.45);
+    this.spawn(kind, row, COLS - 0.55);
+    this.events.push({ type: 'sent', row, kind });
     return 'ok';
   }
 

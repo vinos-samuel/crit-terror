@@ -391,10 +391,22 @@ function handleEvents(events: GameEvent[]) {
               : 'The fort has fallen!',
         );
         break;
+      case 'sent':
+        addEffect({
+          kind: 'word',
+          text: 'SENT!',
+          x: L.lawn.x + L.lawn.w - 90,
+          y: laneY(e.row) - size * 0.15,
+          dur: 1.6,
+          size: size * 0.28,
+          rot: -0.06,
+          color: '#f0c43a',
+        });
+        break;
       case 'houseHit':
         addEffect({
           kind: 'word',
-          text: 'THUNK!',
+          text: 'HIT!',
           x: L.rift.x + L.rift.w * 0.45,
           y: laneY(e.row) - size * 0.2,
           dur: 0.55,
@@ -1314,6 +1326,7 @@ function onPointerDown(ev: PointerEvent) {
       return;
     }
     tryPlace(cell.row, cell.col);
+    if (ev.pointerType !== 'mouse') view.hover = null;
   }
 }
 
@@ -1324,6 +1337,7 @@ function sendSelectedBug(row: number) {
     return;
   }
   const res = view.game.sendBug(kind, row);
+  view.hover = null;
   if (res === 'slime') toast(`Need ${duoBugCost(kind)} slime`);
   else if (res === 'wait') toast('Wait a moment before sending another bug');
 }

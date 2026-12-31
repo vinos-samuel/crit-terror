@@ -1281,6 +1281,12 @@ export class Renderer {
 
   private drawEnemy(e: Enemy, size: number, frame: number, g: Game) {
     const L = this.L;
+    if (g.duo) {
+      this.ctx.save();
+      this.ctx.beginPath();
+      this.ctx.rect(L.lawn.x, L.lawn.y - 8, L.lawn.w, L.lawn.h + 16);
+      this.ctx.clip();
+    }
     let cx = L.lawn.x + e.x * L.cellW;
     const ground = this.cellBottom(e.row);
     let bottom = ground;
@@ -1531,6 +1537,7 @@ export class Renderer {
                           : 0.78;
     if (e.hp < e.maxHp) this.hpBar(cx, bottom - size * barH, size * 0.5, e.hp / e.maxHp);
     this.drawPowerCue(e, g, cx, bottom, size);
+    if (g.duo) this.ctx.restore();
   }
 
   /** Persistent comic labels so powers read even in a still frame. */
@@ -1558,7 +1565,7 @@ export class Renderer {
       this.comicTag('BUZZ!', cx, bottom - size * 0.95, '#f2c43a', 18);
       return;
     }
-    if (e.kind === 'blob' && powers.blobRevives && !e.revived) {
+    if (e.kind === 'blob' && powers.blobRevives && !e.revived && e.x <= COLS - 0.85) {
       this.comicTag('1UP', cx + size * 0.28, bottom - size * 0.78, '#9fd46c', 15);
     }
     if (e.kind === 'beetle' && powers.beetleGlueImmune && this.standingOnTrap(e, g)) {
@@ -2612,8 +2619,8 @@ export class Renderer {
     ctx.fillStyle = ratio > 0.45 ? '#ee6358' : '#f5c745';
     ctx.fill();
     ctx.restore();
-    inkText(ctx, `BUG HOUSE  ${Math.ceil(g.houseHp)}`, bar.x + bar.w / 2, bar.y + bar.h / 2, {
-      size: L.portrait ? 13 : 14,
+    inkText(ctx, `${Math.ceil(g.houseHp)}`, bar.x + bar.w / 2, bar.y + bar.h / 2, {
+      size: L.portrait ? 14 : 16,
       fill: '#fffdf7',
       maxWidth: bar.w - 12,
     });
@@ -2634,14 +2641,14 @@ export class Renderer {
       outline: 'none',
     });
     this.pill(L.livesPill, 101);
-    inkText(this.ctx, 'PLAYER 1', L.livesPill.x + L.livesPill.w / 2, L.livesPill.y + L.livesPill.h * 0.34, {
-      size: 14,
-      fill: '#fffdf7',
+    inkText(this.ctx, 'PLAYER 1', L.livesPill.x + L.livesPill.w / 2, L.livesPill.y + L.livesPill.h * 0.36, {
+      size: 18,
+      fill: '#9ec5ff',
       shadow: false,
       outline: 'none',
     });
-    inkText(this.ctx, 'LEGOS', L.livesPill.x + L.livesPill.w / 2, L.livesPill.y + L.livesPill.h * 0.7, {
-      size: 18,
+    inkText(this.ctx, 'LEGOS', L.livesPill.x + L.livesPill.w / 2, L.livesPill.y + L.livesPill.h * 0.72, {
+      size: 16,
       fill: '#fffdf7',
       shadow: false,
       outline: 'none',
@@ -2729,21 +2736,31 @@ export class Renderer {
     const slime = L.slimeBar;
     if (slime) {
       this.pill(slime, 2201, '#3d5a32');
-      inkText(this.ctx, 'PLAYER 2  SLIME', slime.x + slime.w / 2, slime.y + 18, {
-        size: 14,
-        fill: '#fffdf7',
+      const compact = slime.h < 80;
+      inkText(this.ctx, 'PLAYER 2', slime.x + slime.w / 2, slime.y + (compact ? 16 : 18), {
+        size: compact ? 16 : 18,
+        fill: '#ffd0a8',
         shadow: false,
         outline: 'none',
       });
+      if (!compact) {
+        inkText(this.ctx, 'SLIME', slime.x + slime.w / 2, slime.y + 38, {
+          size: 14,
+          fill: '#fffdf7',
+          shadow: false,
+          outline: 'none',
+        });
+      }
       const ratio = Math.max(0, Math.min(1, g.slime / DUO_SLIME_MAX));
       const ctx = this.ctx;
+      const barY = slime.y + (compact ? 30 : 50);
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(slime.x + 12, slime.y + 36, (slime.w - 24) * ratio, 18, 8);
+      ctx.roundRect(slime.x + 12, barY, (slime.w - 24) * ratio, 16, 8);
       ctx.fillStyle = '#8fd15a';
       ctx.fill();
       ctx.restore();
-      inkText(this.ctx, `${Math.floor(g.slime)}`, slime.x + slime.w / 2, slime.y + 62, {
+      inkText(this.ctx, `${Math.floor(g.slime)}`, slime.x + slime.w / 2, slime.y + (compact ? 54 : 74), {
         size: 16,
         fill: '#fffdf7',
         shadow: false,
@@ -2759,18 +2776,19 @@ export class Renderer {
       const selected = v.selectedBug === kind;
       const affordable = g.slime >= cost;
       const lift = selected ? 6 : v.hoverUi === `bug-${kind}` ? 3 : 0;
-      const y = this.button(r, affordable ? '#c984d6' : '#9aa3ad', 2300 + i, { lift, selected, radius: 16 });
-      this.drawCritter(kind, r.x + 36, y + r.h - 10, 52, frame, v.time);
-      inkText(this.ctx, ENEMIES[kind].label, r.x + r.w * 0.62, y + r.h * 0.38, {
-        size: 15,
-        fill: '#fffdf7',
-        maxWidth: r.w * 0.7,
+      const y = this.button(r, selected ? '#f0c43a' : affordable ? '#c984d6' : '#9aa3ad', 2300 + i, { lift: selected ? 8 : lift, selected, radius: 16 });
+      this.drawCritter(kind, r.x + r.w / 2, y + r.h - 28, Math.min(74, r.h - 52), frame, v.time);
+      inkText(this.ctx, ENEMIES[kind].label, r.x + r.w / 2, y + 18, {
+        size: 18,
+        fill: selected ? INK : '#fffdf7',
+        outline: selected ? 'none' : INK,
+        maxWidth: r.w - 16,
       });
-      inkText(this.ctx, `${cost} slime`, r.x + r.w * 0.62, y + r.h * 0.68, {
-        size: 14,
-        font: 'hand',
-        fill: affordable ? INK : '#ffd0cc',
+      inkText(this.ctx, selected ? `PICKED  ${cost}` : `${cost} slime`, r.x + r.w / 2, y + r.h - 16, {
+        size: 16,
+        fill: selected ? INK : affordable ? '#fffdf7' : '#ffd0cc',
         outline: 'none',
+        shadow: false,
       });
     });
     const bugFlip = L.bugPageFlip;
@@ -2807,8 +2825,21 @@ export class Renderer {
     const rng = mulberry32(2501);
     shape(ctx, rectPts(T.panel.x + 6, T.panel.y + 8, T.panel.w, T.panel.h, 24), rng, { fill: 'rgba(42,38,34,0.3)', stroke: 'none' });
     shape(ctx, rectPts(T.panel.x, T.panel.y, T.panel.w, T.panel.h, 24), rng, { fill: '#fff6d8', lw: 4.6 });
-    drawTrophy(ctx, T.trophy.x + T.trophy.w / 2, T.trophy.y + T.trophy.h, Math.min(T.trophy.w, T.trophy.h), mulberry32(2502), v.time);
-    inkText(ctx, winner === 1 ? 'Player One wins!' : 'Player Two wins!', L.W / 2, T.panel.y + T.panel.h * 0.58, {
+    const trophyBottom = T.trophy.y + T.trophy.h;
+    drawTrophy(ctx, T.trophy.x + T.trophy.w / 2, trophyBottom, Math.min(T.trophy.w, T.trophy.h), mulberry32(2502), v.time);
+    const plateW = 220;
+    const plateH = 42;
+    const plateX = L.W / 2 - plateW / 2;
+    const plateY = trophyBottom + 6;
+    shape(ctx, rectPts(plateX, plateY, plateW, plateH, 10), mulberry32(2505), {
+      fill: winner === 1 ? '#2f6fbf' : '#e07a32',
+      lw: 3.4,
+    });
+    inkText(ctx, winner === 1 ? 'PLAYER ONE' : 'PLAYER TWO', L.W / 2, plateY + plateH / 2, {
+      size: 26,
+      fill: '#fffdf7',
+    });
+    inkText(ctx, winner === 1 ? 'Player One wins!' : 'Player Two wins!', L.W / 2, T.panel.y + T.panel.h * 0.62, {
       size: L.portrait ? 36 : 48,
       fill: winner === 1 ? '#2f6fbf' : '#c45a2a',
     });
@@ -4014,11 +4045,11 @@ function drawRampart(ctx: CanvasRenderingContext2D, L: Layout, rng: Rng, theme: 
 
 function drawBugHouse(ctx: CanvasRenderingContext2D, L: Layout, rng: Rng) {
   const { x, w } = L.rift;
-  const y = L.rift.y + 36;
-  const h = L.rift.h - 36;
+  const y = L.rift.y + 52;
+  const h = L.rift.h - 52;
   const mound: Pt[] = [
-    { x: x - 8, y: y + h },
-    { x: x + 6, y: y + h * 0.72 },
+    { x: x + 4, y: y + h },
+    { x: x + 10, y: y + h * 0.72 },
     { x: x + w * 0.18, y: y + h * 0.28 },
     { x: x + w * 0.5, y: y + 8 },
     { x: x + w * 0.86, y: y + h * 0.3 },

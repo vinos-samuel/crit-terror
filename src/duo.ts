@@ -5,8 +5,8 @@ const BOSSES: readonly EnemyKind[] = ['kingCrab', 'skyHornet', 'magmaQueen', 'bu
 /** Regular bugs Player 2 can send. Bosses and Mini Mites stay out. */
 export const DUO_BUGS: readonly EnemyKind[] = [...CRITTER_ORDER.filter((kind) => !BOSSES.includes(kind)), 'sapBeetle'];
 
-export const DUO_BUG_PAGES = Math.ceil(DUO_BUGS.length / 4);
-export const DUO_BUGS_PER_PAGE = 4;
+export const DUO_BUGS_PER_PAGE = 3;
+export const DUO_BUG_PAGES = Math.ceil(DUO_BUGS.length / DUO_BUGS_PER_PAGE);
 
 export const DUO_HOUSE_HP = 3400;
 export const DUO_START_BRICKS = 220;

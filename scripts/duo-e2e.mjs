@@ -128,6 +128,7 @@ try {
   await clickTarget(phone, 'bug-blob');
   await clickTarget(phone, 'row-2');
   await phone.waitForTimeout(900);
+  await phone.mouse.move(8, 8);
   await shot(phone, 'duo-match-phone.png');
 
   // Simultaneous touches, one per side
@@ -191,6 +192,7 @@ try {
   await clickTarget(laptop, 'bug-blob');
   await clickTarget(laptop, 'row-1');
   await laptop.waitForTimeout(900);
+  await laptop.mouse.move(8, 8);
   await shot(laptop, 'duo-match-laptop.png');
   await forceWin(laptop, 2);
   await waitScreen(laptop, (s) => s.phase === 'lost', 'laptop p2 trophy');

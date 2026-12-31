@@ -138,8 +138,8 @@ function duoLandscape(): Layout {
   const cellH = 82;
   const lawnX = 250;
   const lawnY = 112;
-  const slots = Array.from({ length: 5 }, (_, i) => r(8, 78 + i * 112, 148, 104));
-  const bugSlots = Array.from({ length: 4 }, (_, i) => r(1064, 168 + i * 108, 204, 100));
+  const slots = Array.from({ length: 5 }, (_, i) => r(8, 112 + i * 102, 148, 96));
+  const bugSlots = Array.from({ length: 3 }, (_, i) => r(1056, 176 + i * 138, 212, 130));
   const rowBtns = Array.from({ length: ROWS }, (_, i) => r(lawnX, lawnY + i * cellH, cellW * COLS, cellH));
   return {
     W: 1280,
@@ -160,21 +160,21 @@ function duoLandscape(): Layout {
     toolSlots: slots,
     toolSlots2: slots,
     toolSlots3: slots,
-    pageFlip: r(8, 640, 148, 70),
+    pageFlip: r(8, 628, 148, 80),
     startBtn: r(0, 0, 0, 0),
     sellBtn: r(0, 0, 0, 0),
     hint: { x: 640, y: 96, w: 520 },
     bugSlots,
-    bugPageFlip: r(1064, 604, 204, 52),
+    bugPageFlip: r(1056, 596, 212, 56),
     rowBtns,
-    slimeBar: r(1064, 78, 204, 78),
-    houseBar: r(lawnX + cellW * COLS + 2, lawnY - 30, 114, 26),
+    slimeBar: r(1056, 78, 212, 88),
+    houseBar: r(lawnX + cellW * COLS - 8, lawnY - 40, 124, 28),
   };
 }
 
 function duoPortrait(aspect: number): Layout {
   const base = portrait(aspect);
-  const bugSlots = Array.from({ length: 4 }, (_, i) => r(8 + (i % 2) * 176, base.lawn.y + base.lawn.h + 8 + Math.floor(i / 2) * 70, 168, 64));
+  const bugSlots = Array.from({ length: 3 }, (_, i) => r(8 + i * 176, base.lawn.y + base.lawn.h + 8, 168, 78));
   const rowBtns = Array.from({ length: ROWS }, (_, i) =>
     r(base.lawn.x + base.lawn.w + 2, base.lawn.y + i * base.cellH + 4, Math.max(36, base.rift.w - 4), base.cellH - 8),
   );
