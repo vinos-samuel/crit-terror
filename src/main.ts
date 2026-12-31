@@ -1317,8 +1317,11 @@ function onPointerDown(ev: PointerEvent) {
   const cell = cellAt(renderer.L, x, y);
   if (cell) {
     view.hover = ev.pointerType === 'mouse' ? cell : null;
-    if (view.duo && view.selectedBug && !view.selected) {
-      sendSelectedBug(cell.row);
+    if (view.duo) {
+      if (view.selected) tryPlace(cell.row, cell.col);
+      else if (view.selectedBug) sendSelectedBug(cell.row);
+      else tryPlace(cell.row, cell.col);
+      if (ev.pointerType !== 'mouse') view.hover = null;
       return;
     }
     if (g.sellMode) {
@@ -1385,6 +1388,19 @@ canvas.addEventListener('pointerleave', () => {
   view.hover = null;
   view.hoverUi = null;
 });
+function blockBrowserTouch(ev: TouchEvent) {
+  if (ev.cancelable) ev.preventDefault();
+}
+canvas.addEventListener('touchstart', blockBrowserTouch, { passive: false });
+canvas.addEventListener('touchmove', blockBrowserTouch, { passive: false });
+canvas.addEventListener('touchend', blockBrowserTouch, { passive: false });
+window.addEventListener(
+  'gesturestart',
+  (ev) => {
+    ev.preventDefault();
+  },
+  { passive: false },
+);
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   if (view.screen !== 'play' || view.paused || view.game.awaitingPerk) return;

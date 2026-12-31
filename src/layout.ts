@@ -140,7 +140,8 @@ function duoLandscape(): Layout {
   const lawnY = 112;
   const slots = Array.from({ length: 5 }, (_, i) => r(8, 112 + i * 102, 148, 96));
   const bugSlots = Array.from({ length: 3 }, (_, i) => r(1056, 176 + i * 138, 212, 130));
-  const rowBtns = Array.from({ length: ROWS }, (_, i) => r(lawnX, lawnY + i * cellH, cellW * COLS, cellH));
+  const riftX = lawnX + cellW * COLS;
+  const rowBtns = Array.from({ length: ROWS }, (_, i) => r(riftX, lawnY + i * cellH, 118, cellH));
   return {
     W: 1280,
     H: 720,
