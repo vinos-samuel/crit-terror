@@ -847,7 +847,7 @@ function assertWallet() {
   if (gatherAmount('vaultwall', mixed) !== GATHER_AMOUNT + 6) throw new Error('Gatherer merges inherit +3 bricks per gatherer level');
 
   if (ALMANAC_MERGES.length !== 150) throw new Error('Almanac must keep all 150 merge recipes');
-  if (ALMANAC_TRIPLES.length !== 12) throw new Error('Almanac must list all 12 triples');
+  if (ALMANAC_TRIPLES.length !== 24) throw new Error('Almanac must list all 24 triples');
 
   const upgraded = new Game(() => 0.2, 1, false, 0, mixed);
   upgraded.bricks = 400;
@@ -939,8 +939,37 @@ function assertTriples() {
     ['smacker', 'corroding', 'blaster', 'meltcrusher'],
     ['gatherer', 'gatherer', 'gatherer', 'megagatherer'],
     ['ice', 'trap', 'spikebrick', 'frozenrazor'],
+    ['boomerang', 'boomerang', 'boomerang', 'boomerangstorm'],
+    ['magnet', 'magnet', 'magnet', 'supermagnet'],
+    ['laser', 'ice', 'tingling', 'prismlaser'],
+    ['laser', 'corroding', 'blaster', 'meltdownlaser'],
+    ['laser', 'repair', 'wall', 'lasercastle'],
+    ['laser', 'boomerang', 'shooter', 'starblaster'],
+    ['magnet', 'spikebrick', 'trap', 'spikepit'],
+    ['bricktrick', 'magnet', 'blaster', 'surpriseparty'],
+    ['repair', 'gatherer', 'wall', 'fixitfactory'],
+    ['boomerang', 'lobber', 'spring', 'skysweeper'],
+    ['repair', 'smacker', 'ice', 'iceknight'],
+    ['bricktrick', 'tingling', 'lobber', 'thundertrick'],
   ];
-  if (recipes.length !== 12) throw new Error(`expected 12 triple recipes, got ${recipes.length}`);
+  if (recipes.length !== 24) throw new Error(`expected 24 triple recipes, got ${recipes.length}`);
+  const seen = new Set<string>();
+  for (const [a, b, c, into] of recipes) {
+    const key = [a, b, c].sort().join('+');
+    if (seen.has(key) || seen.has(into)) throw new Error(`triple recipe clash on ${into}`);
+    seen.add(key);
+    seen.add(into);
+    for (const [first, second] of [
+      [a, b],
+      [a, c],
+      [b, c],
+    ] as Array<readonly [ToolKind, ToolKind]>) {
+      if (!mergeInto(first, second, true)) {
+        throw new Error(`${into} is unreachable: ${first}+${second} has no two-Lego merge`);
+      }
+    }
+  }
+  if (mergeInto('laser', 'laser', true) !== null) throw new Error('Laser Brick must not merge with itself');
   for (const [a, b, c, into] of recipes) {
     const parents = tripleParents(into);
     if (!parents) throw new Error(`${into} missing parents`);
@@ -965,7 +994,7 @@ function assertTriples() {
         throw new Error(`${into} total spend drifted`);
       }
       g.bricks = 500;
-      for (const extra of ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick', 'boomerang', 'magnet'] as ToolKind[]) {
+      for (const extra of ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick', 'boomerang', 'magnet', 'laser', 'repair'] as ToolKind[]) {
         if (g.place(extra, 1, 1) !== 'occupied') throw new Error(`${into} accepted a fourth piece (${extra})`);
       }
     }
@@ -987,6 +1016,19 @@ function assertTriples() {
   endless.place('shooter', 2, 2);
   if (endless.place('trap', 2, 2) !== 'ok' || endless.grid[2][2]?.kind !== 'missilefort') {
     throw new Error('Endless should allow Missile Fort');
+  }
+  endless.place('boomerang', 0, 0);
+  endless.place('boomerang', 0, 0);
+  if (endless.place('boomerang', 0, 0) !== 'ok' || endless.grid[0][0]?.kind !== 'boomerangstorm') {
+    throw new Error('Endless should allow Boomerang Storm');
+  }
+
+  const duo = new Game(() => 0.3, 2, false, 0, undefined, true);
+  duo.bricks = 500;
+  duo.place('magnet', 2, 2);
+  duo.place('magnet', 2, 2);
+  if (duo.place('magnet', 2, 2) !== 'ok' || duo.grid[2][2]?.kind !== 'supermagnet') {
+    throw new Error('Double Player should allow Super Magnet');
   }
 
   const mixed = defaultLevels();

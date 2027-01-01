@@ -75,7 +75,7 @@ import {
 import { BOIL_FRAMES, clearSpriteCache, PAL, sprite, type SpriteName } from './sprites';
 
 export type Screen = 'modes' | 'title' | 'howto' | 'play' | 'sheet';
-export type SheetKind = 'king' | 'sparks' | 'merges';
+export type SheetKind = 'king' | 'sparks' | 'merges' | 'triples2';
 
 export interface Effect {
   kind: 'word' | 'float' | 'pop' | 'puff' | 'cash';
@@ -228,6 +228,18 @@ const MERGE_TINT: Record<AnyMergeKind, string> = {
   meltcrusher: 'rgba(125,190,74,0.95)',
   megagatherer: 'rgba(232,180,35,0.95)',
   frozenrazor: 'rgba(126,212,240,0.95)',
+  boomerangstorm: 'rgba(240,160,74,0.95)',
+  supermagnet: 'rgba(212,91,106,0.95)',
+  prismlaser: 'rgba(62,198,216,0.95)',
+  meltdownlaser: 'rgba(125,190,74,0.95)',
+  lasercastle: 'rgba(244,161,154,0.95)',
+  starblaster: 'rgba(110,156,232,0.95)',
+  spikepit: 'rgba(197,206,214,0.95)',
+  surpriseparty: 'rgba(201,132,214,0.95)',
+  fixitfactory: 'rgba(232,180,35,0.95)',
+  skysweeper: 'rgba(244,160,90,0.95)',
+  iceknight: 'rgba(126,212,240,0.95)',
+  thundertrick: 'rgba(90,160,240,0.95)',
   trickwall: 'rgba(201,132,214,0.95)',
   trickshot: 'rgba(163,194,245,0.95)',
   tricklob: 'rgba(244,160,90,0.95)',
@@ -645,6 +657,47 @@ export class Renderer {
     });
   }
 
+  private drawTriples2Sheet(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const frame = this.boil(v.time);
+    inkText(ctx, 'NEW TRIPLES', L.W / 2, 28, { size: 30, fill: INK, outline: 'none', shadow: false });
+    const cells: Array<{ kind: TowerKind; label: string }> = [
+      { kind: 'missilefort', label: 'Missile Fort' },
+      { kind: 'tripleshot', label: 'Triple Shot' },
+      { kind: 'boomerangstorm', label: 'Boomerang Storm' },
+      { kind: 'supermagnet', label: 'Super Magnet' },
+      { kind: 'prismlaser', label: 'Prism Laser' },
+      { kind: 'meltdownlaser', label: 'Meltdown Laser' },
+      { kind: 'lasercastle', label: 'Laser Castle' },
+      { kind: 'starblaster', label: 'Star Blaster' },
+      { kind: 'spikepit', label: 'Spike Pit' },
+      { kind: 'surpriseparty', label: 'Surprise Party' },
+      { kind: 'fixitfactory', label: 'Fix-It Factory' },
+      { kind: 'skysweeper', label: 'Sky Sweeper' },
+      { kind: 'iceknight', label: 'Ice Knight' },
+      { kind: 'thundertrick', label: 'Thunder Trick' },
+    ];
+    cells.forEach((cell, i) => {
+      const col = i % 7;
+      const row = Math.floor(i / 7);
+      const x = 18 + col * 180;
+      const y = 48 + row * 330;
+      const rng = mulberry32(2500 + i);
+      shape(ctx, rectPts(x, y, 170, 312, 14), rng, { fill: '#fffdf7', lw: 3.2 });
+      this.drawTowerSprite(cell.kind, x + 85, y + 230, 168, frame, 1);
+      this.drawTripleBadge(x + 18, y + 16);
+      inkText(ctx, cell.label, x + 85, y + 278, {
+        size: 16,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 156,
+      });
+    });
+  }
+
   private drawSparksMergesSheet(v: ViewState) {
     const ctx = this.ctx;
     const L = this.L;
@@ -689,6 +742,7 @@ export class Renderer {
       this.designTransform(ctx);
       if (v.sheetKind === 'sparks') this.drawSparksSheet(v);
       else if (v.sheetKind === 'merges') this.drawSparksMergesSheet(v);
+      else if (v.sheetKind === 'triples2') this.drawTriples2Sheet(v);
       else this.drawKingSheet(v);
       return;
     }
@@ -1151,6 +1205,7 @@ export class Renderer {
       tw.kind === 'tripleshot' ||
       tw.kind === 'elementcannon' ||
       tw.kind === 'coinbastion' ||
+      tw.kind === 'starblaster' ||
       lobGun;
     const punch =
       tw.kind === 'smacker' ||
@@ -1167,6 +1222,7 @@ export class Renderer {
       tw.kind === 'meltknuckle' ||
       tw.kind === 'spikedbruiser' ||
       tw.kind === 'meltcrusher' ||
+      tw.kind === 'iceknight' ||
       isSpringKind(tw.kind);
     if (gun) cx -= tw.recoil * (lobGun ? 7 : 4);
     if (punch) cx += tw.recoil * 3;
@@ -2184,6 +2240,18 @@ export class Renderer {
       meltcrusher: PAL.acid,
       megagatherer: PAL.gold,
       frozenrazor: PAL.ice,
+      boomerangstorm: PAL.boom,
+      supermagnet: PAL.magnet,
+      prismlaser: PAL.laser,
+      meltdownlaser: PAL.acid,
+      lasercastle: PAL.red,
+      starblaster: PAL.blue,
+      spikepit: PAL.steel,
+      surpriseparty: PAL.trick,
+      fixitfactory: PAL.gold,
+      skysweeper: PAL.orange,
+      iceknight: PAL.ice,
+      thundertrick: PAL.zapBlue,
       bricktrick: PAL.trick,
       trickwall: PAL.trick,
       trickshot: PAL.blue,
@@ -3474,7 +3542,7 @@ export class Renderer {
     const tab = v.almanacTab;
     const index = v.almanacIndex;
     const pad = 16;
-    const previewH = tab === 'triples' ? (L.portrait ? 128 : 156) : tab === 'legos' ? (L.portrait ? 112 : 132) : L.portrait ? 150 : 188;
+    const previewH = tab === 'triples' ? (L.portrait ? 112 : 128) : tab === 'legos' ? (L.portrait ? 112 : 132) : L.portrait ? 150 : 188;
     const window: Rect = { x: box.x + pad, y: box.y + pad, w: box.w - pad * 2, h: previewH };
     shape(ctx, rectPts(window.x, window.y, window.w, window.h, 12), mulberry32(1700), { fill: '#f4efe3', lw: 3.2 });
 
@@ -3630,28 +3698,39 @@ export class Renderer {
         outline: 'none',
         shadow: false,
       });
-      inkText(ctx, towerLabel(recipe.a), leftX, rowY + mini + 14, {
-        size: 12,
-        fill: INK,
-        outline: 'none',
-        shadow: false,
-        maxWidth: box.w * 0.28,
-      });
-      inkText(ctx, towerLabel(recipe.b), midX, rowY + mini + 14, {
-        size: 12,
-        fill: INK,
-        outline: 'none',
-        shadow: false,
-        maxWidth: box.w * 0.28,
-      });
-      inkText(ctx, towerLabel(recipe.c), rightX, rowY + mini + 14, {
-        size: 12,
-        fill: INK,
-        outline: 'none',
-        shadow: false,
-        maxWidth: box.w * 0.28,
-      });
-      textY = rowY + mini + 32;
+      const recipeLabel = L.portrait || box.w < 360 ? 10 : 12;
+      const drawRecipeName = (label: string, x: number) => {
+        const parts = label.split(' ');
+        if (parts.length > 1) {
+          inkText(ctx, parts[0], x, rowY + mini + 12, {
+            size: recipeLabel,
+            fill: INK,
+            outline: 'none',
+            shadow: false,
+            maxWidth: box.w * 0.3,
+          });
+          inkText(ctx, parts.slice(1).join(' '), x, rowY + mini + 24, {
+            size: recipeLabel,
+            fill: INK,
+            outline: 'none',
+            shadow: false,
+            maxWidth: box.w * 0.3,
+          });
+          return;
+        }
+        inkText(ctx, label, x, rowY + mini + 14, {
+          size: recipeLabel,
+          fill: INK,
+          outline: 'none',
+          shadow: false,
+          maxWidth: box.w * 0.3,
+        });
+      };
+      drawRecipeName(towerLabel(recipe.a), leftX);
+      drawRecipeName(towerLabel(recipe.b), midX);
+      drawRecipeName(towerLabel(recipe.c), rightX);
+      const recipeWrap = [recipe.a, recipe.b, recipe.c].some((kind) => towerLabel(kind).includes(' '));
+      textY = rowY + mini + (recipeWrap ? 42 : 32);
     }
 
     const words = blurb.split(' ');

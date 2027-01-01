@@ -409,6 +409,18 @@ const TRIPLE_BLURB: Record<TripleKind, string> = {
   meltcrusher: 'A corrosive explosive punch. Heavy hits on shells and Metal Ants. Any order works.',
   megagatherer: 'Three Gatherers on one square. Pulls more bricks than a Turbo Gatherer. Any order works.',
   frozenrazor: 'Icy sticky spikes on the floor. Slows, chills, and shreds walkers. Any order works.',
+  boomerangstorm: 'Three Boomerang Bricks on one square. Throws three boomerangs at once. Any order works.',
+  supermagnet: 'Three Magnet Bricks. Pulls bugs back in its row and the rows next to it. Any order works.',
+  prismlaser: 'Laser, Ice Shock, and Tingling. A beam that chills bugs and zaps them. Any order works.',
+  meltdownlaser: 'Laser, Corroding Stud, and Blaster. A melty beam that blows up shells. Any order works.',
+  lasercastle: 'Laser, Repair Brick, and Wall. A tough wall with a beam that fixes nearby Legos. Any order works.',
+  starblaster: 'Laser, Boomerang Brick, and Shooter. Fires studs, a beam, and a boomerang. Any order works.',
+  spikepit: 'Magnet, Spike Brick, and Glue Trap. Pulls bugs back onto sticky spikes. Any order works.',
+  surpriseparty: 'Brick Trick, Magnet, and Blaster. Pretends to be a bug, pulls real bugs close, then goes boom. Any order works.',
+  fixitfactory: 'Repair Brick, Gatherer, and Wall. Collects bricks and fixes nearby Legos faster. Any order works.',
+  skysweeper: 'Boomerang, Lobber, and Spring. A boomerang that hits flyers on the way out and back. Any order works.',
+  iceknight: 'Repair Brick, Smacker, and Ice Shock. Punches, chills bugs, and fixes its friends. Any order works.',
+  thundertrick: 'Brick Trick, Tingling, and Lobber. Pretends to be a bug, then zaps everything around it. Any order works.',
 };
 
 const BUG_TRAITS: Record<EnemyKind, string[]> = {
@@ -589,6 +601,7 @@ const AIR_MERGES: ReadonlySet<string> = new Set([
   'magnetlobber',
   'skylaser',
   'repairlobber',
+  'skysweeper',
 ]);
 
 export function mergeRole(kind: MergeKind): string {
