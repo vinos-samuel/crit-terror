@@ -450,6 +450,18 @@ export type SpriteName =
   | 'repairboomerang'
   | 'repairmagnet'
   | 'repairlaser'
+  | 'boomerangstorm'
+  | 'supermagnet'
+  | 'prismlaser'
+  | 'meltdownlaser'
+  | 'lasercastle'
+  | 'starblaster'
+  | 'spikepit'
+  | 'surpriseparty'
+  | 'fixitfactory'
+  | 'skysweeper'
+  | 'iceknight'
+  | 'thundertrick'
   | 'termiteA'
   | 'termiteB'
   | 'smokeBugA'
@@ -2875,6 +2887,159 @@ const drawFrozenRazor: Drawer = (ctx, rng) => {
   eye(ctx, rng, 56, 74, 3.8, 0.2, 0, 0.5);
 };
 
+const drawBoomerangStorm: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 44);
+  brickBlock(ctx, rng, 8, 54, 78, 32, 8, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 4);
+  mortar(ctx, rng, 8, 54, 78, 32, 2);
+  brickBlock(ctx, rng, 22, 30, 40, 24, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
+  mortar(ctx, rng, 22, 30, 40, 24, 2);
+  drawBoom(ctx, rng, 28, 18, 0.48);
+  drawBoom(ctx, rng, 52, 12, 0.56);
+  drawBoom(ctx, rng, 76, 18, 0.48);
+  eye(ctx, rng, 32, 68, 4.4, 0.4, 0, 0.5);
+  eye(ctx, rng, 50, 68, 4.4, 0.4, 0, 0.5);
+};
+
+const drawSuperMagnet: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 44);
+  brickBlock(ctx, rng, 8, 52, 76, 34, 8, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 4);
+  mortar(ctx, rng, 8, 52, 76, 34, 2);
+  drawHorseshoe(ctx, rng, 28, 28, 0.72);
+  drawHorseshoe(ctx, rng, 50, 20, 0.86);
+  drawHorseshoe(ctx, rng, 74, 28, 0.72);
+  eye(ctx, rng, 32, 68, 4.4, 0.3, 0, 0.5);
+  eye(ctx, rng, 50, 68, 4.4, 0.3, 0, 0.5);
+};
+
+const drawPrismLaser: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 10, 54, 70, 32, 8, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 3);
+  mortar(ctx, rng, 10, 54, 70, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 28, 24, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 2);
+  mortar(ctx, rng, 16, 30, 28, 24, 2);
+  brickBlock(ctx, rng, 46, 28, 26, 22, 6, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 2);
+  mortar(ctx, rng, 46, 28, 26, 22, 2);
+  drawLaserNozzle(ctx, rng, 48, 34, 1.02);
+  shape(ctx, ellipsePts(24, 22, 5, 5, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+  line(ctx, [{ x: 58, y: 18 }, { x: 64, y: 8 }, { x: 60, y: 14 }, { x: 70, y: 6 }], rng, 2.2, PAL.zapHi);
+  eye(ctx, rng, 28, 68, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.2, 0.4, 0, 0.5);
+};
+
+const drawMeltdownLaser: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 10, 54, 70, 32, 8, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 3);
+  mortar(ctx, rng, 10, 54, 70, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 30, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
+  mortar(ctx, rng, 16, 30, 30, 24, 2);
+  drawLaserNozzle(ctx, rng, 46, 32, 1.0);
+  shape(ctx, ellipsePts(74, 52, 12, 10, 12), rng, { fill: PAL.crimson, lw: 2.4 });
+  shape(ctx, ellipsePts(74, 48, 6, 4, 8), rng, { fill: PAL.orange, stroke: 'none' });
+  line(ctx, [{ x: 74, y: 42 }, { x: 80, y: 30 }], rng, 2.2, PAL.gold);
+  eye(ctx, rng, 28, 68, 4.2, 0.35, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.2, 0.35, 0, 0.5);
+};
+
+const drawLaserCastle: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 44);
+  brickBlock(ctx, rng, 8, 42, 72, 42, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+  mortar(ctx, rng, 8, 42, 72, 42, 3);
+  brickBlock(ctx, rng, 18, 20, 48, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
+  mortar(ctx, rng, 18, 20, 48, 24, 2);
+  drawLaserNozzle(ctx, rng, 46, 24, 0.95);
+  drawRepairCross(ctx, rng, 28, 62, 1.0);
+  drawRepairArm(ctx, rng, 58, 40, 1.05);
+  eye(ctx, rng, 30, 68, 4.6, 0.35, 0, 0.5);
+  eye(ctx, rng, 48, 68, 4.6, 0.35, 0, 0.5);
+};
+
+const drawStarBlaster: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 8, 54, 74, 32, 8, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 3);
+  mortar(ctx, rng, 8, 54, 74, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 30, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
+  mortar(ctx, rng, 16, 30, 30, 24, 2);
+  shape(ctx, rectPts(48, 36, 24, 12, 3), rng, { fill: PAL.gray, lw: 2.4 });
+  shape(ctx, ellipsePts(74, 42, 3, 6, 8), rng, { fill: INK, lw: 1.5, sketch: false });
+  drawLaserNozzle(ctx, rng, 44, 28, 0.92);
+  drawBoom(ctx, rng, 78, 18, 0.5);
+  eye(ctx, rng, 28, 68, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.2, 0.4, 0, 0.5);
+};
+
+const drawSpikePit: Drawer = (ctx, rng) => {
+  const plate = rectPts(6, 56, 88, 30, 4);
+  shape(ctx, plate, rng, { fill: PAL.steel, lw: 3 });
+  hatch(ctx, rectPts(8, 72, 84, 12, 3), rng, PAL.steelDark, 4, 1, 0.28);
+  shape(ctx, ellipsePts(50, 78, 34, 8, 14), rng, { fill: PAL.yellow, lw: 2, sketch: false });
+  spikeNub(ctx, rng, 22, 58, 20);
+  spikeNub(ctx, rng, 40, 54, 26);
+  spikeNub(ctx, rng, 58, 54, 24);
+  spikeNub(ctx, rng, 74, 58, 18);
+  brickBlock(ctx, rng, 36, 40, 28, 18, 5, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 2);
+  drawHorseshoe(ctx, rng, 50, 46, 0.62);
+  eye(ctx, rng, 40, 74, 3.8, 0.2, 0, 0.5);
+  eye(ctx, rng, 56, 74, 3.8, 0.2, 0, 0.5);
+};
+
+const drawSurpriseParty: Drawer = (ctx, rng) => {
+  trickBugBody(ctx, rng, PAL.trick, PAL.trickHi, PAL.trickDeep);
+  brickBlock(ctx, rng, 62, 28, 22, 16, 4, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 1);
+  drawHorseshoe(ctx, rng, 74, 34, 0.48);
+  shape(ctx, ellipsePts(26, 70, 12, 10, 12), rng, { fill: PAL.crimson, lw: 2.4 });
+  shape(ctx, ellipsePts(26, 66, 6, 4, 8), rng, { fill: PAL.orange, stroke: 'none' });
+  line(ctx, [{ x: 26, y: 60 }, { x: 20, y: 50 }], rng, 2.2, PAL.gold);
+  stud(ctx, rng, 50, 30, 5, PAL.yellowHi, PAL.goldDark);
+};
+
+const drawFixItFactory: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 44);
+  brickBlock(ctx, rng, 8, 44, 72, 40, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+  mortar(ctx, rng, 8, 44, 72, 40, 2);
+  brickBlock(ctx, rng, 20, 22, 36, 22, 6, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+  mortar(ctx, rng, 20, 22, 36, 22, 2);
+  drawRepairCross(ctx, rng, 28, 62, 1.05);
+  drawRepairArm(ctx, rng, 60, 38, 1.1);
+  stud(ctx, rng, 76, 56, 7, PAL.goldHi, PAL.gold);
+  eye(ctx, rng, 30, 68, 4.4, 0.35, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.4, 0.35, 0, 0.5);
+};
+
+const drawSkySweeper: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 10, 52, 68, 32, 8, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 3);
+  mortar(ctx, rng, 10, 52, 68, 32, 2);
+  brickBlock(ctx, rng, 18, 30, 32, 22, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
+  mortar(ctx, rng, 18, 30, 32, 22, 2);
+  line(ctx, [{ x: 52, y: 28 }, { x: 74, y: 14 }], rng, 3, PAL.orangeDark);
+  coil(ctx, rng, 64, 54, 32, false);
+  drawBoom(ctx, rng, 78, 22, 0.52);
+  eye(ctx, rng, 28, 66, 4.2, 0.35, 0, 0.5);
+  eye(ctx, rng, 46, 66, 4.2, 0.35, 0, 0.5);
+};
+
+const drawIceKnight: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 91, 42);
+  brickBlock(ctx, rng, 10, 52, 60, 32, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 3);
+  mortar(ctx, rng, 10, 52, 60, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 28, 22, 6, { front: PAL.repair, top: PAL.repairHi, side: PAL.repairDeep }, 2);
+  mortar(ctx, rng, 16, 30, 28, 22, 2);
+  shape(ctx, ellipsePts(76, 42, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+  drawRepairCross(ctx, rng, 28, 66, 0.95);
+  drawRepairArm(ctx, rng, 52, 36, 1.0);
+  shape(ctx, ellipsePts(22, 24, 5, 5, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+  eye(ctx, rng, 28, 68, 4.2, 0.35, 0, 0.5);
+  eye(ctx, rng, 44, 68, 4.2, 0.35, 0, 0.5);
+};
+
+const drawThunderTrick: Drawer = (ctx, rng) => {
+  trickBugBody(ctx, rng, PAL.zapBlue, PAL.blueTop, PAL.zapDeep);
+  brickBlock(ctx, rng, 58, 26, 24, 14, 4, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 1);
+  line(ctx, [{ x: 70, y: 30 }, { x: 86, y: 18 }], rng, 2.8, PAL.orangeDark);
+  line(ctx, [{ x: 64, y: 22 }, { x: 70, y: 10 }, { x: 66, y: 16 }, { x: 76, y: 6 }], rng, 2.4, PAL.zapHi);
+  stud(ctx, rng, 48, 30, 5, PAL.yellowHi, PAL.goldDark);
+};
+
 function trickBugBody(ctx: CanvasRenderingContext2D, rng: Rng, fill: string, hi: string, deep: string) {
   ground(ctx, rng, 50, 90, 34);
   shape(ctx, ellipsePts(50, 58, 32, 26, 18), rng, { fill, lw: 3.3 });
@@ -4040,6 +4205,18 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   repairboomerang: drawRepairMerge(PAL.boom, PAL.boomHi, PAL.boomDeep, 'boom'),
   repairmagnet: drawRepairMerge(PAL.magnet, PAL.magnetHi, PAL.magnetDeep, 'magnet'),
   repairlaser: drawRepairLaser,
+  boomerangstorm: drawBoomerangStorm,
+  supermagnet: drawSuperMagnet,
+  prismlaser: drawPrismLaser,
+  meltdownlaser: drawMeltdownLaser,
+  lasercastle: drawLaserCastle,
+  starblaster: drawStarBlaster,
+  spikepit: drawSpikePit,
+  surpriseparty: drawSurpriseParty,
+  fixitfactory: drawFixItFactory,
+  skysweeper: drawSkySweeper,
+  iceknight: drawIceKnight,
+  thundertrick: drawThunderTrick,
   termiteA: drawTermite(0),
   termiteB: drawTermite(1),
   smokeBugA: drawSmokeBug(0),

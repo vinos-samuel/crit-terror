@@ -530,6 +530,18 @@ function handleEvents(events: GameEvent[]) {
           meltcrusher: ['#c8f08a', '#ffb15a'],
           megagatherer: ['#ffe27a', '#fff3a6'],
           frozenrazor: ['#c8f2ff', '#f8d55a'],
+          boomerangstorm: ['#ffd08a', '#fff3a6'],
+          supermagnet: ['#f0a0aa', '#fff3a6'],
+          prismlaser: ['#9aeff8', '#c8f2ff'],
+          meltdownlaser: ['#c8f08a', '#9aeff8'],
+          lasercastle: ['#f4a19a', '#9aeff8'],
+          starblaster: ['#a3c2f5', '#ffd08a'],
+          spikepit: ['#d5dde6', '#f8d55a'],
+          surpriseparty: ['#e8b8f0', '#ffb15a'],
+          fixitfactory: ['#ffe27a', '#b6e08a'],
+          skysweeper: ['#ffd7a8', '#ffd08a'],
+          iceknight: ['#c8f2ff', '#b6e08a'],
+          thundertrick: ['#fff3a0', '#e8b8f0'],
           trickwall: ['#e8b8f0', '#f4a19a'],
           trickshot: ['#e8b8f0', '#a3c2f5'],
           tricklob: ['#e8b8f0', '#ffd7a8'],
@@ -1677,6 +1689,55 @@ async function boot() {
     view.screen = 'sheet';
     view.sheetKind = 'merges';
     view.hold = true;
+  } else if (shot === 'triples2-sheet') {
+    view.screen = 'sheet';
+    view.sheetKind = 'triples2';
+    view.hold = true;
+  } else if (shot === 'triples2-board') {
+    const g = new Game(mulberry32(24), 2);
+    g.bricks = 4000;
+    const plant = (a: TowerKind, b: TowerKind, c: TowerKind, row: number, col: number) => {
+      g.place(a, row, col);
+      g.place(b, row, col);
+      g.place(c, row, col);
+    };
+    plant('boomerang', 'boomerang', 'boomerang', 0, 1);
+    plant('magnet', 'magnet', 'magnet', 1, 1);
+    plant('laser', 'ice', 'tingling', 2, 1);
+    plant('laser', 'repair', 'wall', 3, 1);
+    plant('magnet', 'spikebrick', 'trap', 4, 2);
+    plant('repair', 'gatherer', 'wall', 2, 3);
+    plant('boomerang', 'lobber', 'spring', 0, 3);
+    plant('repair', 'smacker', 'ice', 1, 3);
+    g.insertEnemy('blob', 2, 6.2, { age: 1.1 });
+    g.insertEnemy('flyingAnt', 0, 6.6, { age: 0.8 });
+    g.insertEnemy('beetle', 1, 5.8, { age: 0.9, hp: 90 });
+    g.insertEnemy('roller', 3, 6.4, { age: 0.6 });
+    g.insertEnemy('lakeLice', 2, 7.2, { age: 0.5 });
+    g.startWave();
+    g.drainEvents();
+    view.game = g;
+    view.screen = 'play';
+    view.hold = false;
+    view.paused = false;
+    renderer.setTheme('lawn');
+  } else if (shot === 'triples2-banner') {
+    const g = new Game(mulberry32(25), 2);
+    g.bricks = 800;
+    g.place('laser', 2, 3);
+    g.place('ice', 2, 3);
+    g.place('tingling', 2, 3);
+    g.place('shooter', 1, 1);
+    g.insertEnemy('blob', 2, 6.4, { age: 1 });
+    g.drainEvents();
+    view.game = g;
+    view.screen = 'play';
+    view.hold = true;
+    view.paused = false;
+    renderer.setTheme('lawn');
+    handleEvents([{ type: 'merge', row: 2, col: 3, paid: 50, into: 'prismlaser' }]);
+    for (const fx of view.effects) fx.t = Math.min(0.24, fx.dur * 0.2);
+    view.freezeFx = true;
   } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12' || shot === '13' || shot === '14' || shot === '15') {
     const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
     view.game = makeShowcase(level);
@@ -1976,6 +2037,7 @@ function uiSnapshot() {
     targets['almanac-close'] = cssRect(A.close);
     targets['almanac-tab-legos'] = cssRect(A.tabs.legos);
     targets['almanac-tab-merges'] = cssRect(A.tabs.merges);
+    targets['almanac-tab-triples'] = cssRect(A.tabs.triples);
     targets['almanac-tab-bugs'] = cssRect(A.tabs.bugs);
     if (A.paged) {
       targets['almanac-prev'] = cssRect(A.prev);

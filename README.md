@@ -197,8 +197,20 @@ Available from Level 2 and in Endless. Order does not matter. You pay only the b
 | Smacker + Corroding + Blaster | **Melt Crusher** | 140 |
 | Gatherer + Gatherer + Gatherer | **Mega Gatherer** | 90 |
 | Ice Shock + Trap + Spike Brick | **Frozen Razor** | 120 |
+| Boomerang Brick + Boomerang Brick + Boomerang Brick | **Boomerang Storm** | 150 |
+| Magnet Brick + Magnet Brick + Magnet Brick | **Super Magnet** | 120 |
+| Laser Brick + Ice Shock + Tingling Studder | **Prism Laser** | 160 |
+| Laser Brick + Corroding Stud + Blaster | **Meltdown Laser** | 150 |
+| Laser Brick + Repair Brick + Wall | **Laser Castle** | 140 |
+| Laser Brick + Boomerang Brick + Shooter | **Star Blaster** | 160 |
+| Magnet Brick + Spike Brick + Glue Trap | **Spike Pit** | 110 |
+| Brick Trick + Magnet Brick + Blaster | **Surprise Party** | 130 |
+| Repair Brick + Gatherer + Wall | **Fix-It Factory** | 110 |
+| Boomerang Brick + Lobber + Spring | **Sky Sweeper** | 150 |
+| Repair Brick + Smacker + Ice Shock | **Ice Knight** | 140 |
+| Brick Trick + Tingling Studder + Lobber | **Thunder Trick** | 150 |
 
-The Almanac **TRIPLES (12)** tab lists each recipe, cost, HP, and job.
+The Almanac **TRIPLES (24)** tab lists each recipe, cost, HP, and job.
 
 - **Bastion** — blocks and fires studs. Comic cue: **MERGE! / BASTION!**
 - **Missiler** — fires missiles. Shells (Armored Beetle, Chomp Crab, Shell Moth) take a big **CRACK!** Soft critters still get hit, with a smaller puff. Comic cue: **MISSILE! / LOCK ON!** Level 6's open hint teaches it, because that is when shells are the whole wave.
