@@ -58,7 +58,7 @@ import {
   towerLabel,
   type AlmanacTab,
 } from './almanac';
-import { pickDuoLayout, pickLayout, toolRect, type Layout, type Rect } from './layout';
+import { pickBattleLayout, pickDuoLayout, pickLayout, pickTeamLayout, toolRect, type Layout, type Rect } from './layout';
 import { DUO_BUG_PAGES, DUO_SLIME_MAX, duoBugCost, duoBugsOnPage } from './duo';
 import { formatScore, isLevelUnlocked, type Records, type RunOutcome } from './score';
 import type { Enemy, Game, Tower } from './sim';
@@ -122,6 +122,12 @@ export interface ViewState {
   selectedBug: EnemyKind | null;
   bugPage: number;
   denyBug: { kind: EnemyKind; t: number } | null;
+  /** Checkpoint 1 layout pictures. No play logic. */
+  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy';
+  teamLevel: 'EASY' | 'MEDIUM' | 'BOSS';
+  p1Bricks: number;
+  p2Bricks: number;
+  toolPageP2: 0 | 1 | 2;
 }
 
 export interface UiButton {
@@ -447,10 +453,18 @@ export class Renderer {
   }
 
   duoMode = false;
+  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' = null;
 
   setDuoMode(on: boolean) {
     if (this.duoMode === on && this.canvas.width > 0) return;
     this.duoMode = on;
+    this.resize();
+  }
+
+  setMockup(kind: null | 'chooser' | 'battle' | 'team' | 'trophy') {
+    if (this.mockup === kind && this.canvas.width > 0) return;
+    this.mockup = kind;
+    this.duoMode = kind === 'battle';
     this.resize();
   }
 
@@ -462,7 +476,14 @@ export class Renderer {
     this.canvas.height = Math.round(this.cssH * this.dpr);
     this.canvas.style.width = `${this.cssW}px`;
     this.canvas.style.height = `${this.cssH}px`;
-    this.L = this.duoMode ? pickDuoLayout(this.cssW, this.cssH) : pickLayout(this.cssW, this.cssH);
+    this.L =
+      this.mockup === 'battle'
+        ? pickBattleLayout(this.cssW, this.cssH)
+        : this.mockup === 'team' || this.mockup === 'trophy'
+          ? pickTeamLayout(this.cssW, this.cssH)
+          : this.duoMode
+            ? pickDuoLayout(this.cssW, this.cssH)
+            : pickLayout(this.cssW, this.cssH);
     this.scale = Math.min(this.cssW / this.L.W, this.cssH / this.L.H);
     this.offX = (this.cssW - this.L.W * this.scale) / 2;
     this.offY = (this.cssH - this.L.H * this.scale) / 2;
@@ -525,8 +546,9 @@ export class Renderer {
                     : 0;
     drawFortress(fctx, L, mulberry32(11 + themeSeed), theme);
     drawLawn(fctx, L, mulberry32(21 + themeSeed), theme);
-    if (this.duoMode) drawBugHouse(fctx, L, mulberry32(51 + themeSeed));
-    else drawRift(fctx, L, mulberry32(31 + themeSeed), theme);
+    if (this.mockup === 'battle' || (this.duoMode && this.mockup !== 'team' && this.mockup !== 'trophy')) {
+      drawBugHouse(fctx, L, mulberry32(51 + themeSeed));
+    } else drawRift(fctx, L, mulberry32(31 + themeSeed), theme);
     this.drawBanner(fctx, L.banner, mulberry32(41));
   }
 
@@ -574,6 +596,13 @@ export class Renderer {
     const ctx = this.ctx;
     this.boardLevels = { ...v.wallet.levels };
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (v.mockup === 'chooser') {
+      ctx.drawImage(this.paperLayer, 0, 0);
+      this.designTransform(ctx);
+      this.drawChooser(v);
+      this.drawLegoButton(v, 'title');
+      return;
+    }
     if (v.screen === 'modes' || v.screen === 'title' || v.screen === 'howto') {
       ctx.drawImage(this.paperLayer, 0, 0);
       this.designTransform(ctx);
@@ -603,7 +632,11 @@ export class Renderer {
     this.designTransform(ctx, sx, sy);
     this.drawScene(v);
     this.designTransform(ctx);
-    if (v.duo && v.game.phase !== 'won' && v.game.phase !== 'lost') {
+    if (v.mockup === 'battle') {
+      this.drawBattleMockHud(v);
+    } else if (v.mockup === 'team' || v.mockup === 'trophy') {
+      this.drawTeamMockHud(v);
+    } else if (v.duo && v.game.phase !== 'won' && v.game.phase !== 'lost') {
       this.drawDuoHud(v);
       this.drawDuoToolbar(v);
     } else if (!v.duo) {
@@ -614,7 +647,8 @@ export class Renderer {
     this.drawEffects(v, true);
     this.drawToast(v);
     const g = v.game;
-    if (v.duo && (g.phase === 'won' || g.phase === 'lost')) this.drawDuoTrophy(v, g.phase === 'won' ? 1 : 2);
+    if (v.mockup === 'trophy') this.drawTeamTrophy(v);
+    else if (v.duo && (g.phase === 'won' || g.phase === 'lost')) this.drawDuoTrophy(v, g.phase === 'won' ? 1 : 2);
     else if (g.phase === 'won' || g.phase === 'lost') this.drawOverlay(v, g.phase);
     else if (v.almanacOpen) this.drawAlmanac(v);
     else if (v.paused) this.drawOverlay(v, 'pause');
@@ -748,6 +782,7 @@ export class Renderer {
     const t = v.time;
     const frame = this.boil(t);
 
+    if (v.mockup === 'team' || v.mockup === 'trophy') this.drawTeamLanes();
     if (!v.duo) this.drawRiftArrows(t, g.theme);
     this.drawScorched(g, t);
     if (v.duo && v.game.phase !== 'won' && v.game.phase !== 'lost') this.drawHouseHealth(v);
@@ -3515,6 +3550,437 @@ export class Renderer {
       ctx.restore();
     }
   }
+
+  private drawChooser(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const C = chooserLayout(L);
+    this.drawBanner(ctx, C.banner, mulberry32(41));
+    inkText(ctx, 'Two players. Team Up, or Bug Battle.', C.subtitle.x, C.subtitle.y, {
+      size: L.portrait ? 24 : 26,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+      maxWidth: L.W - 48,
+    });
+    const frame = this.boil(v.time);
+    const ty = this.button(C.team, GREEN_BTN, 2601, { lift: v.hoverUi === 'team-up' ? 4 : 0, radius: 22 });
+    inkText(ctx, 'Team Up', C.team.x + C.team.w / 2, ty + C.team.h * 0.36, {
+      size: L.portrait ? 36 : 40,
+      fill: '#fffdf7',
+    });
+    inkText(ctx, 'Both guard the fort. Easy, Medium, Boss.', C.team.x + C.team.w / 2, ty + C.team.h * 0.66, {
+      size: L.portrait ? 18 : 20,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+      maxWidth: C.team.w - 36,
+    });
+    this.drawSprite('shooter', C.team.x + 58, ty + C.team.h - 16, L.portrait ? 64 : 78, frame);
+    this.drawSprite('wall0', C.team.x + C.team.w - 58, ty + C.team.h - 14, L.portrait ? 58 : 70, frame);
+    const by = this.button(C.battle, PAL.orange, 2602, { lift: v.hoverUi === 'bug-battle' ? 4 : 0, radius: 22 });
+    inkText(ctx, 'Bug Battle', C.battle.x + C.battle.w / 2, by + C.battle.h * 0.36, {
+      size: L.portrait ? 36 : 40,
+      fill: '#fffdf7',
+    });
+    inkText(ctx, 'P1 builds Legos. P2 sends bugs.', C.battle.x + C.battle.w / 2, by + C.battle.h * 0.66, {
+      size: L.portrait ? 18 : 20,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+      maxWidth: C.battle.w - 36,
+    });
+    this.drawSprite('shooter', C.battle.x + 58, by + C.battle.h - 16, L.portrait ? 64 : 78, frame);
+    this.drawCritter('blob', C.battle.x + C.battle.w - 58, by + C.battle.h - 14, L.portrait ? 58 : 72, frame, v.time);
+    const ky = this.button(C.back, PAL.yellow, 2603, { lift: v.hoverUi === 'chooser-back' ? 4 : 0, radius: 18 });
+    inkText(ctx, 'Back', C.back.x + C.back.w / 2, ky + C.back.h / 2, { size: 30, fill: INK, outline: 'none' });
+  }
+
+  private drawTeamLanes() {
+    const L = this.L;
+    const ctx = this.ctx;
+    const split = L.lawn.y + 3 * L.cellH;
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = PAL.blue;
+    ctx.fillRect(L.lawn.x, L.lawn.y, L.lawn.w, 3 * L.cellH);
+    ctx.fillStyle = PAL.purple;
+    ctx.fillRect(L.lawn.x, split, L.lawn.w, 2 * L.cellH);
+    ctx.restore();
+    line(
+      ctx,
+      [
+        { x: L.lawn.x + 4, y: split },
+        { x: L.lawn.x + L.lawn.w - 4, y: split },
+      ],
+      mulberry32(2610),
+      6,
+      INK,
+      1.2,
+    );
+  }
+
+  private drawSideWash(zone: Rect | undefined, fill: string, seed: number) {
+    if (!zone) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    shape(ctx, rectPts(zone.x + 4, zone.y + 4, zone.w - 8, zone.h - 8, 18), mulberry32(seed), {
+      fill,
+      stroke: 'none',
+    });
+    ctx.restore();
+  }
+
+  private drawBrickPill(r: Rect, amount: number, seed: number) {
+    this.pill(r, seed);
+    const is = r.h * 0.78;
+    this.ctx.drawImage(sprite('brickIcon', this.px(is), 0), r.x + 8, r.y + (r.h - is) / 2, is, is);
+    inkText(this.ctx, String(amount), r.x + is + 8 + (r.w - is - 16) / 2, r.y + r.h / 2, {
+      size: r.h * 0.52,
+      fill: '#fffdf7',
+      shadow: false,
+      lw: 0,
+      outline: 'none',
+    });
+  }
+
+  private drawPauseGlyph(v: ViewState) {
+    const pb = this.L.pauseBtn;
+    const lift = v.hoverUi === 'pause' ? -2 : 0;
+    this.pill({ ...pb, y: pb.y + lift }, 104);
+    const ctx = this.ctx;
+    const cx = pb.x + pb.w / 2;
+    const cy = pb.y + pb.h / 2 + lift;
+    const bh = pb.h * 0.42;
+    for (const dx of [-bh * 0.28, bh * 0.28]) {
+      shape(ctx, rectPts(cx + dx - bh * 0.12, cy - bh / 2, bh * 0.24, bh, 3), mulberry32(6), {
+        fill: '#fffdf7',
+        stroke: '#fffdf7',
+        lw: 2,
+        sketch: false,
+      });
+    }
+  }
+
+  private toolFill(kind: TowerKind): string {
+    const fills: Partial<Record<TowerKind, string>> = {
+      wall: PAL.red,
+      shooter: PAL.blue,
+      lobber: PAL.orange,
+      smacker: PAL.red,
+      ice: PAL.ice,
+      spikebrick: PAL.steel,
+      trap: PAL.yellow,
+      gatherer: PAL.gold,
+      blaster: PAL.crimson,
+      spring: PAL.spring,
+      tingling: PAL.zap,
+      corroding: PAL.acid,
+      bricktrick: PAL.trick,
+      boomerang: PAL.boom,
+      magnet: PAL.magnet,
+    };
+    return fills[kind] ?? PAL.blue;
+  }
+
+  private drawMockTools(
+    v: ViewState,
+    slots: Rect[],
+    page: 0 | 1 | 2,
+    bricks: number,
+    selected: TowerKind | null,
+    seed0: number,
+  ) {
+    const frame = this.boil(v.time);
+    toolsOnPage(page).forEach((kind, i) => {
+      const r = slots[i];
+      if (!r) return;
+      const stats = TOWERS[kind];
+      const affordable = bricks >= stats.cost;
+      const lift = selected === kind ? 6 : 0;
+      const y = this.button(r, affordable ? this.toolFill(kind) : '#9aa3ad', seed0 + i, {
+        lift,
+        selected: selected === kind,
+        radius: 16,
+      });
+      inkText(this.ctx, stats.label, r.x + r.w / 2, y + 15, {
+        size: 13,
+        fill: '#fffdf7',
+        maxWidth: r.w - 10,
+      });
+      this.drawTowerSprite(kind, r.x + r.w / 2 - 8, y + r.h - 8, Math.min(44, r.h - 36), frame, 1);
+      inkText(this.ctx, String(stats.cost), r.x + r.w - 18, y + r.h - 16, {
+        size: 15,
+        fill: affordable ? '#fffdf7' : '#ffd0cc',
+        outline: 'none',
+        shadow: false,
+      });
+    });
+  }
+
+  private drawBattleMockHud(v: ViewState) {
+    const L = this.L;
+    const g = v.game;
+    this.drawSideWash(L.p1Zone, PAL.blue, 2701);
+    this.drawSideWash(L.p2Zone, PAL.purple, 2702);
+    if (L.p1Tag) {
+      this.pill(L.p1Tag, 2703, '#2f6fbf');
+      inkText(this.ctx, 'P1', L.p1Tag.x + L.p1Tag.w / 2, L.p1Tag.y + L.p1Tag.h * 0.36, {
+        size: 20,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+      });
+      inkText(this.ctx, 'LEGOS', L.p1Tag.x + L.p1Tag.w / 2, L.p1Tag.y + L.p1Tag.h * 0.72, {
+        size: 14,
+        fill: '#d6e6ff',
+        shadow: false,
+        outline: 'none',
+      });
+    }
+    if (L.p1Bricks) this.drawBrickPill(L.p1Bricks, g.bricks, 2704);
+    this.drawPauseGlyph(v);
+    this.drawMockTools(v, L.toolSlots, v.toolPage, g.bricks, v.selected, 2710);
+    const fy = this.button(L.pageFlip, PAL.yellow, 2720, { lift: v.hoverUi === 'page' ? 3 : 0, radius: 16 });
+    inkText(this.ctx, `${v.toolPage + 1}/3  FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
+      size: 16,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+      maxWidth: L.pageFlip.w - 10,
+    });
+
+    const slime = L.slimeBar;
+    if (slime) {
+      this.pill(slime, 2730, '#5a3d86');
+      inkText(this.ctx, 'P2', slime.x + slime.w / 2, slime.y + 18, {
+        size: 20,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+      });
+      inkText(this.ctx, 'BUGS', slime.x + slime.w / 2, slime.y + 38, {
+        size: 13,
+        fill: '#eadcff',
+        shadow: false,
+        outline: 'none',
+      });
+      const ratio = Math.max(0, Math.min(1, g.slime / DUO_SLIME_MAX));
+      this.ctx.save();
+      this.ctx.beginPath();
+      this.ctx.roundRect(slime.x + 12, slime.y + 50, (slime.w - 24) * ratio, 16, 8);
+      this.ctx.fillStyle = '#8fd15a';
+      this.ctx.fill();
+      this.ctx.restore();
+      inkText(this.ctx, `${Math.floor(g.slime)}`, slime.x + slime.w / 2, slime.y + 74, {
+        size: 16,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+      });
+    }
+
+    const bugs = duoBugsOnPage(v.bugPage);
+    (L.bugSlots ?? []).forEach((r, i) => {
+      const kind = bugs[i];
+      if (!kind) return;
+      const cost = duoBugCost(kind);
+      const selected = v.selectedBug === kind;
+      const affordable = g.slime >= cost;
+      const y = this.button(r, selected ? '#f0c43a' : affordable ? PAL.purple : '#9aa3ad', 2740 + i, {
+        lift: selected ? 6 : 0,
+        selected,
+        radius: 16,
+      });
+      this.drawCritter(kind, r.x + r.w / 2, y + r.h - 26, Math.min(70, r.h - 50), this.boil(v.time), v.time);
+      inkText(this.ctx, ENEMIES[kind].label, r.x + r.w / 2, y + 18, {
+        size: 18,
+        fill: selected ? INK : '#fffdf7',
+        outline: selected ? 'none' : INK,
+        maxWidth: r.w - 16,
+      });
+      inkText(this.ctx, selected ? `PICKED  ${cost}` : `${cost} slime`, r.x + r.w / 2, y + r.h - 16, {
+        size: 16,
+        fill: selected ? INK : affordable ? '#fffdf7' : '#ffd0cc',
+        outline: 'none',
+        shadow: false,
+      });
+    });
+    const bugFlip = L.bugPageFlip;
+    if (bugFlip) {
+      const y = this.button(bugFlip, PAL.yellow, 2750, { lift: v.hoverUi === 'bug-page' ? 3 : 0, radius: 16 });
+      inkText(this.ctx, `BUGS ${v.bugPage + 1}/${DUO_BUG_PAGES}`, bugFlip.x + bugFlip.w / 2, y + bugFlip.h / 2, {
+        size: 18,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+    }
+    (L.rowBtns ?? []).forEach((r, i) => {
+      const y = this.button(r, v.selectedBug ? PAL.purple : '#cbb8f0', 2760 + i, { radius: 14 });
+      const cy = y + r.h / 2;
+      const rng = mulberry32(2770 + i);
+      const head = r.x + 16;
+      const tail = r.x + r.w - 14;
+      line(
+        this.ctx,
+        [
+          { x: tail, y: cy },
+          { x: head + 10, y: cy },
+        ],
+        rng,
+        5,
+        INK,
+        0.8,
+      );
+      shape(
+        this.ctx,
+        [
+          { x: head, y: cy },
+          { x: head + 16, y: cy - 10 },
+          { x: head + 14, y: cy },
+          { x: head + 16, y: cy + 10 },
+        ],
+        rng,
+        { fill: '#fffdf7', lw: 2.4, sketch: false, step: 6 },
+      );
+    });
+  }
+
+  private drawTeamMockHud(v: ViewState) {
+    const L = this.L;
+    const g = v.game;
+    const frame = this.boil(v.time);
+    this.drawSideWash(L.p1Zone, PAL.blue, 2801);
+    this.drawSideWash(L.p2Zone, PAL.purple, 2802);
+    if (L.p1Bricks) this.drawBrickPill(L.p1Bricks, v.p1Bricks, 2803);
+    if (L.p2Bricks) this.drawBrickPill(L.p2Bricks, v.p2Bricks, 2804);
+    this.pill(L.livesPill, 101);
+    const hs = Math.min(L.livesPill.h * 0.62, (L.livesPill.w - 20) / 3);
+    for (let i = 0; i < 3; i++) {
+      const name: SpriteName = i < g.lives ? 'heart' : 'heartEmpty';
+      const img = sprite(name, this.px(hs), frame);
+      const x = L.livesPill.x + L.livesPill.w / 2 + (i - 1) * hs * 1.1 - hs / 2;
+      this.ctx.drawImage(img, x, L.livesPill.y + (L.livesPill.h - hs) / 2, hs, hs);
+    }
+    if (L.teamLevel) {
+      this.pill(L.teamLevel, 2805, '#3d5a32');
+      inkText(this.ctx, 'TEAM', L.teamLevel.x + L.teamLevel.w / 2, L.teamLevel.y + L.teamLevel.h * 0.32, {
+        size: 14,
+        fill: '#d6f0c8',
+        shadow: false,
+        outline: 'none',
+      });
+      inkText(this.ctx, v.teamLevel, L.teamLevel.x + L.teamLevel.w / 2, L.teamLevel.y + L.teamLevel.h * 0.68, {
+        size: 18,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+      });
+    }
+    this.drawPauseGlyph(v);
+    if (L.p1Tag) {
+      this.pill(L.p1Tag, 2806, '#2f6fbf');
+      inkText(this.ctx, 'P1  TOP ROWS', L.p1Tag.x + L.p1Tag.w / 2, L.p1Tag.y + L.p1Tag.h / 2, {
+        size: 14,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+        maxWidth: L.p1Tag.w - 8,
+      });
+    }
+    if (L.p2Tag) {
+      this.pill(L.p2Tag, 2807, '#5a3d86');
+      inkText(this.ctx, 'P2  BOTTOM', L.p2Tag.x + L.p2Tag.w / 2, L.p2Tag.y + L.p2Tag.h / 2, {
+        size: 14,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+        maxWidth: L.p2Tag.w - 8,
+      });
+    }
+    this.drawMockTools(v, L.toolSlots, v.toolPage, v.p1Bricks, v.selected, 2810);
+    this.drawMockTools(v, L.toolSlots2, v.toolPageP2, v.p2Bricks, null, 2820);
+    const fy = this.button(L.pageFlip, PAL.yellow, 2830, { radius: 16 });
+    inkText(this.ctx, `${v.toolPage + 1}/3 FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
+      size: 15,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+      maxWidth: L.pageFlip.w - 8,
+    });
+    if (L.pageFlipP2) {
+      const y2 = this.button(L.pageFlipP2, PAL.yellow, 2831, { radius: 16 });
+      inkText(this.ctx, `${v.toolPageP2 + 1}/3 FLIP`, L.pageFlipP2.x + L.pageFlipP2.w / 2, y2 + L.pageFlipP2.h / 2, {
+        size: 15,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: L.pageFlipP2.w - 8,
+      });
+    }
+    if (L.giftP1) {
+      const gy = this.button(L.giftP1, PAL.blue, 2840, { radius: 16 });
+      inkText(this.ctx, 'Gift 20 bricks', L.giftP1.x + L.giftP1.w / 2, gy + L.giftP1.h / 2, {
+        size: 14,
+        fill: '#fffdf7',
+        maxWidth: L.giftP1.w - 10,
+      });
+    }
+    if (L.giftP2) {
+      const gy = this.button(L.giftP2, PAL.purple, 2841, { radius: 16 });
+      inkText(this.ctx, 'Gift 20 bricks', L.giftP2.x + L.giftP2.w / 2, gy + L.giftP2.h / 2, {
+        size: 14,
+        fill: '#fffdf7',
+        maxWidth: L.giftP2.w - 10,
+      });
+    }
+    if (v.mockup !== 'trophy') {
+      const start = L.startTeam ?? L.startBtn;
+      const sy = this.button(start, GREEN_BTN, 2850, { radius: 18 });
+      inkText(this.ctx, 'Start Wave', start.x + start.w / 2, sy + start.h / 2, {
+        size: 26,
+        fill: '#fffdf7',
+      });
+    }
+  }
+
+  private drawTeamTrophy(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const T = teamTrophyLayout(L);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(42,38,34,0.55)';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.restore();
+    const rng = mulberry32(2501);
+    shape(ctx, rectPts(T.panel.x + 6, T.panel.y + 8, T.panel.w, T.panel.h, 24), rng, { fill: 'rgba(42,38,34,0.3)', stroke: 'none' });
+    shape(ctx, rectPts(T.panel.x, T.panel.y, T.panel.w, T.panel.h, 24), rng, { fill: '#fff6d8', lw: 4.6 });
+    const trophyBottom = T.trophy.y + T.trophy.h;
+    drawTrophy(ctx, T.trophy.x + T.trophy.w / 2, trophyBottom, Math.min(T.trophy.w, T.trophy.h), mulberry32(2502), v.time);
+    const plateW = 240;
+    const plateH = 42;
+    const plateX = L.W / 2 - plateW / 2;
+    const plateY = trophyBottom + 6;
+    shape(ctx, rectPts(plateX, plateY, plateW, plateH, 10), mulberry32(2505), {
+      fill: '#2f8f4a',
+      lw: 3.4,
+    });
+    inkText(ctx, 'TEAM WIN!', L.W / 2, plateY + plateH / 2, {
+      size: 26,
+      fill: '#fffdf7',
+    });
+    inkText(ctx, 'The fort is safe!', L.W / 2, T.panel.y + T.panel.h * 0.62, {
+      size: L.portrait ? 36 : 48,
+      fill: '#2f8f4a',
+    });
+    const ay = this.button(T.again, PAL.blue, 2503, { lift: v.hoverUi === 'duo-again' ? 4 : 0, radius: 18 });
+    inkText(ctx, 'Play Again', T.again.x + T.again.w / 2, ay + T.again.h / 2, { size: 30, fill: '#fffdf7' });
+    const hy = this.button(T.home, PAL.yellow, 2504, { lift: v.hoverUi === 'duo-home' ? 4 : 0, radius: 18 });
+    inkText(ctx, 'Home', T.home.x + T.home.w / 2, hy + T.home.h / 2, { size: 30, fill: INK, outline: 'none' });
+  }
 }
 
 // ---------- static drawing helpers ----------
@@ -4162,6 +4628,36 @@ export function howtoLayout(L: Layout) {
     panel,
     play: { x: panel.x + pw / 2 + 10, y: by, w: bw, h: bh },
     back: { x: panel.x + pw / 2 - bw - 10, y: by, w: bw, h: bh },
+  };
+}
+
+export function chooserLayout(L: Layout) {
+  if (L.portrait) {
+    return {
+      banner: { x: 40, y: 24, w: 640, h: 80 },
+      subtitle: { x: 360, y: 130 },
+      team: { x: 70, y: 180, w: 580, h: 200 },
+      battle: { x: 70, y: 400, w: 580, h: 200 },
+      back: { x: 220, y: 620, w: 280, h: 84 },
+    };
+  }
+  return {
+    banner: { x: 290, y: 28, w: 700, h: 72 },
+    subtitle: { x: 640, y: 128 },
+    team: { x: 140, y: 176, w: 460, h: 300 },
+    battle: { x: 680, y: 176, w: 460, h: 300 },
+    back: { x: 500, y: 520, w: 280, h: 88 },
+  };
+}
+
+export function teamTrophyLayout(L: Layout) {
+  const base = duoTrophyLayout(L);
+  const bh = 88;
+  const by = base.panel.y + base.panel.h - bh - 22;
+  return {
+    ...base,
+    again: { ...base.again, y: by, h: bh },
+    home: { ...base.home, y: by, h: bh },
   };
 }
 

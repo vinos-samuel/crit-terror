@@ -6,7 +6,9 @@ import { LEVELS, LEVEL_IDS, MERGE_CUE, TOWERS, nextLevelId, nextToolPage, toolsO
 import { mulberry32 } from './ink';
 import { cellAt, hit, toolRect } from './layout';
 import {
+  chooserLayout,
   duoTrophyLayout,
+  teamTrophyLayout,
   howtoLayout,
   modeLayout,
   overlayExtra,
@@ -73,6 +75,11 @@ const view: ViewState = {
   selectedBug: null,
   bugPage: 0,
   denyBug: null,
+  mockup: null,
+  teamLevel: 'MEDIUM',
+  p1Bricks: 160,
+  p2Bricks: 140,
+  toolPageP2: 0,
 };
 
 function newGame(level?: LevelId, endless?: boolean) {
@@ -127,11 +134,90 @@ function goHome() {
   view.screen = 'modes';
   view.paused = false;
   view.duo = false;
+  view.mockup = null;
   view.almanacOpen = false;
   view.almanacHeldPause = false;
   view.selected = null;
   view.selectedBug = null;
+  renderer.setMockup(null);
   renderer.setDuoMode(false);
+}
+
+function showChooser() {
+  view.mockup = 'chooser';
+  view.screen = 'modes';
+  view.duo = false;
+  view.paused = false;
+  view.hold = true;
+  view.almanacOpen = false;
+  renderer.setMockup('chooser');
+  renderer.setTheme('lawn');
+}
+
+function showBattleMock() {
+  const g = new Game(mulberry32(4), 2, false, 0, view.wallet.levels, true);
+  g.bricks = 800;
+  g.slime = 48;
+  g.houseHp = 2680;
+  g.place('shooter', 0, 1);
+  g.place('wall', 1, 3);
+  g.place('shooter', 2, 1);
+  g.place('lobber', 2, 2);
+  g.place('wall', 3, 4);
+  g.place('ice', 4, 1);
+  g.insertEnemy('blob', 1, 6.4, { age: 1.1 });
+  g.insertEnemy('beetle', 3, 5.6, { age: 0.9 });
+  g.insertEnemy('roller', 4, 7.2, { age: 0.7 });
+  g.bricks = 180;
+  g.drainEvents();
+  view.game = g;
+  view.mockup = 'battle';
+  view.duo = true;
+  view.screen = 'play';
+  view.hold = true;
+  view.paused = false;
+  view.selected = 'shooter';
+  view.selectedBug = 'blob';
+  view.toolPage = 0;
+  view.bugPage = 0;
+  view.effects = [];
+  renderer.setMockup('battle');
+  renderer.setTheme('lawn');
+}
+
+function showTeamMock(trophy = false) {
+  const g = new Game(mulberry32(5), 2, false, 0, view.wallet.levels);
+  g.lives = 3;
+  g.bricks = 160;
+  g.place('shooter', 0, 1);
+  g.place('wall', 0, 3);
+  g.place('lobber', 1, 1);
+  g.place('shooter', 2, 2);
+  g.place('wall', 3, 4);
+  g.place('smacker', 3, 1);
+  g.place('ice', 4, 1);
+  g.place('trap', 4, 5);
+  g.insertEnemy('blob', 0, 6.8, { age: 1 });
+  g.insertEnemy('beetle', 2, 5.4, { age: 1.2 });
+  g.insertEnemy('roller', 4, 7.1, { age: 0.8 });
+  g.phase = 'wave';
+  g.drainEvents();
+  view.game = g;
+  view.mockup = trophy ? 'trophy' : 'team';
+  view.duo = false;
+  view.screen = 'play';
+  view.hold = true;
+  view.paused = false;
+  view.selected = 'wall';
+  view.selectedBug = null;
+  view.toolPage = 0;
+  view.toolPageP2 = 0;
+  view.p1Bricks = 160;
+  view.p2Bricks = 140;
+  view.teamLevel = 'MEDIUM';
+  view.effects = [];
+  renderer.setMockup(view.mockup);
+  renderer.setTheme('lawn');
 }
 
 function toast(text: string, dur = 1.6) {
@@ -1114,6 +1200,13 @@ function uiTargetAt(x: number, y: number): string | null {
     const g = view.game;
     if (g.phase !== 'won' && g.phase !== 'lost' && !g.awaitingPerk) return 'lego';
   }
+  if (view.mockup === 'chooser') {
+    const C = chooserLayout(L);
+    if (hit(C.team, x, y, 6)) return 'team-up';
+    if (hit(C.battle, x, y, 6)) return 'bug-battle';
+    if (hit(C.back, x, y, 6)) return 'chooser-back';
+    return null;
+  }
   if (view.screen === 'modes') {
     const M = modeLayout(L);
     if (hit(M.single, x, y, 6)) return 'single';
@@ -1133,6 +1226,16 @@ function uiTargetAt(x: number, y: number): string | null {
     return null;
   }
   const g = view.game;
+  if (view.mockup === 'trophy') {
+    const T = teamTrophyLayout(L);
+    if (hit(T.again, x, y, 6)) return 'team-up';
+    if (hit(T.home, x, y, 6)) return 'chooser-back';
+    return null;
+  }
+  if (view.mockup === 'battle' || view.mockup === 'team') {
+    if (hit(L.pauseBtn, x, y, 6)) return 'mockup-back';
+    return null;
+  }
   if (view.duo && (g.phase === 'won' || g.phase === 'lost')) {
     const T = duoTrophyLayout(L);
     if (hit(T.again, x, y, 6)) return 'duo-again';
@@ -1219,7 +1322,19 @@ function onPointerDown(ev: PointerEvent) {
       view.screen = 'title';
       return;
     case 'double':
-      view.screen = 'howto';
+      showChooser();
+      return;
+    case 'team-up':
+      showTeamMock();
+      return;
+    case 'bug-battle':
+      showBattleMock();
+      return;
+    case 'chooser-back':
+      goHome();
+      return;
+    case 'mockup-back':
+      showChooser();
       return;
     case 'howto-play':
       newDuoGame();
@@ -1429,7 +1544,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (view.screen === 'modes') {
     if (e.key === 'Enter' || e.key === '1') view.screen = 'title';
-    else if (e.key === '2') view.screen = 'howto';
+    else if (e.key === '2') showChooser();
     return;
   }
   if (view.screen === 'howto') {
@@ -1839,6 +1954,14 @@ async function boot() {
   } else if (import.meta.env.DEV && shot === 'endless') {
     newGame(3, true);
     view.hold = true;
+  } else if (shot === 'dp2-chooser') {
+    showChooser();
+  } else if (shot === 'dp2-battle') {
+    showBattleMock();
+  } else if (shot === 'dp2-team') {
+    showTeamMock();
+  } else if (shot === 'dp2-trophy') {
+    showTeamMock(true);
   }
   document.body.classList.add('ready');
   requestAnimationFrame((t) => {
@@ -1859,7 +1982,12 @@ function cssRect(r: { x: number; y: number; w: number; h: number }) {
 function uiSnapshot() {
   const L = renderer.L;
   const targets: Record<string, { x: number; y: number; w: number; h: number }> = {};
-  if (view.screen === 'modes') {
+  if (view.mockup === 'chooser') {
+    const C = chooserLayout(L);
+    targets['team-up'] = cssRect(C.team);
+    targets['bug-battle'] = cssRect(C.battle);
+    targets['chooser-back'] = cssRect(C.back);
+  } else if (view.screen === 'modes') {
     const M = modeLayout(L);
     targets.single = cssRect(M.single);
     targets.double = cssRect(M.duo);
