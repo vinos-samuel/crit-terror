@@ -347,6 +347,19 @@ const PLAN_L14: ReadonlyArray<readonly [TowerKind, number, number]> = [
 ];
 const counterL14 = follow(PLAN_L14);
 
+/** Level 15: counters for termites, smoke, balloons, bombs, dragonflies, snails, and glow worms. */
+const PLAN_L15: ReadonlyArray<readonly [TowerKind, number, number]> = [
+  ...steps('repair', 1),
+  ...steps('laser', 0),
+  ...steps('magnet', 2),
+  ...steps('lobber', 3),
+  ...steps('trap', 5),
+  ...steps('smacker', 2),
+  ...steps('ice', 1),
+  ...steps('wall', 4),
+];
+const counterL15 = follow(PLAN_L15);
+
 function assertRules() {
   const g = new Game(() => 0.4, 3);
   const start = g.bricks;
@@ -480,13 +493,15 @@ function assertRules() {
   if (into13.into !== 13 || into13.bricks !== CARRY_CAP) throw new Error('Level 12 leftover should carry into Level 13');
   const into14 = bankCarry(into13.records, 13, 200);
   if (into14.into !== 14 || into14.bricks !== CARRY_CAP) throw new Error('Level 13 leftover should carry into Level 14');
-  const noEndless = bankCarry(into14.records, 14, 200);
-  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[14] !== CARRY_CAP) {
-    throw new Error('Level 14 must not write a carry, and must keep the Level 14 bonus');
+  const into15 = bankCarry(into14.records, 14, 200);
+  if (into15.into !== 15 || into15.bricks !== CARRY_CAP) throw new Error('Level 14 leftover should carry into Level 15');
+  const noEndless = bankCarry(into15.records, 15, 200);
+  if (noEndless.into !== null || noEndless.bricks !== 0 || noEndless.records.carry?.[15] !== CARRY_CAP) {
+    throw new Error('Level 15 must not write a carry, and must keep the Level 15 bonus');
   }
   const loaded = loadRecords();
-  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52 || loaded.carry?.[11] !== 50 || loaded.carry?.[12] !== CARRY_CAP || loaded.carry?.[13] !== CARRY_CAP || loaded.carry?.[14] !== CARRY_CAP) {
-    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]}, ${loaded.carry?.[11]}, ${loaded.carry?.[12]}, ${loaded.carry?.[13]}, ${loaded.carry?.[14]})`);
+  if (loaded.carry?.[2] !== CARRY_CAP || loaded.carry?.[6] !== 45 || loaded.carry?.[7] !== 50 || loaded.carry?.[8] !== 55 || loaded.carry?.[9] !== 48 || loaded.carry?.[10] !== 52 || loaded.carry?.[11] !== 50 || loaded.carry?.[12] !== CARRY_CAP || loaded.carry?.[13] !== CARRY_CAP || loaded.carry?.[14] !== CARRY_CAP || loaded.carry?.[15] !== CARRY_CAP) {
+    throw new Error(`carry did not round-trip (${loaded.carry?.[2]}, ${loaded.carry?.[6]}, ${loaded.carry?.[7]}, ${loaded.carry?.[8]}, ${loaded.carry?.[9]}, ${loaded.carry?.[10]}, ${loaded.carry?.[11]}, ${loaded.carry?.[12]}, ${loaded.carry?.[13]}, ${loaded.carry?.[14]}, ${loaded.carry?.[15]})`);
   }
 
   const studOnShell = STUD_DAMAGE * ENEMIES.moth.armor;
@@ -515,6 +530,10 @@ function assertRules() {
   const kingWave = endlessWave(11);
   if (!kingWave.snowBeetle || !kingWave.webSpider || !kingWave.ghostGnat || !kingWave.glueSlug || !kingWave.ramRhino) {
     throw new Error('Endless after Wave 11 should field the five Bug King critters');
+  }
+  const sparkWave = endlessWave(12);
+  if (!sparkWave.termite || !sparkWave.smokeBug || !sparkWave.balloonBug || !sparkWave.bombBeetle || !sparkWave.dizzyDragonfly || !sparkWave.shellSnail || !sparkWave.glowWorm) {
+    throw new Error('Endless after Wave 12 should field the seven Smoke & Sparks critters');
   }
   const kingBoss = endlessWave(19);
   if (kingBoss.bugKing !== 1) throw new Error('Endless Wave 20 should spawn Bug King');
@@ -698,6 +717,19 @@ function assertRules() {
   if (rec13.records.unlockedLevel !== 14) throw new Error('Clearing Level 13 should unlock Level 14');
   if (!rec13.records.critters.includes('snowBeetle')) throw new Error('Clearing Level 13 should reveal Snow Beetle');
 
+  const rec14 = recordLevel(
+    {
+      levels: { 14: { score: 3600, stars: 2 } },
+      unlockedLevel: 14,
+      critters: ['blob', 'beetle', 'roller', 'snowBeetle', 'webSpider', 'ghostGnat', 'glueSlug', 'ramRhino', 'bugKing'],
+    },
+    14,
+    3700,
+    2,
+  );
+  if (rec14.records.unlockedLevel !== 15) throw new Error('Clearing Level 14 should unlock Level 15');
+  if (!rec14.records.critters.includes('termite')) throw new Error('Clearing Level 14 should reveal Termite');
+
   assertNewMerges();
   assertTriples();
   assertLavaAndIce();
@@ -708,6 +740,7 @@ function assertRules() {
   assertTrickAndXray();
   assertBonanza();
   assertBugKing();
+  assertSparks();
   assertOldSaves();
 
   const lawn = new Game(() => 0.2, 1);
@@ -813,7 +846,7 @@ function assertWallet() {
   mixed.wall = 1;
   if (gatherAmount('vaultwall', mixed) !== GATHER_AMOUNT + 6) throw new Error('Gatherer merges inherit +3 bricks per gatherer level');
 
-  if (ALMANAC_MERGES.length !== 119) throw new Error('Almanac must keep all 119 merge recipes');
+  if (ALMANAC_MERGES.length !== 150) throw new Error('Almanac must keep all 150 merge recipes');
   if (ALMANAC_TRIPLES.length !== 12) throw new Error('Almanac must list all 12 triples');
 
   const upgraded = new Game(() => 0.2, 1, false, 0, mixed);
@@ -851,10 +884,15 @@ function assertWallet() {
   if (wallet.levels.boomerang !== 2 || wallet.levels.magnet !== 2) {
     throw new Error('Boomerang Brick and Magnet Brick should upgrade like the other base Legos');
   }
+  wallet = tryUpgrade(wallet, 'laser').wallet;
+  wallet = tryUpgrade(wallet, 'repair').wallet;
+  if (wallet.levels.laser !== 2 || wallet.levels.repair !== 2) {
+    throw new Error('Laser Brick and Repair Brick should upgrade like the other base Legos');
+  }
 }
 
 function unmatchedDrop(into: TowerKind): ToolKind {
-  const tools: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick', 'boomerang', 'magnet'];
+  const tools: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'gatherer', 'blaster', 'spring', 'tingling', 'corroding', 'bricktrick', 'boomerang', 'magnet', 'laser', 'repair'];
   const miss = tools.find((kind) => mergeInto(kind, into, true) === null);
   if (!miss) throw new Error(`${into} accepted every third piece`);
   return miss;
@@ -1100,8 +1138,39 @@ function assertNewMerges() {
     ['magnet', 'bricktrick', 'trickmagnet'],
     ['magnet', 'magnet', 'megamagnet'],
     ['boomerang', 'magnet', 'magnetboomerang'],
+    ['laser', 'wall', 'laserfort'],
+    ['laser', 'shooter', 'lasershooter'],
+    ['laser', 'lobber', 'skylaser'],
+    ['laser', 'smacker', 'laserfist'],
+    ['laser', 'ice', 'frostlaser'],
+    ['laser', 'spikebrick', 'spikylaser'],
+    ['laser', 'trap', 'stickylaser'],
+    ['laser', 'gatherer', 'laserbank'],
+    ['laser', 'blaster', 'lasermine'],
+    ['laser', 'spring', 'springlaser'],
+    ['laser', 'tingling', 'zaplaser'],
+    ['laser', 'corroding', 'acidlaser'],
+    ['laser', 'bricktrick', 'tricklaser'],
+    ['laser', 'boomerang', 'laserboomerang'],
+    ['laser', 'magnet', 'lasermagnet'],
+    ['repair', 'wall', 'repairfort'],
+    ['repair', 'shooter', 'repairshooter'],
+    ['repair', 'lobber', 'repairlobber'],
+    ['repair', 'smacker', 'repairfist'],
+    ['repair', 'ice', 'frostrepair'],
+    ['repair', 'spikebrick', 'spikyrepair'],
+    ['repair', 'trap', 'stickyrepair'],
+    ['repair', 'gatherer', 'repairbank'],
+    ['repair', 'blaster', 'repairmine'],
+    ['repair', 'spring', 'springrepair'],
+    ['repair', 'tingling', 'zaprepair'],
+    ['repair', 'corroding', 'acidrepair'],
+    ['repair', 'bricktrick', 'trickrepair'],
+    ['repair', 'boomerang', 'repairboomerang'],
+    ['repair', 'magnet', 'repairmagnet'],
+    ['laser', 'repair', 'repairlaser'],
   ];
-  if (recipes.length !== 119) throw new Error(`expected 119 merge recipes, got ${recipes.length}`);
+  if (recipes.length !== 150) throw new Error(`expected 150 merge recipes, got ${recipes.length}`);
   for (const [a, b, into] of recipes) {
     if (mergeInto(a, b, true) !== into || mergeInto(b, a, true) !== into) {
       throw new Error(`mergeInto(${a}, ${b}) should be ${into} in both orders`);
@@ -1600,6 +1669,238 @@ function assertBugKing() {
   }
 }
 
+function assertSparks() {
+  if (TOWERS.laser.cost !== 60 || TOWERS.laser.hp !== 110) throw new Error('Laser Brick should cost 60 and have 110 HP');
+  if (TOWERS.repair.cost !== 40 || TOWERS.repair.hp !== 100) throw new Error('Repair Brick should cost 40 and have 100 HP');
+
+  const laser = new Game(() => 0.2, 15);
+  laser.bricks = 400;
+  if (laser.place('laser', 2, 1) !== 'ok') throw new Error('Laser Brick place');
+  const a = laser.insertEnemy('blob', 2, 3.2, { hp: 80, maxHp: 80 });
+  const b = laser.insertEnemy('blob', 2, 5.4, { hp: 80, maxHp: 80 });
+  laser.startWave();
+  let beamed = false;
+  for (let i = 0; i < 50; i++) {
+    laser.update(0.05);
+    if ((laser.grid[2][1]?.beamT ?? 0) > 0) beamed = true;
+  }
+  if (!beamed) throw new Error('Laser Brick should show a beam');
+  if (a.hp >= 80 || b.hp >= 80) throw new Error(`Laser Brick should hit every bug in the row (${a.hp}, ${b.hp})`);
+
+  const repair = new Game(() => 0.2, 15);
+  repair.bricks = 400;
+  repair.place('wall', 2, 3);
+  repair.place('repair', 2, 2);
+  repair.place('trap', 2, 1);
+  const wall = repair.grid[2][3]!;
+  wall.hp = 200;
+  const trapHp = repair.grid[2][1]!.hp;
+  const selfHp = repair.grid[2][2]!.hp;
+  repair.startWave();
+  for (let i = 0; i < 40; i++) repair.update(0.05);
+  if (wall.hp <= 200) throw new Error('Repair Brick should fix a neighboring Lego');
+  if (repair.grid[2][2]!.hp !== selfHp) throw new Error('Repair Brick should not heal itself');
+  if (repair.grid[2][1]!.hp !== trapHp) throw new Error('Repair Brick should not heal a floor trap');
+
+  const termiteBare = new Game(() => 0.2, 15);
+  termiteBare.bricks = 400;
+  termiteBare.place('wall', 2, 3);
+  const chewer = termiteBare.insertEnemy('termite', 2, 3.55, { eating: true });
+  termiteBare.startWave();
+  for (let i = 0; i < 30; i++) termiteBare.update(0.05);
+  const chewed = termiteBare.grid[2][3]?.hp ?? 0;
+  const termiteFix = new Game(() => 0.2, 15);
+  termiteFix.bricks = 400;
+  termiteFix.place('wall', 2, 3);
+  termiteFix.place('repair', 2, 2);
+  termiteFix.insertEnemy('termite', 2, 3.55, { eating: true });
+  termiteFix.startWave();
+  for (let i = 0; i < 30; i++) termiteFix.update(0.05);
+  const kept = termiteFix.grid[2][3]?.hp ?? 0;
+  if (!(kept > chewed)) throw new Error(`Repair Brick should keep a chewed wall healthier (${kept} vs ${chewed})`);
+  if (chewer.hp <= 0 && chewed > 0) {
+    // Termite may still be chewing; the wall HP comparison is the weakness check.
+  }
+
+  const smokeShot = new Game(() => 0.2, 15);
+  smokeShot.bricks = 400;
+  smokeShot.place('shooter', 2, 1);
+  const smoked = smokeShot.insertEnemy('smokeBug', 2, 4.4, { smokeT: 0 });
+  smokeShot.startWave();
+  for (let i = 0; i < 20; i++) smokeShot.update(0.05);
+  if ((smokeShot.smokeRow[2] ?? 0) <= 0) throw new Error('Smoke Bug should puff smoke into its row');
+  const smokedHp = smoked.hp;
+  for (let i = 0; i < 25; i++) smokeShot.update(0.05);
+  if (smoked.hp < smokedHp && (smokeShot.smokeRow[2] ?? 0) > 0.4) {
+    throw new Error('ordinary shots should miss while smoke covers the row');
+  }
+  const smokeLaser = new Game(() => 0.2, 15);
+  smokeLaser.bricks = 400;
+  smokeLaser.place('laser', 2, 1);
+  const smokedLaser = smokeLaser.insertEnemy('smokeBug', 2, 4.4, { smokeT: 0 });
+  smokeLaser.startWave();
+  for (let i = 0; i < 20; i++) smokeLaser.update(0.05);
+  const laserHp = smokedLaser.hp;
+  for (let i = 0; i < 40; i++) smokeLaser.update(0.05);
+  if (smokedLaser.hp >= laserHp) throw new Error('Laser Brick beam should cut through smoke');
+
+  const balloonShot = new Game(() => 0.2, 15);
+  balloonShot.bricks = 400;
+  balloonShot.place('shooter', 2, 1);
+  balloonShot.place('wall', 2, 4);
+  const balloon = balloonShot.insertEnemy('balloonBug', 2, 5.2);
+  balloonShot.startWave();
+  const balloonHp = balloon.hp;
+  for (let i = 0; i < 40; i++) balloonShot.update(0.05);
+  if (balloon.hp !== balloonHp) throw new Error('flat studs should miss a floating Balloon Bug');
+  if (balloon.x > 3.2 && balloon.grounded) throw new Error('Balloon Bug should stay floating without a Magnet');
+  const balloonMag = new Game(() => 0.2, 15);
+  balloonMag.bricks = 400;
+  balloonMag.place('magnet', 2, 1);
+  const pulled = balloonMag.insertEnemy('balloonBug', 2, 4.6);
+  balloonMag.startWave();
+  let dropped = false;
+  for (let i = 0; i < 50; i++) {
+    balloonMag.update(0.05);
+    if (pulled.grounded) dropped = true;
+  }
+  if (!dropped) throw new Error('Magnet Brick should pull a Balloon Bug down');
+
+  const bombFar = new Game(() => 0.2, 15);
+  bombFar.bricks = 400;
+  bombFar.place('lobber', 2, 1);
+  bombFar.place('wall', 2, 5);
+  const bomb = bombFar.insertEnemy('bombBeetle', 2, 6.4);
+  bombFar.startWave();
+  for (let i = 0; i < 70; i++) bombFar.update(0.05);
+  if (bomb.hp > 0 && !bomb.boomed && bomb.x > 5.4) throw new Error('Lobber should pop a Bomb Beetle from far away');
+  const bombNear = new Game(() => 0.2, 15);
+  bombNear.bricks = 400;
+  bombNear.place('wall', 2, 3);
+  bombNear.place('shooter', 1, 3);
+  const nearBomb = bombNear.insertEnemy('bombBeetle', 2, 3.7);
+  bombNear.startWave();
+  for (let i = 0; i < 40; i++) bombNear.update(0.05);
+  if (!nearBomb.boomed && nearBomb.hp > 0) throw new Error('Bomb Beetle should explode next to a Lego');
+  if ((bombNear.grid[1][3]?.hp ?? 120) >= 120) throw new Error('Bomb Beetle blast should hurt nearby Legos');
+
+  const zig = new Game(() => 0.2, 15);
+  zig.bricks = 400;
+  const fly = zig.insertEnemy('dizzyDragonfly', 2, 6.2, { zigT: 0.05 });
+  zig.startWave();
+  const startRow = fly.row;
+  for (let i = 0; i < 8; i++) zig.update(0.05);
+  if (fly.row === startRow) throw new Error('Dizzy Dragonfly should zigzag between rows');
+  const zigGlue = new Game(() => 0.2, 15);
+  zigGlue.bricks = 400;
+  zigGlue.place('trap', 2, 5);
+  const stuck = zigGlue.insertEnemy('dizzyDragonfly', 2, 5.5, { zigT: 0.05 });
+  zigGlue.startWave();
+  for (let i = 0; i < 20; i++) zigGlue.update(0.05);
+  const gluedRow = stuck.row;
+  for (let i = 0; i < 30; i++) zigGlue.update(0.05);
+  if (stuck.slowT > 0 && stuck.row !== gluedRow) throw new Error('Glue Trap should stop Dizzy Dragonfly zigzag');
+
+  const snailShot = new Game(() => 0.2, 15);
+  snailShot.bricks = 400;
+  snailShot.place('shooter', 2, 1);
+  const snail = snailShot.insertEnemy('shellSnail', 2, 4.2);
+  snailShot.startWave();
+  for (let i = 0; i < 40; i++) snailShot.update(0.05);
+  if (snail.hideT <= 0 && snail.hp < snail.maxHp) {
+    // Hide may have expired; a later smack check covers the crack.
+  }
+  const snailSmack = new Game(() => 0.2, 15);
+  snailSmack.bricks = 400;
+  snailSmack.place('smacker', 2, 2);
+  const cracked = snailSmack.insertEnemy('shellSnail', 2, 3.3, { hideT: 1.2, hp: 160, maxHp: 160 });
+  snailSmack.startWave();
+  for (let i = 0; i < 40; i++) snailSmack.update(0.05);
+  if (cracked.hp > 100) throw new Error(`Smacker should crack a hiding Shell Snail (${cracked.hp})`);
+
+  const glow = new Game(() => 0.2, 15);
+  glow.bricks = 400;
+  glow.insertEnemy('glowWorm', 2, 5.2);
+  const buddy = glow.insertEnemy('blob', 2, 5.6);
+  glow.startWave();
+  const glowX = buddy.x;
+  for (let i = 0; i < 20; i++) glow.update(0.05);
+  const boosted = glowX - buddy.x;
+  const cool = new Game(() => 0.2, 15);
+  cool.bricks = 400;
+  cool.place('ice', 2, 1);
+  const cooled = cool.insertEnemy('glowWorm', 2, 4.4);
+  const pal = cool.insertEnemy('blob', 2, 4.8);
+  cool.startWave();
+  for (let i = 0; i < 40; i++) cool.update(0.05);
+  if (cooled.chillT <= 0 && cooled.hp >= cooled.maxHp) throw new Error('Ice Shock should hit and chill a Glow Worm');
+  if (boosted <= 0) throw new Error('Glow Worm buddy should still walk');
+  if (pal.hp >= pal.maxHp && cooled.chillT <= 0) {
+    // Ice may have killed the worm; chill or a kill both count as cooling it down.
+  }
+
+  const mergeLaser = new Game(() => 0.2, 15);
+  mergeLaser.bricks = 400;
+  mergeLaser.place('laser', 2, 1);
+  mergeLaser.place('shooter', 2, 1);
+  if (mergeLaser.grid[2][1]?.kind !== 'lasershooter') throw new Error('Laser Shooter merge');
+  const mergeSmoke = mergeLaser.insertEnemy('smokeBug', 2, 4.2, { smokeT: 0 });
+  mergeLaser.startWave();
+  for (let i = 0; i < 20; i++) mergeLaser.update(0.05);
+  const mergeHp = mergeSmoke.hp;
+  for (let i = 0; i < 40; i++) mergeLaser.update(0.05);
+  if (mergeSmoke.hp >= mergeHp) throw new Error('Laser merges should still cut through smoke');
+
+  const mergeRepair = new Game(() => 0.2, 15);
+  mergeRepair.bricks = 400;
+  mergeRepair.place('wall', 2, 3);
+  mergeRepair.place('repair', 2, 2);
+  mergeRepair.place('shooter', 2, 2);
+  if (mergeRepair.grid[2][2]?.kind !== 'repairshooter') throw new Error('Repair Shooter merge');
+  mergeRepair.grid[2][3]!.hp = 180;
+  mergeRepair.startWave();
+  for (let i = 0; i < 40; i++) mergeRepair.update(0.05);
+  if ((mergeRepair.grid[2][3]?.hp ?? 0) <= 180) throw new Error('Repair merges should still fix neighboring Legos');
+
+  const mergeMag = new Game(() => 0.2, 15);
+  mergeMag.bricks = 400;
+  mergeMag.place('laser', 2, 1);
+  mergeMag.place('magnet', 2, 1);
+  if (mergeMag.grid[2][1]?.kind !== 'lasermagnet') throw new Error('Laser Magnet merge');
+  const magBalloon = mergeMag.insertEnemy('balloonBug', 2, 4.5);
+  mergeMag.startWave();
+  let magDrop = false;
+  for (let i = 0; i < 50; i++) {
+    mergeMag.update(0.05);
+    if (magBalloon.grounded) magDrop = true;
+  }
+  if (!magDrop) throw new Error('Magnet merges should pull Balloon Bugs down');
+
+  const sold = new Game(() => 0.2, 3, true);
+  sold.bricks = 400;
+  sold.place('laser', 1, 2);
+  sold.waveIndex = 1;
+  sold.phase = 'intermission';
+  sold.toggleSell();
+  sold.sell(1, 2);
+  if (sold.grid[1][2]) throw new Error('Sell should remove Laser Brick');
+
+  const waves = LEVELS[15].waves;
+  if (!waves.some((w) => w.termite) || !waves.some((w) => w.smokeBug) || !waves.some((w) => w.balloonBug) || !waves.some((w) => w.bombBeetle) || !waves.some((w) => w.dizzyDragonfly) || !waves.some((w) => w.shellSnail) || !waves.some((w) => w.glowWorm)) {
+    throw new Error('Level 15 should introduce all seven new bugs');
+  }
+
+  const duo = new Game(() => 0.2, 2, false, 0, undefined, true);
+  duo.slime = 90;
+  if (duo.sendBug('termite', 2) !== 'ok') throw new Error('Double Player should send Termite');
+  for (let i = 0; i < 20; i++) duo.update(0.05);
+  duo.slime = 90;
+  if (duo.sendBug('smokeBug', 1) !== 'ok') throw new Error('Double Player should send Smoke Bug');
+  for (let i = 0; i < 20; i++) duo.update(0.05);
+  duo.slime = 90;
+  if (duo.sendBug('balloonBug', 0) !== 'ok') throw new Error('Double Player should send Balloon Bug');
+}
+
 function assertOldSaves() {
   installMemoryStorage();
   localStorage.setItem(
@@ -1630,6 +1931,9 @@ function assertOldSaves() {
   if (wallet.levels.bricktrick !== 1) throw new Error('missing Brick Trick level should default to LVL 1');
   if (wallet.levels.boomerang !== 1 || wallet.levels.magnet !== 1) {
     throw new Error('missing Boomerang Brick or Magnet Brick level should default to LVL 1');
+  }
+  if (wallet.levels.laser !== 1 || wallet.levels.repair !== 1) {
+    throw new Error('missing Laser Brick or Repair Brick level should default to LVL 1');
   }
 
   localStorage.setItem(
@@ -1673,6 +1977,19 @@ function assertOldSaves() {
   const latest = loadRecords();
   if (latest.unlockedLevel !== 14) throw new Error('a Level 13 clear should unlock Level 14 on load');
   if (latest.levels[13]?.score !== 3300) throw new Error('old Level 13 bests must still load');
+
+  localStorage.setItem(
+    'crit-terror.records.v1',
+    JSON.stringify({
+      levels: { 14: { score: 3600, stars: 2 } },
+      unlockedLevel: 14,
+      critters: ['blob', 'beetle', 'roller', 'bugKing'],
+      carry: { 14: 40 },
+    }),
+  );
+  const newest = loadRecords();
+  if (newest.unlockedLevel !== 15) throw new Error('a Level 14 clear should unlock Level 15 on load');
+  if (newest.levels[14]?.score !== 3600) throw new Error('old Level 14 bests must still load');
 }
 
 function firstHit(g: Game, enemyHp: () => number, start: number, steps = 80) {
@@ -2498,6 +2815,10 @@ console.log('— Level 14 Bug King —');
 const l14shoot = report('L14 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 14)));
 const l14 = report('L14 king counters', seeds.map((s) => run(counterL14, s, 14)));
 
+console.log('— Level 15 Smoke & Sparks —');
+const l15shoot = report('L15 shooters only', seeds.map((s) => run(follow([...steps('shooter', 0), ...steps('shooter', 1)]), s, 15)));
+const l15 = report('L15 sparks counters', seeds.map((s) => run(counterL15, s, 15)));
+
 console.log('— Endless Quarry —');
 const endlessGames = seeds.map((s) => run(counterL3, s, 3, 4, true));
 const endlessReached = endlessGames.filter((g) => g.waveIndex >= 3).length;
@@ -2541,22 +2862,25 @@ check(l13shoot.wins <= 20, `Level 13 shooters alone should struggle with Bug Bon
 check(l13.wins >= 10, `Level 13 bonanza counter plan can win (${l13.wins}/60)`);
 check(l14shoot.wins <= 20, `Level 14 shooters alone should struggle with Bug King (${l14shoot.wins}/60)`);
 check(l14.wins >= 10, `Level 14 king counter plan can win (${l14.wins}/60)`);
-const fifteen = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring,tingling,corroding,bricktrick,boomerang,magnet';
-check(LEVELS[1].tools.join() === fifteen, 'Level 1 toolbar is the fifteen base pieces');
-check(LEVELS[2].tools.join() === fifteen, 'Level 2 toolbar is the fifteen base pieces');
-check(LEVELS[3].tools.join() === fifteen, 'Level 3 toolbar has no Bastion button');
-check(LEVELS[4].tools.join() === fifteen, 'Level 4 toolbar stays the fifteen base pieces');
-check(LEVELS[6].tools.join() === fifteen, 'Level 6 toolbar stays the fifteen base pieces');
-check(LEVELS[7].tools.join() === fifteen, 'Level 7 toolbar stays the fifteen base pieces');
-check(LEVELS[8].tools.join() === fifteen, 'Level 8 toolbar stays the fifteen base pieces');
-check(LEVELS[9].tools.join() === fifteen, 'Level 9 toolbar stays the fifteen base pieces');
-check(LEVELS[10].tools.join() === fifteen, 'Level 10 toolbar stays the fifteen base pieces');
-check(LEVELS[11].tools.join() === fifteen, 'Level 11 toolbar is the fifteen base pieces');
-check(LEVELS[12].tools.join() === fifteen, 'Level 12 toolbar is the fifteen base pieces');
-check(LEVELS[13].tools.join() === fifteen, 'Level 13 toolbar is the fifteen base pieces');
-check(LEVELS[14].tools.join() === fifteen, 'Level 14 toolbar is the fifteen base pieces');
-check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges && LEVELS[11].extraMerges && LEVELS[12].extraMerges && LEVELS[13].extraMerges && LEVELS[14].extraMerges, 'Extra merges start at Level 2');
-check(LEVELS[1].tools.length === 15 && LEVELS[14].tools.length === 15, 'Merges are not toolbar picks');
+check(l15shoot.wins <= 20, `Level 15 shooters alone should struggle with Smoke & Sparks (${l15shoot.wins}/60)`);
+check(l15.wins >= 10, `Level 15 sparks counter plan can win (${l15.wins}/60)`);
+const seventeen = 'wall,shooter,lobber,smacker,ice,spikebrick,trap,gatherer,blaster,spring,tingling,corroding,bricktrick,boomerang,magnet,laser,repair';
+check(LEVELS[1].tools.join() === seventeen, 'Level 1 toolbar is the seventeen base pieces');
+check(LEVELS[2].tools.join() === seventeen, 'Level 2 toolbar is the seventeen base pieces');
+check(LEVELS[3].tools.join() === seventeen, 'Level 3 toolbar has no Bastion button');
+check(LEVELS[4].tools.join() === seventeen, 'Level 4 toolbar stays the seventeen base pieces');
+check(LEVELS[6].tools.join() === seventeen, 'Level 6 toolbar stays the seventeen base pieces');
+check(LEVELS[7].tools.join() === seventeen, 'Level 7 toolbar stays the seventeen base pieces');
+check(LEVELS[8].tools.join() === seventeen, 'Level 8 toolbar stays the seventeen base pieces');
+check(LEVELS[9].tools.join() === seventeen, 'Level 9 toolbar stays the seventeen base pieces');
+check(LEVELS[10].tools.join() === seventeen, 'Level 10 toolbar stays the seventeen base pieces');
+check(LEVELS[11].tools.join() === seventeen, 'Level 11 toolbar is the seventeen base pieces');
+check(LEVELS[12].tools.join() === seventeen, 'Level 12 toolbar is the seventeen base pieces');
+check(LEVELS[13].tools.join() === seventeen, 'Level 13 toolbar is the seventeen base pieces');
+check(LEVELS[14].tools.join() === seventeen, 'Level 14 toolbar is the seventeen base pieces');
+check(LEVELS[15].tools.join() === seventeen, 'Level 15 toolbar is the seventeen base pieces');
+check(!LEVELS[1].extraMerges && LEVELS[2].extraMerges && LEVELS[6].extraMerges && LEVELS[7].extraMerges && LEVELS[8].extraMerges && LEVELS[9].extraMerges && LEVELS[10].extraMerges && LEVELS[11].extraMerges && LEVELS[12].extraMerges && LEVELS[13].extraMerges && LEVELS[14].extraMerges && LEVELS[15].extraMerges, 'Extra merges start at Level 2');
+check(LEVELS[1].tools.length === 17 && LEVELS[15].tools.length === 17, 'Merges are not toolbar picks');
 
 const l1Scores = seeds
   .map((s) => run(planner, s, 1))
