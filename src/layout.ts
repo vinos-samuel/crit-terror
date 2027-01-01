@@ -36,6 +36,21 @@ export interface Layout {
   rowBtns?: Rect[];
   slimeBar?: Rect;
   houseBar?: Rect;
+  mockup?: 'battle' | 'team';
+  doneBtn?: Rect;
+  legoPoints?: Rect;
+  bugPoints?: Rect;
+  p1Zone?: Rect;
+  p2Zone?: Rect;
+  p1Tag?: Rect;
+  p2Tag?: Rect;
+  p1Bricks?: Rect;
+  p2Bricks?: Rect;
+  giftP1?: Rect;
+  giftP2?: Rect;
+  teamLevel?: Rect;
+  startTeam?: Rect;
+  pageFlipP2?: Rect;
 }
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
@@ -210,6 +225,134 @@ export function pickLayout(viewW: number, viewH: number): Layout {
 export function pickDuoLayout(viewW: number, viewH: number): Layout {
   const aspect = viewW / viewH;
   return aspect < 0.9 ? duoPortrait(aspect) : duoLandscape();
+}
+
+/** Phone landscape scale is ~0.54, so 84 design px stays above a 44 CSS px tap. */
+const TAP = 84;
+
+function vSlots(count: number, x: number, y: number, w: number, h: number, gap: number): Rect[] {
+  return Array.from({ length: count }, (_, i) => r(x, y + i * (h + gap), w, h));
+}
+
+function battleLandscape(): Layout {
+  const cellW = 62;
+  const cellH = 88;
+  const lawnX = 204;
+  const lawnY = 122;
+  const colW = 120;
+  const slots = vSlots(5, 8, lawnY, colW, 86, 6);
+  const bugX = 984;
+  const bugW = 288;
+  const bugGap = 6;
+  const bugCardW = (bugW - bugGap) / 2;
+  const bugCardH = 92;
+  const bugSlots = Array.from({ length: 8 }, (_, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    return r(bugX + col * (bugCardW + bugGap), lawnY + 2 + row * (bugCardH + 4), bugCardW, bugCardH);
+  });
+  const riftX = lawnX + cellW * COLS;
+  const rowBtns = Array.from({ length: ROWS }, (_, i) => r(riftX + 100, lawnY + i * cellH + 2, TAP, cellH - 4));
+  return {
+    W: 1280,
+    H: 720,
+    portrait: false,
+    duo: true,
+    mockup: 'battle',
+    banner: r(340, 8, 400, 52),
+    livesPill: r(8, 8, colW, 56),
+    bricksPill: r(752, 10, 150, 52),
+    wavePill: r(0, 0, 0, 0),
+    pauseBtn: r(1190, 10, TAP, TAP),
+    fortress: r(132, 104, 68, 468),
+    lawn: r(lawnX, lawnY, cellW * COLS, cellH * ROWS),
+    rift: r(riftX, lawnY - 16, 96, cellH * ROWS + 32),
+    cellW,
+    cellH,
+    tools: toolsFromSlots(slots, slots, slots, slots),
+    toolSlots: slots,
+    toolSlots2: slots,
+    toolSlots3: slots,
+    toolSlots4: slots,
+    pageFlip: r(8, lawnY + 5 * 92, colW, TAP),
+    startBtn: r(0, 0, 0, 0),
+    sellBtn: r(0, 0, 0, 0),
+    hint: { x: 640, y: 96, w: 520 },
+    bugSlots,
+    bugPageFlip: r(bugX, lawnY + 2 + 4 * (bugCardH + 4), bugW, TAP),
+    rowBtns,
+    slimeBar: r(bugX, 8, 182, 88),
+    houseBar: r(768, 64, 200, 42),
+    p1Zone: r(0, 0, 128, 720),
+    p2Zone: r(976, 0, 304, 720),
+    p1Tag: r(8, 8, colW, 56),
+    p2Tag: r(bugX, 8, 182, 28),
+    p1Bricks: r(752, 10, 150, 52),
+    doneBtn: r(500, 624, 280, 84),
+    legoPoints: r(148, 10, 168, 52),
+    bugPoints: r(964, 10, 168, 52),
+  };
+}
+
+function teamLandscape(): Layout {
+  const cellW = 76;
+  const cellH = 84;
+  const lawnX = 228;
+  const lawnY = 104;
+  const colW = 128;
+  const p2X = 1280 - 8 - colW;
+  const toolH = TAP;
+  const toolGap = 3;
+  const toolStep = toolH + toolGap;
+  const slots = vSlots(5, 8, lawnY, colW, toolH, toolGap);
+  const slots2 = vSlots(5, p2X, lawnY, colW, toolH, toolGap);
+  const flipY = lawnY + 5 * toolStep;
+  const giftY = Math.min(flipY + TAP + 4, 720 - TAP - 4);
+  const riftX = lawnX + cellW * COLS;
+  return {
+    W: 1280,
+    H: 720,
+    portrait: false,
+    mockup: 'team',
+    banner: r(292, 6, 250, 46),
+    livesPill: r(552, 8, 150, 56),
+    bricksPill: r(8, 8, colW, 52),
+    wavePill: r(712, 8, 150, 56),
+    pauseBtn: r(1036, 6, TAP, TAP),
+    fortress: r(140, 96, 84, 460),
+    lawn: r(lawnX, lawnY, cellW * COLS, cellH * ROWS),
+    rift: r(riftX, lawnY - 16, 118, cellH * ROWS + 32),
+    cellW,
+    cellH,
+    tools: toolsFromSlots(slots, slots, slots, slots),
+    toolSlots: slots,
+    toolSlots2: slots2,
+    toolSlots3: slots,
+    toolSlots4: slots,
+    pageFlip: r(8, flipY, colW, TAP),
+    pageFlipP2: r(p2X, flipY, colW, TAP),
+    startBtn: r(540, 628, 200, TAP),
+    sellBtn: r(0, 0, 0, 0),
+    hint: { x: 640, y: 96, w: 520 },
+    p1Zone: r(0, 0, 140, 720),
+    p2Zone: r(p2X - 8, 0, colW + 16, 720),
+    p1Tag: r(8, 62, colW, 40),
+    p2Tag: r(p2X, 62, colW, 40),
+    p1Bricks: r(8, 8, colW, 52),
+    p2Bricks: r(p2X, 8, colW, 52),
+    giftP1: r(8, giftY, colW, TAP),
+    giftP2: r(p2X, giftY, colW, TAP),
+    teamLevel: r(712, 8, 150, 56),
+    startTeam: r(540, 628, 200, TAP),
+  };
+}
+
+export function pickBattleLayout(_viewW: number, _viewH: number): Layout {
+  return battleLandscape();
+}
+
+export function pickTeamLayout(_viewW: number, _viewH: number): Layout {
+  return teamLandscape();
 }
 
 export function hit(rect: Rect, x: number, y: number, pad = 0) {

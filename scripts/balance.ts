@@ -2986,6 +2986,177 @@ check(duoFlood.t >= 30, `Player 2 does not win in under 30 seconds (${duoFlood.t
   check(walletBefore.cash === walletAfter.cash, 'Double Player does not award cash');
 }
 
+console.log('— Bug Battle —');
+{
+  const { BUG_COMBOS, bossCost, comboFor } = await import('../src/combos');
+  const { DUO_BUGS, duoBugCost } = await import('../src/duo');
+  const legoPool: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice', 'spikebrick', 'trap', 'blaster', 'laser', 'repair', 'magnet', 'spring'];
+  function playBattle(seed: number, forceCombo?: string, forceCounter?: ToolKind) {
+    const rng = mulberry32(seed);
+    const g = new Game(rng, 2, false, 0, undefined);
+    g.beginBattle();
+    const combo = forceCombo ? BUG_COMBOS.find((c) => c.id === forceCombo) : undefined;
+    if (forceCounter) {
+      for (let row = 0; row < 5; row++) {
+        if (g.bricks >= TOWERS[forceCounter].cost) g.place(forceCounter, row, 1);
+        if (g.bricks >= TOWERS.shooter.cost) g.place('shooter', row, 0);
+      }
+    } else {
+      for (let row = 0; row < 5; row++) {
+        if (g.bricks >= TOWERS.shooter.cost) g.place('shooter', row, 0);
+      }
+      let guard = 0;
+      while (guard++ < 24 && g.bricks >= 30) {
+        const kind = legoPool[Math.floor(rng() * legoPool.length)];
+        if (g.bricks < TOWERS[kind].cost) continue;
+        const row = Math.floor(rng() * 5);
+        const col = 1 + Math.floor(rng() * 3);
+        if (!g.grid[row][col]) g.place(kind, row, col);
+      }
+    }
+    g.finishLegoTurn();
+    if (!combo && !forceCounter) {
+      const forced = BUG_COMBOS[seed % BUG_COMBOS.length];
+      g.placeBattleBug(forced.a, seed % 5, 6);
+      g.placeBattleBug(forced.b, seed % 5, 6);
+    }
+    if (combo) {
+      g.placeBattleBug(combo.a, 2, 6);
+      g.placeBattleBug(combo.b, 2, 6);
+    } else {
+      let guard = 0;
+      let bossUsed = false;
+      while (guard++ < 36 && g.bugPoints >= 10) {
+        const roll = rng();
+        const row = Math.floor(rng() * 5);
+        const col = 4 + Math.floor(rng() * 5);
+        if (!bossUsed && roll > 0.94 && g.bugPoints >= 110) {
+          const bosses = ['kingCrab', 'skyHornet', 'magmaQueen', 'bugKing'] as const;
+          const boss = bosses[Math.floor(rng() * bosses.length)];
+          if (g.bugPoints >= (bossCost(boss) ?? 999) && g.placeBattleBug(boss, row, col) === 'ok') bossUsed = true;
+          continue;
+        }
+        const kind = DUO_BUGS[Math.floor(rng() * DUO_BUGS.length)];
+        const cost = duoBugCost(kind);
+        if (g.bugPoints < cost) continue;
+        const spot = g.plan.find((p) => p.row === row && p.col === col);
+        if (spot && !spot.combo && comboFor(spot.kind, kind)) g.placeBattleBug(kind, row, col);
+        else if (!spot) g.placeBattleBug(kind, row, col);
+        if (rng() < 0.35) {
+          const mateRow = row;
+          const mateCol = col;
+          const mate = DUO_BUGS[Math.floor(rng() * DUO_BUGS.length)];
+          if (comboFor(kind, mate)) g.placeBattleBug(mate, mateRow, mateCol);
+        }
+      }
+    }
+    g.startBattleFight();
+    let t = 0;
+    while (g.phase !== 'won' && g.phase !== 'lost' && t < 160) {
+      g.update(0.1);
+      t += 0.1;
+    }
+    const legos = g.phase === 'won';
+    return { legos, bugs: !legos, t, boss: g.plan.some((p) => !p.combo && bossCost(p.kind)), combos: g.plan.filter((p) => p.combo).map((p) => p.combo!) };
+  }
+
+  const N = 2000;
+  let legoWins = 0;
+  const comboSeen: Record<string, { n: number; bugWins: number }> = {};
+  const bossSeen = { n: 0, bugWins: 0 };
+  for (const combo of BUG_COMBOS) comboSeen[combo.id] = { n: 0, bugWins: 0 };
+  for (let i = 0; i < N; i++) {
+    const result = playBattle(1000 + i);
+    if (result.legos) legoWins++;
+    for (const id of result.combos) {
+      comboSeen[id].n++;
+      if (result.bugs) comboSeen[id].bugWins++;
+    }
+    if (result.boss) {
+      bossSeen.n++;
+      if (result.bugs) bossSeen.bugWins++;
+    }
+  }
+  const legoRate = legoWins / N;
+  const bugRate = 1 - legoRate;
+  console.log(`Bug Battle ${N} fights  Legos ${(legoRate * 100).toFixed(1)}%  Bugs ${(bugRate * 100).toFixed(1)}%`);
+  check(legoRate >= 0.45 && legoRate <= 0.55, `Bug Battle Lego wins stay between 45% and 55% (${(legoRate * 100).toFixed(1)}%)`);
+  check(bugRate >= 0.45 && bugRate <= 0.55, `Bug Battle bug wins stay between 45% and 55% (${(bugRate * 100).toFixed(1)}%)`);
+  for (const combo of BUG_COMBOS) {
+    const row = comboSeen[combo.id];
+    const rate = row.n ? row.bugWins / row.n : 0;
+    console.log(`combo ${combo.name}  seen ${row.n}  bug wins ${(rate * 100).toFixed(1)}%`);
+    check(row.n >= 20, `${combo.name} showed up in at least 20 battles (${row.n})`);
+    check(rate <= 0.7, `${combo.name} does not win more than 70% of its battles (${(rate * 100).toFixed(1)}%)`);
+  }
+  const bossRate = bossSeen.n ? bossSeen.bugWins / bossSeen.n : 0;
+  console.log(`boss armies  seen ${bossSeen.n}  bug wins ${(bossRate * 100).toFixed(1)}%`);
+  if (bossSeen.n >= 20) check(bossRate <= 0.7, `Boss armies do not win more than 70% of their battles (${(bossRate * 100).toFixed(1)}%)`);
+
+  const counters: Record<string, ToolKind> = {
+    shellZoom: 'blaster',
+    smokeZoom: 'laser',
+    chewTank: 'repair',
+    balloonBomb: 'magnet',
+    dizzyGlow: 'trap',
+    shellSnap: 'smacker',
+    fogJumper: 'trap',
+    hotHop: 'ice',
+    bubbleMirror: 'boomerang',
+    healWorm: 'spikebrick',
+    frostWeb: 'blaster',
+    steelSlug: 'corroding',
+  };
+  for (const combo of BUG_COMBOS) {
+    let comboLosses = 0;
+    const trials = 40;
+    for (let i = 0; i < trials; i++) {
+      const result = playBattle(5000 + i, combo.id, counters[combo.id]);
+      if (result.legos) comboLosses++;
+    }
+    console.log(`counter ${combo.name} vs ${combo.counter}  combo losses ${comboLosses}/${trials}`);
+    check(comboLosses > trials / 2, `${combo.name} loses to ${combo.counter} most of the time (${comboLosses}/${trials})`);
+  }
+}
+
+console.log('— Team Up —');
+{
+  const { TEAM_COUNTER_PLAN } = await import('../src/team');
+  function runTeam(level: 'EASY' | 'MEDIUM' | 'BOSS', plan: ReadonlyArray<readonly [import('../src/config').TowerKind, number, number]>, seed: number) {
+    const g = new Game(mulberry32(seed), 1, false, 0, undefined);
+    g.beginTeam(level);
+    g.giftTeam(2);
+    for (const [kind, row, col] of plan) {
+      const res = g.placeTeam(row <= 2 ? 1 : 2, kind, row, col);
+      if (res !== 'ok') throw new Error(`Team plan failed ${level} ${kind} ${row},${col} ${res}`);
+    }
+    let t = 0;
+    while (g.phase !== 'won' && g.phase !== 'lost' && t < 240) {
+      if (g.phase === 'ready' || g.phase === 'intermission') g.startTeamWave();
+      g.update(0.1);
+      t += 0.1;
+    }
+    return g.phase;
+  }
+  for (const level of ['EASY', 'MEDIUM', 'BOSS'] as const) {
+    let wins = 0;
+    for (let i = 0; i < 20; i++) if (runTeam(level, TEAM_COUNTER_PLAN[level], 70 + i) === 'won') wins++;
+    console.log(`Team ${level} sensible build  wins ${wins}/20`);
+    check(wins >= 12, `Team Up ${level} is winnable by a sensible two-player build (${wins}/20)`);
+  }
+  const p1Only = TEAM_COUNTER_PLAN.BOSS.filter(([, row]) => row <= 2);
+  const p2Only = TEAM_COUNTER_PLAN.BOSS.filter(([, row]) => row >= 3);
+  let p1Wins = 0;
+  let p2Wins = 0;
+  for (let i = 0; i < 12; i++) {
+    if (runTeam('BOSS', p1Only, 90 + i) === 'won') p1Wins++;
+    if (runTeam('BOSS', p2Only, 120 + i) === 'won') p2Wins++;
+  }
+  console.log(`Team BOSS one player idle  P1 only ${p1Wins}/12  P2 only ${p2Wins}/12`);
+  check(p1Wins === 0, `Team Up Boss is not won by Player 1 alone (${p1Wins}/12)`);
+  check(p2Wins === 0, `Team Up Boss is not won by Player 2 alone (${p2Wins}/12)`);
+}
+
 console.log('— checks —');
 for (const n of notes) console.log(n);
 if (notes.some((n) => n.startsWith('WARN'))) {
