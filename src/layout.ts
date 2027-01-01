@@ -261,7 +261,7 @@ function battleLandscape(): Layout {
     bugPageFlip: r(bugX, lawnY + 4 + 3 * 140, bugW, TAP),
     rowBtns,
     slimeBar: r(bugX, 8, 182, 88),
-    houseBar: r(riftX - 4, lawnY - 44, 104, 28),
+    houseBar: r(768, 64, 200, 42),
     p1Zone: r(0, 0, 128, 720),
     p2Zone: r(992, 0, 288, 720),
     p1Tag: r(8, 8, colW, 56),

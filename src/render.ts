@@ -2645,9 +2645,45 @@ export class Renderer {
     const g = v.game;
     const ctx = this.ctx;
     const rng = mulberry32(1810);
+    const ratio = Math.max(0, g.houseHp / Math.max(1, g.houseMax));
+    if (v.mockup === 'battle') {
+      this.pill(bar, 1810);
+      const icon = Math.min(bar.h - 8, 40);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(bar.x + 6, bar.y + (bar.h - icon) / 2, icon, icon);
+      ctx.clip();
+      ctx.translate(bar.x + 6 + icon / 2, bar.y + bar.h / 2 + icon * 0.18);
+      ctx.scale(icon / 78, icon / 78);
+      drawBugHouse(ctx, { ...L, rift: { x: -48, y: -70, w: 96, h: 120 } }, mulberry32(1811));
+      ctx.restore();
+      inkText(ctx, 'BUG HOUSE', bar.x + icon + 14, bar.y + bar.h * 0.32, {
+        size: 13,
+        fill: '#fffdf7',
+        shadow: false,
+        outline: 'none',
+        maxWidth: bar.w - icon - 22,
+      });
+      const meterX = bar.x + icon + 12;
+      const meterW = bar.w - icon - 20;
+      const meterY = bar.y + bar.h * 0.52;
+      const meterH = bar.h * 0.36;
+      shape(ctx, rectPts(meterX, meterY, meterW, meterH, 8), rng, { fill: '#3a3835', lw: 2.4 });
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(meterX + 3, meterY + 3, Math.max(0, (meterW - 6) * ratio), meterH - 6, 5);
+      ctx.fillStyle = ratio > 0.45 ? '#ee6358' : '#f5c745';
+      ctx.fill();
+      ctx.restore();
+      inkText(ctx, `${Math.ceil(g.houseHp)}`, meterX + meterW / 2, meterY + meterH / 2, {
+        size: 14,
+        fill: '#fffdf7',
+        maxWidth: meterW - 8,
+      });
+      return;
+    }
     shape(ctx, rectPts(bar.x + 2, bar.y + 3, bar.w, bar.h, 10), rng, { fill: 'rgba(42,38,34,0.3)', stroke: 'none' });
     shape(ctx, rectPts(bar.x, bar.y, bar.w, bar.h, 10), rng, { fill: '#3a3835', lw: 3 });
-    const ratio = Math.max(0, g.houseHp / Math.max(1, g.houseMax));
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(bar.x + 5, bar.y + 5, Math.max(0, (bar.w - 10) * ratio), bar.h - 10, 6);
@@ -3601,7 +3637,7 @@ export class Renderer {
     const ctx = this.ctx;
     const split = L.lawn.y + 3 * L.cellH;
     ctx.save();
-    ctx.globalAlpha = 0.16;
+    ctx.globalAlpha = 0.34;
     ctx.fillStyle = PAL.blue;
     ctx.fillRect(L.lawn.x, L.lawn.y, L.lawn.w, 3 * L.cellH);
     ctx.fillStyle = PAL.purple;
@@ -3882,8 +3918,8 @@ export class Renderer {
     this.drawPauseGlyph(v);
     if (L.p1Tag) {
       this.pill(L.p1Tag, 2806, '#2f6fbf');
-      inkText(this.ctx, 'P1  TOP ROWS', L.p1Tag.x + L.p1Tag.w / 2, L.p1Tag.y + L.p1Tag.h / 2, {
-        size: 14,
+      inkText(this.ctx, 'P1 TOP ROWS', L.p1Tag.x + L.p1Tag.w / 2, L.p1Tag.y + L.p1Tag.h / 2, {
+        size: 13,
         fill: '#fffdf7',
         shadow: false,
         outline: 'none',
@@ -3892,8 +3928,8 @@ export class Renderer {
     }
     if (L.p2Tag) {
       this.pill(L.p2Tag, 2807, '#5a3d86');
-      inkText(this.ctx, 'P2  BOTTOM', L.p2Tag.x + L.p2Tag.w / 2, L.p2Tag.y + L.p2Tag.h / 2, {
-        size: 14,
+      inkText(this.ctx, 'P2 BOTTOM ROWS', L.p2Tag.x + L.p2Tag.w / 2, L.p2Tag.y + L.p2Tag.h / 2, {
+        size: 12,
         fill: '#fffdf7',
         shadow: false,
         outline: 'none',

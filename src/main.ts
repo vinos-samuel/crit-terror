@@ -77,8 +77,8 @@ const view: ViewState = {
   denyBug: null,
   mockup: null,
   teamLevel: 'MEDIUM',
-  p1Bricks: 160,
-  p2Bricks: 140,
+  p1Bricks: 140,
+  p2Bricks: 160,
   toolPageP2: 0,
 };
 
@@ -212,8 +212,8 @@ function showTeamMock(trophy = false) {
   view.selectedBug = null;
   view.toolPage = 0;
   view.toolPageP2 = 0;
-  view.p1Bricks = 160;
-  view.p2Bricks = 140;
+  view.p1Bricks = 140;
+  view.p2Bricks = 160;
   view.teamLevel = 'MEDIUM';
   view.effects = [];
   renderer.setMockup(view.mockup);
