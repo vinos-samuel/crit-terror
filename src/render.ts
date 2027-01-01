@@ -915,7 +915,7 @@ export class Renderer {
       }
       const inRow = g.enemies.filter((e) => e.row === r).sort((a, b) => b.x - a.x);
       for (const e of inRow) this.drawEnemy(e, size, frame, g);
-      this.drawSmokeRow(g, r, size);
+      this.drawSmokeRow(g, r, size, t);
       for (const tw of g.towers()) {
         if (tw.row === r && tw.beamT > 0) this.drawLaserBeam(tw, size);
         if (tw.row === r && tw.repairFlash > 0 && (tw.kind === 'repair' || tw.kind.startsWith('repair') || tw.kind.endsWith('repair'))) this.drawRepairSpark(tw, size);
@@ -1763,34 +1763,36 @@ export class Renderer {
     }
   }
 
-  private drawSmokeRow(g: Game, r: number, size: number) {
+  private drawSmokeRow(g: Game, r: number, size: number, t: number) {
     if ((g.smokeRow[r] ?? 0) <= 0) return;
     const L = this.L;
     const ctx = this.ctx;
     const y = L.lawn.y + r * L.cellH;
+    const fade = Math.min(1, (g.smokeRow[r] ?? 0) / 0.35);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(L.lawn.x, y, L.lawn.w, L.cellH);
+    ctx.rect(L.lawn.x + 1, y + 1, L.lawn.w - 2, L.cellH - 2);
     ctx.clip();
-    ctx.globalAlpha = 0.72;
-    ctx.fillStyle = 'rgba(92, 98, 108, 0.55)';
-    ctx.fillRect(L.lawn.x, y + 2, L.lawn.w, L.cellH - 4);
-    ctx.restore();
-    for (let i = 0; i < 8; i++) {
-      const cx = L.lawn.x + (0.45 + i * 1.1) * L.cellW;
-      const cy = y + L.cellH * (0.34 + (i % 2) * 0.22);
+    ctx.globalAlpha = 0.48 * fade;
+    for (let i = 0; i < 9; i++) {
+      const drift = Math.sin(t * 1.4 + i * 0.9) * size * 0.08;
+      const bob = Math.cos(t * 1.1 + i * 0.7) * size * 0.05;
+      const cx = L.lawn.x + (0.55 + i * 0.95) * L.cellW + drift;
+      const cy = y + L.cellH * (0.42 + (i % 2) * 0.12) + bob;
       const rng = mulberry32(900 + r * 10 + i);
-      shape(ctx, ellipsePts(cx, cy, size * 0.52, size * 0.32, 16, rng, 0.2), rng, {
-        fill: 'rgba(118, 124, 134, 0.88)',
-        lw: 3,
-      });
-      hatch(ctx, ellipsePts(cx, cy + size * 0.04, size * 0.36, size * 0.2, 12), rng, '#4a5058', 5, 1.2, 0.28);
-      shape(ctx, ellipsePts(cx - size * 0.14, cy - size * 0.1, size * 0.18, size * 0.11, 10), rng, {
-        fill: 'rgba(236, 240, 244, 0.78)',
-        lw: 1.5,
-        sketch: false,
-      });
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(214, 218, 224, 0.92)' : 'rgba(196, 202, 210, 0.88)';
+      ctx.beginPath();
+      const puff = ellipsePts(cx, cy, size * 0.46, size * 0.28, 16, rng, 0.16);
+      ctx.moveTo(puff[0].x, puff[0].y);
+      for (let p = 1; p < puff.length; p++) ctx.lineTo(puff[p].x, puff[p].y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(236, 239, 242, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(cx - size * 0.12, cy - size * 0.08, size * 0.16, size * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
+    ctx.restore();
   }
 
   private drawLaserBeam(tw: Tower, _size: number) {
