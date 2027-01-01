@@ -147,6 +147,37 @@ export const ALMANAC_MERGES: readonly MergeRecipe[] = [
   { a: 'magnet', b: 'bricktrick', into: 'trickmagnet' },
   { a: 'magnet', b: 'magnet', into: 'megamagnet' },
   { a: 'boomerang', b: 'magnet', into: 'magnetboomerang' },
+  { a: 'laser', b: 'wall', into: 'laserfort' },
+  { a: 'laser', b: 'shooter', into: 'lasershooter' },
+  { a: 'laser', b: 'lobber', into: 'skylaser' },
+  { a: 'laser', b: 'smacker', into: 'laserfist' },
+  { a: 'laser', b: 'ice', into: 'frostlaser' },
+  { a: 'laser', b: 'spikebrick', into: 'spikylaser' },
+  { a: 'laser', b: 'trap', into: 'stickylaser' },
+  { a: 'laser', b: 'gatherer', into: 'laserbank' },
+  { a: 'laser', b: 'blaster', into: 'lasermine' },
+  { a: 'laser', b: 'spring', into: 'springlaser' },
+  { a: 'laser', b: 'tingling', into: 'zaplaser' },
+  { a: 'laser', b: 'corroding', into: 'acidlaser' },
+  { a: 'laser', b: 'bricktrick', into: 'tricklaser' },
+  { a: 'laser', b: 'boomerang', into: 'laserboomerang' },
+  { a: 'laser', b: 'magnet', into: 'lasermagnet' },
+  { a: 'repair', b: 'wall', into: 'repairfort' },
+  { a: 'repair', b: 'shooter', into: 'repairshooter' },
+  { a: 'repair', b: 'lobber', into: 'repairlobber' },
+  { a: 'repair', b: 'smacker', into: 'repairfist' },
+  { a: 'repair', b: 'ice', into: 'frostrepair' },
+  { a: 'repair', b: 'spikebrick', into: 'spikyrepair' },
+  { a: 'repair', b: 'trap', into: 'stickyrepair' },
+  { a: 'repair', b: 'gatherer', into: 'repairbank' },
+  { a: 'repair', b: 'blaster', into: 'repairmine' },
+  { a: 'repair', b: 'spring', into: 'springrepair' },
+  { a: 'repair', b: 'tingling', into: 'zaprepair' },
+  { a: 'repair', b: 'corroding', into: 'acidrepair' },
+  { a: 'repair', b: 'bricktrick', into: 'trickrepair' },
+  { a: 'repair', b: 'boomerang', into: 'repairboomerang' },
+  { a: 'repair', b: 'magnet', into: 'repairmagnet' },
+  { a: 'laser', b: 'repair', into: 'repairlaser' },
 ];
 
 /** Campaign critters, including Bug King, plus 3 Endless bosses and Sap Beetle. Mini Mites stay off the list. */
@@ -188,6 +219,8 @@ const LEGO_ROLE: Record<ToolKind, string> = {
   bricktrick: 'TRICK',
   boomerang: 'GROUND',
   magnet: 'GROUND',
+  laser: 'GROUND',
+  repair: 'SUPPORT',
 };
 
 const LEGO_BLURB: Record<ToolKind, string> = {
@@ -206,6 +239,8 @@ const LEGO_BLURB: Record<ToolKind, string> = {
   bricktrick: 'Pretends to be a bug. Ordinary bugs walk past. Then it surprise-hits and shouts TRICKED! A small stud shows it is yours.',
   boomerang: 'Throws a boomerang down the lane. It hits every bug on the way out and on the way back.',
   magnet: 'Yanks bugs in its lane backward a short way and holds them for a moment. Then it waits to yank again.',
+  laser: 'Fires a beam that hits every bug in its row at once. The beam cuts through Smoke Bug smoke.',
+  repair: 'Slowly fixes the Legos next to it. It does not heal itself or floor traps. Repair is the weak spot for Termites.',
 };
 
 const MERGE_BLURB: Record<MergeKind, string> = {
@@ -328,6 +363,37 @@ const MERGE_BLURB: Record<MergeKind, string> = {
   trickmagnet: 'A disguised magnet. Surprise-hits, then yanks the lane.',
   megamagnet: 'Two Magnet Bricks. Stronger yank and a longer hold.',
   magnetboomerang: 'Throws a boomerang and yanks bugs in the lane backward.',
+  laserfort: 'A wall that blocks and fires a beam that hits every bug in the row.',
+  lasershooter: 'Fires studs and a row laser that hits every bug in the row.',
+  skylaser: 'Lobs studs at flyers and bugs, and fires a row laser.',
+  laserfist: 'Punches close bugs and fires a row laser.',
+  frostlaser: 'Icy studs that chill bugs, plus a row laser.',
+  spikylaser: 'Floor spikes that poke walkers and fire a row laser.',
+  stickylaser: 'Floor glue that slows walkers and fires a row laser.',
+  laserbank: 'Fires a row laser and gathers +10 bricks.',
+  lasermine: 'Fires a row laser until a walker sets off the bomb.',
+  springlaser: 'Spring-punches flyers and fires a row laser.',
+  zaplaser: 'Electric studs that zap wet bugs, plus a row laser.',
+  acidlaser: 'Acid studs that melt metal, plus a row laser.',
+  tricklaser: 'A disguised laser. Surprise-hits, then fires a row beam.',
+  laserboomerang: 'Throws a boomerang and fires a row laser.',
+  lasermagnet: 'Yanks the lane backward and fires a row laser.',
+  repairfort: 'A wall that blocks and slowly fixes the Legos next to it.',
+  repairshooter: 'Fires studs and slowly fixes neighboring Legos.',
+  repairlobber: 'Lobs studs at flyers and bugs, and slowly fixes nearby Legos.',
+  repairfist: 'Punches close bugs and slowly fixes neighboring Legos.',
+  frostrepair: 'Icy studs that chill bugs, plus a slow repair pulse.',
+  spikyrepair: 'Floor spikes that poke walkers and slowly fix nearby Legos.',
+  stickyrepair: 'Floor glue that slows walkers and slowly fixes nearby Legos.',
+  repairbank: 'Gathers +10 bricks and slowly fixes neighboring Legos.',
+  repairmine: 'Slowly fixes nearby Legos, then explodes when a walker steps on it.',
+  springrepair: 'Spring-punches flyers and slowly fixes neighboring Legos.',
+  zaprepair: 'Electric studs that zap wet bugs, plus a slow repair pulse.',
+  acidrepair: 'Acid studs that melt metal, plus a slow repair pulse.',
+  trickrepair: 'A disguised repair brick. Surprise-hits, then fixes neighbors.',
+  repairboomerang: 'Throws a boomerang and slowly fixes neighboring Legos.',
+  repairmagnet: 'Yanks the lane backward and slowly fixes neighboring Legos.',
+  repairlaser: 'Fires a row laser and slowly fixes the Legos next to it.',
 };
 
 const TRIPLE_BLURB: Record<TripleKind, string> = {
@@ -343,6 +409,18 @@ const TRIPLE_BLURB: Record<TripleKind, string> = {
   meltcrusher: 'A corrosive explosive punch. Heavy hits on shells and Metal Ants. Any order works.',
   megagatherer: 'Three Gatherers on one square. Pulls more bricks than a Turbo Gatherer. Any order works.',
   frozenrazor: 'Icy sticky spikes on the floor. Slows, chills, and shreds walkers. Any order works.',
+  boomerangstorm: 'Three Boomerang Bricks on one square. Throws three boomerangs at once. Any order works.',
+  supermagnet: 'Three Magnet Bricks. Pulls bugs back in its row and the rows next to it. Any order works.',
+  prismlaser: 'Laser, Ice Shock, and Tingling. A beam that chills bugs and zaps them. Any order works.',
+  meltdownlaser: 'Laser, Corroding Stud, and Blaster. A melty beam that blows up shells. Any order works.',
+  lasercastle: 'Laser, Repair Brick, and Wall. A tough wall with a beam that fixes nearby Legos. Any order works.',
+  starblaster: 'Laser, Boomerang Brick, and Shooter. Fires studs, a beam, and a boomerang. Any order works.',
+  spikepit: 'Magnet, Spike Brick, and Glue Trap. Pulls bugs back onto sticky spikes. Any order works.',
+  surpriseparty: 'Brick Trick, Magnet, and Blaster. Pretends to be a bug, pulls real bugs close, then goes boom. Any order works.',
+  fixitfactory: 'Repair Brick, Gatherer, and Wall. Collects bricks and fixes nearby Legos faster. Any order works.',
+  skysweeper: 'Boomerang, Lobber, and Spring. A boomerang that hits flyers on the way out and back. Any order works.',
+  iceknight: 'Repair Brick, Smacker, and Ice Shock. Punches, chills bugs, and fixes its friends. Any order works.',
+  thundertrick: 'Brick Trick, Tingling, and Lobber. Pretends to be a bug, then zaps everything around it. Any order works.',
 };
 
 const BUG_TRAITS: Record<EnemyKind, string[]> = {
@@ -383,6 +461,13 @@ const BUG_TRAITS: Record<EnemyKind, string[]> = {
   glueSlug: ['HEAL', 'GROUND'],
   ramRhino: ['CHARGE', 'GROUND'],
   bugKing: ['BOSS', 'CROWN', 'GROUND'],
+  termite: ['CHEWS', 'GROUND'],
+  smokeBug: ['SMOKE', 'GROUND'],
+  balloonBug: ['FLYING'],
+  bombBeetle: ['BOMB', 'GROUND'],
+  dizzyDragonfly: ['ZIGZAG', 'GROUND'],
+  shellSnail: ['SHELL', 'GROUND'],
+  glowWorm: ['GLOW', 'GROUND'],
 };
 
 const BUG_BLURB: Record<EnemyKind, string> = {
@@ -423,6 +508,13 @@ const BUG_BLURB: Record<EnemyKind, string> = {
   glueSlug: 'Heals when it crawls over Sticky Traps. Corroding Stud melts the slug and stops the heal.',
   ramRhino: 'Charges and smashes hard into the first Lego it hits, once. Brick Trick fools it into wasting the charge.',
   bugKing: 'Calls in small bugs and wears an armored crown. Smacker cracks the crown, then Shooters finish him.',
+  termite: 'Chews Legos super fast. Repair Brick slowly fixes the chewed towers so they last.',
+  smokeBug: 'Puffs smoke that blocks ordinary shots in its row for a while. Laser Brick cuts through the smoke.',
+  balloonBug: 'Floats over every Lego. Magnet Brick pulls it down to the ground so other towers can hit it.',
+  bombBeetle: 'Explodes next to a Lego and hurts the Legos around it. Stud Lobber pops it from far away.',
+  dizzyDragonfly: 'Zigzags between rows as it walks. Glue Trap stops the zigzag and slows it down.',
+  shellSnail: 'Hides in its shell when hit and takes much less damage for a moment. Stud Smacker cracks it open.',
+  glowWorm: 'Makes nearby bugs walk faster. Ice Shock cools it down and stops the glow.',
 };
 
 const BUG_WEAK: Record<EnemyKind, string> = {
@@ -463,6 +555,13 @@ const BUG_WEAK: Record<EnemyKind, string> = {
   glueSlug: 'Corroding Stud',
   ramRhino: 'Brick Trick',
   bugKing: 'Smacker',
+  termite: 'Repair Brick',
+  smokeBug: 'Laser Brick',
+  balloonBug: 'Magnet Brick',
+  bombBeetle: 'Lobber',
+  dizzyDragonfly: 'Glue Trap',
+  shellSnail: 'Smacker',
+  glowWorm: 'Ice Shock',
 };
 
 export function hpBadge(hp: number): string {
@@ -500,6 +599,9 @@ const AIR_MERGES: ReadonlySet<string> = new Set([
   'stormsky',
   'skyboomerang',
   'magnetlobber',
+  'skylaser',
+  'repairlobber',
+  'skysweeper',
 ]);
 
 export function mergeRole(kind: MergeKind): string {

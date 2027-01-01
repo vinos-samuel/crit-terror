@@ -104,6 +104,33 @@ export const PAL = {
   magnet: '#d45b6a',
   magnetHi: '#f0a0aa',
   magnetDeep: '#8a3040',
+  laser: '#3ec6d8',
+  laserHi: '#9aeff8',
+  laserDeep: '#1a7a88',
+  repair: '#7dbe4a',
+  repairHi: '#b6e08a',
+  repairDeep: '#4a7a28',
+  termite: '#d4a05a',
+  termiteHi: '#f0d09a',
+  termiteDeep: '#8a5a28',
+  smoke: '#8a9098',
+  smokeHi: '#c8ced4',
+  smokeDeep: '#4a5058',
+  balloon: '#f07aa0',
+  balloonHi: '#ffc0d4',
+  balloonDeep: '#b04468',
+  bombBug: '#5a6a38',
+  bombBugHi: '#8aaa58',
+  bombBugDeep: '#2e3a1c',
+  dragon: '#6ec4e8',
+  dragonHi: '#b8e8f8',
+  dragonDeep: '#2a7aa0',
+  snail: '#c9846a',
+  snailHi: '#e8b49a',
+  snailDeep: '#8a4a38',
+  glow: '#d8f06a',
+  glowHi: '#f4ffb0',
+  glowDeep: '#8aaa28',
   bubble: '#8ed4f0',
   bubbleHi: '#d8f4ff',
   bubbleDeep: '#3a8aaa',
@@ -389,7 +416,66 @@ export type SpriteName =
   | 'bugKingA'
   | 'bugKingB'
   | 'bugKingCrackA'
-  | 'bugKingCrackB';
+  | 'bugKingCrackB'
+  | 'laser'
+  | 'repair'
+  | 'laserfort'
+  | 'lasershooter'
+  | 'skylaser'
+  | 'laserfist'
+  | 'frostlaser'
+  | 'spikylaser'
+  | 'stickylaser'
+  | 'laserbank'
+  | 'lasermine'
+  | 'springlaser'
+  | 'zaplaser'
+  | 'acidlaser'
+  | 'tricklaser'
+  | 'laserboomerang'
+  | 'lasermagnet'
+  | 'repairfort'
+  | 'repairshooter'
+  | 'repairlobber'
+  | 'repairfist'
+  | 'frostrepair'
+  | 'spikyrepair'
+  | 'stickyrepair'
+  | 'repairbank'
+  | 'repairmine'
+  | 'springrepair'
+  | 'zaprepair'
+  | 'acidrepair'
+  | 'trickrepair'
+  | 'repairboomerang'
+  | 'repairmagnet'
+  | 'repairlaser'
+  | 'boomerangstorm'
+  | 'supermagnet'
+  | 'prismlaser'
+  | 'meltdownlaser'
+  | 'lasercastle'
+  | 'starblaster'
+  | 'spikepit'
+  | 'surpriseparty'
+  | 'fixitfactory'
+  | 'skysweeper'
+  | 'iceknight'
+  | 'thundertrick'
+  | 'termiteA'
+  | 'termiteB'
+  | 'smokeBugA'
+  | 'smokeBugB'
+  | 'balloonBugA'
+  | 'balloonBugB'
+  | 'bombBeetleA'
+  | 'bombBeetleB'
+  | 'dizzyDragonflyA'
+  | 'dizzyDragonflyB'
+  | 'shellSnailA'
+  | 'shellSnailB'
+  | 'glowWormA'
+  | 'glowWormB';
 
 export const BOIL_FRAMES = 3;
 
@@ -2801,6 +2887,159 @@ const drawFrozenRazor: Drawer = (ctx, rng) => {
   eye(ctx, rng, 56, 74, 3.8, 0.2, 0, 0.5);
 };
 
+const drawBoomerangStorm: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 44);
+  brickBlock(ctx, rng, 8, 54, 78, 32, 8, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 4);
+  mortar(ctx, rng, 8, 54, 78, 32, 2);
+  brickBlock(ctx, rng, 22, 30, 40, 24, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
+  mortar(ctx, rng, 22, 30, 40, 24, 2);
+  drawBoom(ctx, rng, 28, 18, 0.48);
+  drawBoom(ctx, rng, 52, 12, 0.56);
+  drawBoom(ctx, rng, 76, 18, 0.48);
+  eye(ctx, rng, 32, 68, 4.4, 0.4, 0, 0.5);
+  eye(ctx, rng, 50, 68, 4.4, 0.4, 0, 0.5);
+};
+
+const drawSuperMagnet: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 44);
+  brickBlock(ctx, rng, 8, 52, 76, 34, 8, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 4);
+  mortar(ctx, rng, 8, 52, 76, 34, 2);
+  drawHorseshoe(ctx, rng, 28, 28, 0.72);
+  drawHorseshoe(ctx, rng, 50, 20, 0.86);
+  drawHorseshoe(ctx, rng, 74, 28, 0.72);
+  eye(ctx, rng, 32, 68, 4.4, 0.3, 0, 0.5);
+  eye(ctx, rng, 50, 68, 4.4, 0.3, 0, 0.5);
+};
+
+const drawPrismLaser: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 10, 54, 70, 32, 8, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 3);
+  mortar(ctx, rng, 10, 54, 70, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 28, 24, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 2);
+  mortar(ctx, rng, 16, 30, 28, 24, 2);
+  brickBlock(ctx, rng, 46, 28, 26, 22, 6, { front: PAL.zapBlue, top: PAL.blueTop, side: PAL.zapDeep }, 2);
+  mortar(ctx, rng, 46, 28, 26, 22, 2);
+  drawLaserNozzle(ctx, rng, 48, 34, 1.02);
+  shape(ctx, ellipsePts(24, 22, 5, 5, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+  line(ctx, [{ x: 58, y: 18 }, { x: 64, y: 8 }, { x: 60, y: 14 }, { x: 70, y: 6 }], rng, 2.2, PAL.zapHi);
+  eye(ctx, rng, 28, 68, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.2, 0.4, 0, 0.5);
+};
+
+const drawMeltdownLaser: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 10, 54, 70, 32, 8, { front: PAL.acid, top: PAL.acidHi, side: PAL.acidDeep }, 3);
+  mortar(ctx, rng, 10, 54, 70, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 30, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
+  mortar(ctx, rng, 16, 30, 30, 24, 2);
+  drawLaserNozzle(ctx, rng, 46, 32, 1.0);
+  shape(ctx, ellipsePts(74, 52, 12, 10, 12), rng, { fill: PAL.crimson, lw: 2.4 });
+  shape(ctx, ellipsePts(74, 48, 6, 4, 8), rng, { fill: PAL.orange, stroke: 'none' });
+  line(ctx, [{ x: 74, y: 42 }, { x: 80, y: 30 }], rng, 2.2, PAL.gold);
+  eye(ctx, rng, 28, 68, 4.2, 0.35, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.2, 0.35, 0, 0.5);
+};
+
+const drawLaserCastle: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 44);
+  brickBlock(ctx, rng, 8, 42, 72, 42, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 4);
+  mortar(ctx, rng, 8, 42, 72, 42, 3);
+  brickBlock(ctx, rng, 18, 20, 48, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
+  mortar(ctx, rng, 18, 20, 48, 24, 2);
+  drawLaserNozzle(ctx, rng, 46, 24, 0.95);
+  drawRepairCross(ctx, rng, 28, 62, 1.0);
+  drawRepairArm(ctx, rng, 58, 40, 1.05);
+  eye(ctx, rng, 30, 68, 4.6, 0.35, 0, 0.5);
+  eye(ctx, rng, 48, 68, 4.6, 0.35, 0, 0.5);
+};
+
+const drawStarBlaster: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 8, 54, 74, 32, 8, { front: PAL.blue, top: PAL.blueTop, side: PAL.blueSide }, 3);
+  mortar(ctx, rng, 8, 54, 74, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 30, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
+  mortar(ctx, rng, 16, 30, 30, 24, 2);
+  shape(ctx, rectPts(48, 36, 24, 12, 3), rng, { fill: PAL.gray, lw: 2.4 });
+  shape(ctx, ellipsePts(74, 42, 3, 6, 8), rng, { fill: INK, lw: 1.5, sketch: false });
+  drawLaserNozzle(ctx, rng, 44, 28, 0.92);
+  drawBoom(ctx, rng, 78, 18, 0.5);
+  eye(ctx, rng, 28, 68, 4.2, 0.4, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.2, 0.4, 0, 0.5);
+};
+
+const drawSpikePit: Drawer = (ctx, rng) => {
+  const plate = rectPts(6, 56, 88, 30, 4);
+  shape(ctx, plate, rng, { fill: PAL.steel, lw: 3 });
+  hatch(ctx, rectPts(8, 72, 84, 12, 3), rng, PAL.steelDark, 4, 1, 0.28);
+  shape(ctx, ellipsePts(50, 78, 34, 8, 14), rng, { fill: PAL.yellow, lw: 2, sketch: false });
+  spikeNub(ctx, rng, 22, 58, 20);
+  spikeNub(ctx, rng, 40, 54, 26);
+  spikeNub(ctx, rng, 58, 54, 24);
+  spikeNub(ctx, rng, 74, 58, 18);
+  brickBlock(ctx, rng, 36, 40, 28, 18, 5, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 2);
+  drawHorseshoe(ctx, rng, 50, 46, 0.62);
+  eye(ctx, rng, 40, 74, 3.8, 0.2, 0, 0.5);
+  eye(ctx, rng, 56, 74, 3.8, 0.2, 0, 0.5);
+};
+
+const drawSurpriseParty: Drawer = (ctx, rng) => {
+  trickBugBody(ctx, rng, PAL.trick, PAL.trickHi, PAL.trickDeep);
+  brickBlock(ctx, rng, 62, 28, 22, 16, 4, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 1);
+  drawHorseshoe(ctx, rng, 74, 34, 0.48);
+  shape(ctx, ellipsePts(26, 70, 12, 10, 12), rng, { fill: PAL.crimson, lw: 2.4 });
+  shape(ctx, ellipsePts(26, 66, 6, 4, 8), rng, { fill: PAL.orange, stroke: 'none' });
+  line(ctx, [{ x: 26, y: 60 }, { x: 20, y: 50 }], rng, 2.2, PAL.gold);
+  stud(ctx, rng, 50, 30, 5, PAL.yellowHi, PAL.goldDark);
+};
+
+const drawFixItFactory: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 92, 44);
+  brickBlock(ctx, rng, 8, 44, 72, 40, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+  mortar(ctx, rng, 8, 44, 72, 40, 2);
+  brickBlock(ctx, rng, 20, 22, 36, 22, 6, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+  mortar(ctx, rng, 20, 22, 36, 22, 2);
+  drawRepairCross(ctx, rng, 28, 62, 1.05);
+  drawRepairArm(ctx, rng, 60, 38, 1.1);
+  stud(ctx, rng, 76, 56, 7, PAL.goldHi, PAL.gold);
+  eye(ctx, rng, 30, 68, 4.4, 0.35, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.4, 0.35, 0, 0.5);
+};
+
+const drawSkySweeper: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 50, 91, 42);
+  brickBlock(ctx, rng, 10, 52, 68, 32, 8, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 3);
+  mortar(ctx, rng, 10, 52, 68, 32, 2);
+  brickBlock(ctx, rng, 18, 30, 32, 22, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
+  mortar(ctx, rng, 18, 30, 32, 22, 2);
+  line(ctx, [{ x: 52, y: 28 }, { x: 74, y: 14 }], rng, 3, PAL.orangeDark);
+  coil(ctx, rng, 64, 54, 32, false);
+  drawBoom(ctx, rng, 78, 22, 0.52);
+  eye(ctx, rng, 28, 66, 4.2, 0.35, 0, 0.5);
+  eye(ctx, rng, 46, 66, 4.2, 0.35, 0, 0.5);
+};
+
+const drawIceKnight: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 91, 42);
+  brickBlock(ctx, rng, 10, 52, 60, 32, 7, { front: PAL.ice, top: PAL.iceTop, side: PAL.iceSide }, 3);
+  mortar(ctx, rng, 10, 52, 60, 32, 2);
+  brickBlock(ctx, rng, 16, 30, 28, 22, 6, { front: PAL.repair, top: PAL.repairHi, side: PAL.repairDeep }, 2);
+  mortar(ctx, rng, 16, 30, 28, 22, 2);
+  shape(ctx, ellipsePts(76, 42, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+  drawRepairCross(ctx, rng, 28, 66, 0.95);
+  drawRepairArm(ctx, rng, 52, 36, 1.0);
+  shape(ctx, ellipsePts(22, 24, 5, 5, 8), rng, { fill: PAL.iceTop, lw: 1.8, sketch: false });
+  eye(ctx, rng, 28, 68, 4.2, 0.35, 0, 0.5);
+  eye(ctx, rng, 44, 68, 4.2, 0.35, 0, 0.5);
+};
+
+const drawThunderTrick: Drawer = (ctx, rng) => {
+  trickBugBody(ctx, rng, PAL.zapBlue, PAL.blueTop, PAL.zapDeep);
+  brickBlock(ctx, rng, 58, 26, 24, 14, 4, { front: PAL.orange, top: PAL.orangeHi, side: PAL.orangeDark }, 1);
+  line(ctx, [{ x: 70, y: 30 }, { x: 86, y: 18 }], rng, 2.8, PAL.orangeDark);
+  line(ctx, [{ x: 64, y: 22 }, { x: 70, y: 10 }, { x: 66, y: 16 }, { x: 76, y: 6 }], rng, 2.4, PAL.zapHi);
+  stud(ctx, rng, 48, 30, 5, PAL.yellowHi, PAL.goldDark);
+};
+
 function trickBugBody(ctx: CanvasRenderingContext2D, rng: Rng, fill: string, hi: string, deep: string) {
   ground(ctx, rng, 50, 90, 34);
   shape(ctx, ellipsePts(50, 58, 32, 26, 18), rng, { fill, lw: 3.3 });
@@ -2971,7 +3210,7 @@ const drawMagnetBrick: Drawer = (ctx, rng) => {
 
 type MergeAccent = 'gun' | 'lob' | 'fist' | 'wall' | 'ice' | 'spike' | 'glue' | 'bank' | 'bomb' | 'spring' | 'zap' | 'acid' | 'trick' | 'twin';
 
-function drawFloorMerge(ctx: CanvasRenderingContext2D, rng: Rng, kind: 'boom' | 'magnet', accent: 'spike' | 'glue' | 'bomb') {
+function drawFloorMerge(ctx: CanvasRenderingContext2D, rng: Rng, kind: 'boom' | 'magnet' | 'laser' | 'repair', accent: 'spike' | 'glue' | 'bomb') {
   if (accent === 'spike') {
     const plate = rectPts(8, 58, 84, 28, 4);
     shape(ctx, plate, rng, { fill: PAL.steel, lw: 3 });
@@ -3001,7 +3240,12 @@ function drawFloorMerge(ctx: CanvasRenderingContext2D, rng: Rng, kind: 'boom' | 
     eye(ctx, rng, 56, 62, 3.8, 0.2, 0, 0.5);
   }
   if (kind === 'boom') drawBoom(ctx, rng, 78, 52, 0.55);
-  else drawHorseshoe(ctx, rng, 78, 50, 0.62);
+  else if (kind === 'magnet') drawHorseshoe(ctx, rng, 78, 50, 0.62);
+  else if (kind === 'laser') drawLaserNozzle(ctx, rng, 48, 36, 0.95);
+  else {
+    drawRepairCross(ctx, rng, 26, 70, 0.85);
+    drawRepairArm(ctx, rng, 64, 46, 1.05);
+  }
 }
 
 function drawBoomMerge(front: string, top: string, side: string, accent: MergeAccent): Drawer {
@@ -3387,6 +3631,296 @@ function drawBugKing(step: 0 | 1, cracked: boolean): Drawer {
   };
 }
 
+/** Brick-mounted laser lens and glowing beam nozzle. Attached, not floating. */
+function drawLaserNozzle(ctx: CanvasRenderingContext2D, rng: Rng, x: number, y: number, s = 1) {
+  brickBlock(ctx, rng, x, y - 8 * s, 18 * s, 16 * s, 4 * s, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 1);
+  shape(ctx, rectPts(x + 16 * s, y - 5 * s, 16 * s, 10 * s, 2), rng, { fill: PAL.gray, lw: 2.2 });
+  shape(ctx, ellipsePts(x + 34 * s, y, 6 * s, 6 * s, 12), rng, { fill: PAL.laserHi, lw: 2.2 });
+  shape(ctx, ellipsePts(x + 34 * s, y, 3 * s, 3 * s, 8), rng, { fill: PAL.white, lw: 1.4, sketch: false });
+  line(ctx, [{ x: x + 40 * s, y }, { x: x + 50 * s, y: y - 2 * s }], rng, 2.4, PAL.laserHi);
+  line(ctx, [{ x: x + 40 * s, y: y + 2 * s }, { x: x + 48 * s, y: y + 4 * s }], rng, 1.8, PAL.laser);
+}
+
+/** Attached repair arm, wrench head, and a clear cross. */
+function drawRepairArm(ctx: CanvasRenderingContext2D, rng: Rng, x: number, y: number, s = 1) {
+  line(ctx, [{ x, y }, { x: x + 16 * s, y: y - 14 * s }], rng, 4.2 * s, PAL.steel);
+  shape(ctx, ellipsePts(x + 20 * s, y - 18 * s, 8 * s, 7 * s, 12), rng, { fill: PAL.steelHi, lw: 2.2 });
+  shape(ctx, rectPts(x + 16 * s, y - 24 * s, 8 * s, 6 * s, 1), rng, { fill: PAL.repairDeep, lw: 1.6 });
+  shape(ctx, rectPts(x - 10 * s, y - 4 * s, 6 * s, 16 * s, 1), rng, { fill: PAL.white, lw: 1.8 });
+  shape(ctx, rectPts(x - 15 * s, y + 1 * s, 16 * s, 6 * s, 1), rng, { fill: PAL.white, lw: 1.8 });
+}
+
+function drawRepairCross(ctx: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, s = 1) {
+  shape(ctx, rectPts(cx - 4 * s, cy - 12 * s, 8 * s, 24 * s, 2), rng, { fill: PAL.white, lw: 2 });
+  shape(ctx, rectPts(cx - 12 * s, cy - 4 * s, 24 * s, 8 * s, 2), rng, { fill: PAL.white, lw: 2 });
+}
+
+const drawLaserBrick: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 54, 64, 34, 8, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 4);
+  mortar(ctx, rng, 12, 54, 64, 34, 2);
+  brickBlock(ctx, rng, 22, 30, 36, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
+  mortar(ctx, rng, 22, 30, 36, 24, 2);
+  drawLaserNozzle(ctx, rng, 48, 34, 1.0);
+  eye(ctx, rng, 32, 68, 4.4, 0.35, 0, 0.5);
+  eye(ctx, rng, 46, 68, 4.4, 0.35, 0, 0.5);
+};
+
+const drawRepairBrick: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 12, 54, 64, 34, 8, { front: PAL.repair, top: PAL.repairHi, side: PAL.repairDeep }, 4);
+  mortar(ctx, rng, 12, 54, 64, 34, 2);
+  drawRepairCross(ctx, rng, 36, 68, 1.1);
+  drawRepairArm(ctx, rng, 58, 38, 1.15);
+  eye(ctx, rng, 28, 68, 4.2, 0.3, 0, 0.5);
+  eye(ctx, rng, 40, 68, 4.2, 0.3, 0, 0.5);
+};
+
+type SparkAccent = MergeAccent | 'boom' | 'magnet';
+
+function drawLaserMerge(front: string, top: string, side: string, accent: SparkAccent): Drawer {
+  return (ctx, rng) => {
+    if (accent === 'spike' || accent === 'glue' || accent === 'bomb') {
+      drawFloorMerge(ctx, rng, 'laser', accent);
+      return;
+    }
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
+    mortar(ctx, rng, 10, 58, 64, 30, 2);
+    if (accent === 'wall') {
+      brickBlock(ctx, rng, 16, 30, 52, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+      mortar(ctx, rng, 16, 30, 52, 28, 2);
+    } else if (accent === 'gun' || accent === 'ice' || accent === 'zap' || accent === 'acid') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      shape(ctx, rectPts(50, 36, 26, 11, 3), rng, { fill: PAL.gray, lw: 2.4 });
+    } else if (accent === 'lob') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      line(ctx, [{ x: 52, y: 28 }, { x: 74, y: 16 }], rng, 3, side);
+    } else if (accent === 'fist') {
+      brickBlock(ctx, rng, 16, 30, 30, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 16, 30, 30, 26, 2);
+      shape(ctx, ellipsePts(70, 40, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+    } else if (accent === 'bank') {
+      brickBlock(ctx, rng, 18, 30, 34, 26, 7, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+      mortar(ctx, rng, 18, 30, 34, 26, 2);
+    } else if (accent === 'spring') {
+      brickBlock(ctx, rng, 18, 34, 32, 22, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 34, 32, 22, 2);
+      line(ctx, [{ x: 56, y: 34 }, { x: 56, y: 16 }, { x: 68, y: 22 }], rng, 2.8, PAL.greenDark);
+    } else if (accent === 'trick') {
+      brickBlock(ctx, rng, 18, 30, 34, 26, 7, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 2);
+      mortar(ctx, rng, 18, 30, 34, 26, 2);
+      stud(ctx, rng, 68, 22, 6, PAL.yellowHi, PAL.goldDark);
+    } else if (accent === 'boom') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      drawBoom(ctx, rng, 70, 22, 0.5);
+    } else if (accent === 'magnet') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      drawHorseshoe(ctx, rng, 70, 22, 0.55);
+    }
+    const nozzleY = accent === 'wall' ? 24 : accent === 'spring' ? 28 : 32;
+    drawLaserNozzle(ctx, rng, 46, nozzleY, 1.02);
+    eye(ctx, rng, 28, 70, 4.4, 0.5, 0, 0.55);
+    eye(ctx, rng, 42, 70, 4.4, 0.5, 0, 0.55);
+  };
+}
+
+function drawRepairMerge(front: string, top: string, side: string, accent: SparkAccent): Drawer {
+  return (ctx, rng) => {
+    if (accent === 'spike' || accent === 'glue' || accent === 'bomb') {
+      drawFloorMerge(ctx, rng, 'repair', accent);
+      return;
+    }
+    ground(ctx, rng, 48, 89, 40);
+    brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
+    mortar(ctx, rng, 10, 58, 64, 30, 2);
+    drawRepairCross(ctx, rng, 30, 70, 1.05);
+    if (accent === 'wall') {
+      brickBlock(ctx, rng, 16, 30, 52, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
+      mortar(ctx, rng, 16, 30, 52, 28, 2);
+    } else if (accent === 'gun' || accent === 'ice' || accent === 'zap' || accent === 'acid') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      shape(ctx, rectPts(50, 36, 26, 11, 3), rng, { fill: PAL.gray, lw: 2.4 });
+    } else if (accent === 'lob') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      line(ctx, [{ x: 52, y: 28 }, { x: 74, y: 16 }], rng, 3, side);
+    } else if (accent === 'fist') {
+      brickBlock(ctx, rng, 16, 30, 30, 26, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 16, 30, 30, 26, 2);
+      shape(ctx, ellipsePts(70, 40, 14, 12, 12), rng, { fill: PAL.glove, lw: 2.6 });
+    } else if (accent === 'bank') {
+      brickBlock(ctx, rng, 18, 30, 34, 26, 7, { front: PAL.gold, top: PAL.goldHi, side: PAL.goldDark }, 2);
+      mortar(ctx, rng, 18, 30, 34, 26, 2);
+    } else if (accent === 'spring') {
+      brickBlock(ctx, rng, 18, 34, 32, 22, 7, { front, top, side }, 2);
+      mortar(ctx, rng, 18, 34, 32, 22, 2);
+      line(ctx, [{ x: 56, y: 34 }, { x: 56, y: 16 }, { x: 68, y: 22 }], rng, 2.8, PAL.greenDark);
+    } else if (accent === 'trick') {
+      brickBlock(ctx, rng, 18, 30, 34, 26, 7, { front: PAL.trick, top: PAL.trickHi, side: PAL.trickDeep }, 2);
+      mortar(ctx, rng, 18, 30, 34, 26, 2);
+      stud(ctx, rng, 68, 22, 6, PAL.yellowHi, PAL.goldDark);
+    } else if (accent === 'boom') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front: PAL.boom, top: PAL.boomHi, side: PAL.boomDeep }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      drawBoom(ctx, rng, 70, 22, 0.5);
+    } else if (accent === 'magnet') {
+      brickBlock(ctx, rng, 18, 30, 32, 26, 7, { front: PAL.magnet, top: PAL.magnetHi, side: PAL.magnetDeep }, 2);
+      mortar(ctx, rng, 18, 30, 32, 26, 2);
+      drawHorseshoe(ctx, rng, 70, 22, 0.55);
+    }
+    drawRepairArm(ctx, rng, 58, 40, 1.12);
+    eye(ctx, rng, 22, 72, 4.2, 0.45, 0, 0.55);
+    eye(ctx, rng, 34, 72, 4.2, 0.45, 0, 0.55);
+  };
+}
+
+const drawRepairLaser: Drawer = (ctx, rng) => {
+  ground(ctx, rng, 48, 89, 40);
+  brickBlock(ctx, rng, 10, 56, 64, 32, 8, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 4);
+  mortar(ctx, rng, 10, 56, 64, 32, 2);
+  brickBlock(ctx, rng, 18, 30, 34, 26, 7, { front: PAL.repair, top: PAL.repairHi, side: PAL.repairDeep }, 2);
+  mortar(ctx, rng, 18, 30, 34, 26, 2);
+  drawRepairCross(ctx, rng, 28, 68, 1.05);
+  drawRepairArm(ctx, rng, 18, 40, 1.05);
+  drawLaserNozzle(ctx, rng, 46, 32, 1.02);
+  eye(ctx, rng, 28, 70, 4.4, 0.45, 0, 0.55);
+  eye(ctx, rng, 42, 70, 4.4, 0.45, 0, 0.55);
+};
+
+function drawTermite(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 32);
+    const swing = step === 0 ? 5 : -5;
+    line(ctx, [{ x: 34, y: 66 }, { x: 26 + swing * 0.4, y: 78 }, { x: 22 + swing, y: 88 }], rng, 2.4, PAL.termiteDeep);
+    line(ctx, [{ x: 48, y: 68 }, { x: 48 - swing * 0.3, y: 80 }, { x: 46 - swing, y: 90 }], rng, 2.4, PAL.termiteDeep);
+    line(ctx, [{ x: 62, y: 66 }, { x: 70 - swing * 0.4, y: 78 }, { x: 74 - swing, y: 88 }], rng, 2.4, PAL.termiteDeep);
+    shape(ctx, ellipsePts(66, 60, 16, 13, 14), rng, { fill: PAL.termiteDeep, lw: 2.8 });
+    hatch(ctx, ellipsePts(66, 62, 12, 8, 10), rng, INK, 4, 1, 0.25);
+    shape(ctx, ellipsePts(48, 56, 16, 15, 14), rng, { fill: PAL.termite, lw: 3 });
+    mortar(ctx, rng, 36, 46, 24, 20, 2);
+    shape(ctx, ellipsePts(30, 52, 14, 13, 12), rng, { fill: PAL.termiteHi, lw: 2.8 });
+    line(ctx, [{ x: 20, y: 46 }, { x: 10, y: 34 }], rng, 2.2, PAL.termiteDeep);
+    line(ctx, [{ x: 28, y: 44 }, { x: 24, y: 30 }], rng, 2.2, PAL.termiteDeep);
+    shape(ctx, ellipsePts(16, 56, 5, 3, 8), rng, { fill: PAL.white, lw: 1.6 });
+    line(ctx, [{ x: 14, y: 58 }, { x: 6, y: 64 }], rng, 2.4, PAL.termiteDeep);
+    line(ctx, [{ x: 18, y: 60 }, { x: 10, y: 70 }], rng, 2.4, PAL.termiteDeep);
+    eye(ctx, rng, 26, 50, 3.8, -0.35, 0, 0.5);
+    eye(ctx, rng, 36, 50, 3.8, -0.3, 0, 0.5);
+  };
+}
+
+function drawSmokeBug(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 32);
+    const puff = step === 0 ? 0 : 4;
+    const swing = step === 0 ? 4 : -4;
+    line(ctx, [{ x: 36, y: 66 }, { x: 28 + swing, y: 86 }], rng, 2.3, PAL.smokeDeep);
+    line(ctx, [{ x: 50, y: 68 }, { x: 50 - swing, y: 88 }], rng, 2.3, PAL.smokeDeep);
+    line(ctx, [{ x: 64, y: 66 }, { x: 72 - swing, y: 86 }], rng, 2.3, PAL.smokeDeep);
+    shape(ctx, ellipsePts(58, 60, 22, 16, 14), rng, { fill: PAL.smoke, lw: 3 });
+    hatch(ctx, ellipsePts(58, 62, 16, 10, 12), rng, PAL.smokeDeep, 4, 1, 0.3);
+    shape(ctx, ellipsePts(34, 54, 15, 14, 12), rng, { fill: PAL.smokeHi, lw: 2.8 });
+    shape(ctx, ellipsePts(70, 40 - puff, 12, 9, 10), rng, { fill: 'rgba(180,186,192,0.78)', lw: 2.2 });
+    shape(ctx, ellipsePts(82, 30 - puff, 9, 7, 10), rng, { fill: 'rgba(210,216,220,0.72)', lw: 1.8 });
+    shape(ctx, ellipsePts(62, 28 - puff, 8, 6, 10), rng, { fill: 'rgba(200,206,212,0.7)', lw: 1.8 });
+    line(ctx, [{ x: 24, y: 46 }, { x: 16, y: 34 }], rng, 2, PAL.smokeDeep);
+    line(ctx, [{ x: 34, y: 44 }, { x: 32, y: 30 }], rng, 2, PAL.smokeDeep);
+    eye(ctx, rng, 28, 52, 4, -0.3, 0, 0.5);
+    eye(ctx, rng, 40, 52, 4, -0.25, 0, 0.5);
+  };
+}
+
+function drawBalloonBug(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    const bob = step === 0 ? 0 : 3;
+    shape(ctx, ellipsePts(50, 36 - bob, 24, 28, 18), rng, { fill: PAL.balloon, lw: 3 });
+    hatch(ctx, ellipsePts(54, 40 - bob, 16, 18, 12), rng, PAL.balloonDeep, 4, 1, 0.22);
+    line(ctx, [{ x: 50, y: 10 - bob }, { x: 50, y: 62 - bob }], rng, 1.8, PAL.balloonDeep);
+    line(ctx, [{ x: 32, y: 28 - bob }, { x: 68, y: 28 - bob }], rng, 1.8, PAL.balloonDeep);
+    shape(ctx, ellipsePts(40, 24 - bob, 8, 7, 10), rng, { fill: PAL.balloonHi, lw: 1.6, sketch: false });
+    shape(ctx, ellipsePts(50, 66 - bob, 5, 4, 8), rng, { fill: PAL.balloonDeep, lw: 1.8 });
+    line(ctx, [{ x: 46, y: 68 - bob }, { x: 40, y: 78 }], rng, 1.8, PAL.balloonDeep);
+    line(ctx, [{ x: 54, y: 68 - bob }, { x: 60, y: 78 }], rng, 1.8, PAL.balloonDeep);
+    brickBlock(ctx, rng, 36, 76, 28, 14, 4, { front: PAL.balloonDeep, top: PAL.balloon, side: PAL.balloonDeep }, 2);
+    eye(ctx, rng, 42, 38 - bob, 4, -0.25, 0, 0.5);
+    eye(ctx, rng, 56, 38 - bob, 4, -0.2, 0, 0.5);
+    line(ctx, [{ x: 42, y: 88 }, { x: 36, y: 94 }], rng, 2, PAL.balloonDeep);
+    line(ctx, [{ x: 58, y: 88 }, { x: 64, y: 94 }], rng, 2, PAL.balloonDeep);
+  };
+}
+
+function drawBombBeetle(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 34);
+    const swing = step === 0 ? 4 : -4;
+    line(ctx, [{ x: 36, y: 68 }, { x: 30 + swing, y: 86 }], rng, 2.2, PAL.bombBugDeep);
+    line(ctx, [{ x: 52, y: 70 }, { x: 52 - swing, y: 88 }], rng, 2.2, PAL.bombBugDeep);
+    line(ctx, [{ x: 66, y: 68 }, { x: 72 - swing, y: 86 }], rng, 2.2, PAL.bombBugDeep);
+    shape(ctx, ellipsePts(54, 58, 24, 18, 14), rng, { fill: PAL.bombBug, lw: 3 });
+    hatch(ctx, ellipsePts(54, 60, 18, 12, 12), rng, PAL.bombBugDeep, 4, 1, 0.28);
+    shape(ctx, ellipsePts(30, 54, 13, 12, 12), rng, { fill: PAL.bombBugHi, lw: 2.6 });
+    shape(ctx, ellipsePts(62, 40, 10, 10, 12), rng, { fill: PAL.crimson, lw: 2.4 });
+    line(ctx, [{ x: 62, y: 30 }, { x: 70, y: 20 }], rng, 2.2, PAL.gold);
+    eye(ctx, rng, 24, 52, 3.8, -0.3, 0, 0.5);
+    eye(ctx, rng, 36, 52, 3.8, -0.25, 0, 0.5);
+  };
+}
+
+function drawDizzyDragonfly(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 30);
+    const flap = step === 0 ? -6 : 6;
+    shape(ctx, ellipsePts(38, 40 + flap, 20, 8, 12), rng, { fill: PAL.dragonHi, lw: 2.2 });
+    shape(ctx, ellipsePts(62, 40 - flap, 20, 8, 12), rng, { fill: PAL.dragonHi, lw: 2.2 });
+    line(ctx, [{ x: 36, y: 68 }, { x: 30, y: 86 }], rng, 2, PAL.dragonDeep);
+    line(ctx, [{ x: 50, y: 70 }, { x: 50, y: 88 }], rng, 2, PAL.dragonDeep);
+    line(ctx, [{ x: 64, y: 68 }, { x: 70, y: 86 }], rng, 2, PAL.dragonDeep);
+    shape(ctx, ellipsePts(58, 58, 20, 10, 12), rng, { fill: PAL.dragon, lw: 2.8 });
+    shape(ctx, ellipsePts(34, 54, 14, 12, 12), rng, { fill: PAL.dragonHi, lw: 2.6 });
+    eye(ctx, rng, 28, 52, 4.4, -0.3, 0, 0.55);
+    eye(ctx, rng, 40, 52, 4.4, -0.25, 0, 0.55);
+    line(ctx, [{ x: 26, y: 46 }, { x: 18, y: 36 }], rng, 1.8, PAL.dragonDeep);
+    line(ctx, [{ x: 34, y: 44 }, { x: 30, y: 32 }], rng, 1.8, PAL.dragonDeep);
+  };
+}
+
+function drawShellSnail(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 34);
+    const bob = step === 0 ? 0 : 2;
+    shape(ctx, ellipsePts(58, 52 + bob, 22, 20, 16), rng, { fill: PAL.snailDeep, lw: 3 });
+    shape(ctx, ellipsePts(58, 52 + bob, 14, 12, 14), rng, { fill: PAL.snail, lw: 2.2, sketch: false });
+    shape(ctx, ellipsePts(58, 52 + bob, 6, 5, 10), rng, { fill: PAL.snailHi, lw: 1.6, sketch: false });
+    shape(ctx, ellipsePts(32, 66, 18, 10, 12), rng, { fill: PAL.snailHi, lw: 2.6 });
+    line(ctx, [{ x: 24, y: 58 }, { x: 20, y: 44 }], rng, 2, PAL.snailDeep);
+    line(ctx, [{ x: 32, y: 58 }, { x: 34, y: 42 }], rng, 2, PAL.snailDeep);
+    eye(ctx, rng, 20, 42, 3.2, -0.2, 0, 0.5);
+    eye(ctx, rng, 34, 40, 3.2, -0.15, 0, 0.5);
+  };
+}
+
+function drawGlowWorm(step: 0 | 1): Drawer {
+  return (ctx, rng) => {
+    ground(ctx, rng, 50, 90, 32);
+    const bob = step === 0 ? 0 : 2;
+    shape(ctx, ellipsePts(66, 62 + bob, 14, 12, 12), rng, { fill: PAL.glowDeep, lw: 2.6 });
+    shape(ctx, ellipsePts(50, 58 + bob, 15, 13, 12), rng, { fill: PAL.glow, lw: 2.8 });
+    shape(ctx, ellipsePts(34, 54 + bob, 15, 14, 12), rng, { fill: PAL.glowHi, lw: 2.8 });
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    shape(ctx, ellipsePts(50, 56, 28, 20, 14), rng, { fill: PAL.glowHi, stroke: 'none' });
+    ctx.restore();
+    eye(ctx, rng, 28, 52 + bob, 3.8, -0.3, 0, 0.5);
+    eye(ctx, rng, 40, 52 + bob, 3.8, -0.25, 0, 0.5);
+  };
+}
+
 const DRAWERS: Record<SpriteName, Drawer> = {
   wall0: drawWall(0),
   wall1: drawWall(1),
@@ -3638,4 +4172,63 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   bugKingB: drawBugKing(1, false),
   bugKingCrackA: drawBugKing(0, true),
   bugKingCrackB: drawBugKing(1, true),
+  laser: drawLaserBrick,
+  repair: drawRepairBrick,
+  laserfort: drawLaserMerge(PAL.red, PAL.redTop, PAL.redSide, 'wall'),
+  lasershooter: drawLaserMerge(PAL.blue, PAL.blueTop, PAL.blueSide, 'gun'),
+  skylaser: drawLaserMerge(PAL.orange, PAL.orangeHi, PAL.orangeDark, 'lob'),
+  laserfist: drawLaserMerge(PAL.red, PAL.redTop, PAL.redSide, 'fist'),
+  frostlaser: drawLaserMerge(PAL.ice, PAL.iceTop, PAL.iceSide, 'ice'),
+  spikylaser: drawLaserMerge(PAL.steel, PAL.steelHi, PAL.steelDark, 'spike'),
+  stickylaser: drawLaserMerge(PAL.yellow, PAL.yellowHi, PAL.goldDark, 'glue'),
+  laserbank: drawLaserMerge(PAL.gold, PAL.goldHi, PAL.goldDark, 'bank'),
+  lasermine: drawLaserMerge(PAL.bomb, PAL.bombHi, PAL.grayDark, 'bomb'),
+  springlaser: drawLaserMerge(PAL.spring, PAL.springHi, PAL.greenDark, 'spring'),
+  zaplaser: drawLaserMerge(PAL.zapBlue, PAL.blueTop, PAL.zapDeep, 'zap'),
+  acidlaser: drawLaserMerge(PAL.acid, PAL.acidHi, PAL.acidDeep, 'acid'),
+  tricklaser: drawLaserMerge(PAL.trick, PAL.trickHi, PAL.trickDeep, 'trick'),
+  laserboomerang: drawLaserMerge(PAL.boom, PAL.boomHi, PAL.boomDeep, 'boom'),
+  lasermagnet: drawLaserMerge(PAL.magnet, PAL.magnetHi, PAL.magnetDeep, 'magnet'),
+  repairfort: drawRepairMerge(PAL.red, PAL.redTop, PAL.redSide, 'wall'),
+  repairshooter: drawRepairMerge(PAL.blue, PAL.blueTop, PAL.blueSide, 'gun'),
+  repairlobber: drawRepairMerge(PAL.orange, PAL.orangeHi, PAL.orangeDark, 'lob'),
+  repairfist: drawRepairMerge(PAL.red, PAL.redTop, PAL.redSide, 'fist'),
+  frostrepair: drawRepairMerge(PAL.ice, PAL.iceTop, PAL.iceSide, 'ice'),
+  spikyrepair: drawRepairMerge(PAL.steel, PAL.steelHi, PAL.steelDark, 'spike'),
+  stickyrepair: drawRepairMerge(PAL.yellow, PAL.yellowHi, PAL.goldDark, 'glue'),
+  repairbank: drawRepairMerge(PAL.gold, PAL.goldHi, PAL.goldDark, 'bank'),
+  repairmine: drawRepairMerge(PAL.bomb, PAL.bombHi, PAL.grayDark, 'bomb'),
+  springrepair: drawRepairMerge(PAL.spring, PAL.springHi, PAL.greenDark, 'spring'),
+  zaprepair: drawRepairMerge(PAL.zapBlue, PAL.blueTop, PAL.zapDeep, 'zap'),
+  acidrepair: drawRepairMerge(PAL.acid, PAL.acidHi, PAL.acidDeep, 'acid'),
+  trickrepair: drawRepairMerge(PAL.trick, PAL.trickHi, PAL.trickDeep, 'trick'),
+  repairboomerang: drawRepairMerge(PAL.boom, PAL.boomHi, PAL.boomDeep, 'boom'),
+  repairmagnet: drawRepairMerge(PAL.magnet, PAL.magnetHi, PAL.magnetDeep, 'magnet'),
+  repairlaser: drawRepairLaser,
+  boomerangstorm: drawBoomerangStorm,
+  supermagnet: drawSuperMagnet,
+  prismlaser: drawPrismLaser,
+  meltdownlaser: drawMeltdownLaser,
+  lasercastle: drawLaserCastle,
+  starblaster: drawStarBlaster,
+  spikepit: drawSpikePit,
+  surpriseparty: drawSurpriseParty,
+  fixitfactory: drawFixItFactory,
+  skysweeper: drawSkySweeper,
+  iceknight: drawIceKnight,
+  thundertrick: drawThunderTrick,
+  termiteA: drawTermite(0),
+  termiteB: drawTermite(1),
+  smokeBugA: drawSmokeBug(0),
+  smokeBugB: drawSmokeBug(1),
+  balloonBugA: drawBalloonBug(0),
+  balloonBugB: drawBalloonBug(1),
+  bombBeetleA: drawBombBeetle(0),
+  bombBeetleB: drawBombBeetle(1),
+  dizzyDragonflyA: drawDizzyDragonfly(0),
+  dizzyDragonflyB: drawDizzyDragonfly(1),
+  shellSnailA: drawShellSnail(0),
+  shellSnailB: drawShellSnail(1),
+  glowWormA: drawGlowWorm(0),
+  glowWormB: drawGlowWorm(1),
 };

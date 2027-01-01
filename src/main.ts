@@ -65,6 +65,7 @@ const view: ViewState = {
   freezeFx: false,
   reveal: null,
   toolPage: 0,
+  sheetKind: 'king',
   almanacOpen: false,
   almanacTab: 'legos',
   almanacIndex: 0,
@@ -656,6 +657,18 @@ function handleEvents(events: GameEvent[]) {
           meltcrusher: ['#c8f08a', '#ffb15a'],
           megagatherer: ['#ffe27a', '#fff3a6'],
           frozenrazor: ['#c8f2ff', '#f8d55a'],
+          boomerangstorm: ['#ffd08a', '#fff3a6'],
+          supermagnet: ['#f0a0aa', '#fff3a6'],
+          prismlaser: ['#9aeff8', '#c8f2ff'],
+          meltdownlaser: ['#c8f08a', '#9aeff8'],
+          lasercastle: ['#f4a19a', '#9aeff8'],
+          starblaster: ['#a3c2f5', '#ffd08a'],
+          spikepit: ['#d5dde6', '#f8d55a'],
+          surpriseparty: ['#e8b8f0', '#ffb15a'],
+          fixitfactory: ['#ffe27a', '#b6e08a'],
+          skysweeper: ['#ffd7a8', '#ffd08a'],
+          iceknight: ['#c8f2ff', '#b6e08a'],
+          thundertrick: ['#fff3a0', '#e8b8f0'],
           trickwall: ['#e8b8f0', '#f4a19a'],
           trickshot: ['#e8b8f0', '#a3c2f5'],
           tricklob: ['#e8b8f0', '#ffd7a8'],
@@ -698,6 +711,37 @@ function handleEvents(events: GameEvent[]) {
           trickmagnet: ['#e8b8f0', '#f0a0aa'],
           megamagnet: ['#f0a0aa', '#fff3a6'],
           magnetboomerang: ['#f0a0aa', '#ffd08a'],
+          laserfort: ['#9aeff8', '#f4a19a'],
+          lasershooter: ['#9aeff8', '#a3c2f5'],
+          skylaser: ['#9aeff8', '#ffd7a8'],
+          laserfist: ['#9aeff8', '#f4a19a'],
+          frostlaser: ['#c8f2ff', '#9aeff8'],
+          spikylaser: ['#d5dde6', '#9aeff8'],
+          stickylaser: ['#f8d55a', '#9aeff8'],
+          laserbank: ['#ffe27a', '#9aeff8'],
+          lasermine: ['#ffb15a', '#9aeff8'],
+          springlaser: ['#b6e08a', '#9aeff8'],
+          zaplaser: ['#fff3a0', '#9aeff8'],
+          acidlaser: ['#c8f08a', '#9aeff8'],
+          tricklaser: ['#e8b8f0', '#9aeff8'],
+          laserboomerang: ['#ffd08a', '#9aeff8'],
+          lasermagnet: ['#f0a0aa', '#9aeff8'],
+          repairfort: ['#b6e08a', '#f4a19a'],
+          repairshooter: ['#b6e08a', '#a3c2f5'],
+          repairlobber: ['#b6e08a', '#ffd7a8'],
+          repairfist: ['#b6e08a', '#f4a19a'],
+          frostrepair: ['#c8f2ff', '#b6e08a'],
+          spikyrepair: ['#d5dde6', '#b6e08a'],
+          stickyrepair: ['#f8d55a', '#b6e08a'],
+          repairbank: ['#ffe27a', '#b6e08a'],
+          repairmine: ['#ffb15a', '#b6e08a'],
+          springrepair: ['#b6e08a', '#fff3a6'],
+          zaprepair: ['#fff3a0', '#b6e08a'],
+          acidrepair: ['#c8f08a', '#b6e08a'],
+          trickrepair: ['#e8b8f0', '#b6e08a'],
+          repairboomerang: ['#ffd08a', '#b6e08a'],
+          repairmagnet: ['#f0a0aa', '#b6e08a'],
+          repairlaser: ['#b6e08a', '#9aeff8'],
         };
         addEffect({
           kind: 'puff',
@@ -852,6 +896,33 @@ function handleEvents(events: GameEvent[]) {
       case 'web':
         break;
       case 'fade':
+        break;
+      case 'beam':
+      case 'repair':
+      case 'smoke':
+      case 'glow':
+      case 'hide':
+      case 'drop':
+      case 'zigzag':
+        break;
+      case 'boomblast':
+        addEffect({
+          kind: 'word',
+          text: 'KABOOM!',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.35,
+          dur: 0.7,
+          size: size * 0.28,
+          rot: 0.08,
+          color: '#ffb15a',
+        });
+        addEffect({
+          kind: 'pop',
+          x: L.lawn.x + e.x * L.cellW,
+          y: laneY(e.row) - size * 0.1,
+          dur: 0.34,
+          size: size * 0.42,
+        });
         break;
       case 'slugheal':
         addEffect({
@@ -1766,8 +1837,65 @@ async function boot() {
   } else if (shot === 'king-sheet') {
     view.screen = 'sheet';
     view.hold = true;
-  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12' || shot === '13' || shot === '14') {
-    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+  } else if (shot === 'sparks-sheet') {
+    view.screen = 'sheet';
+    view.sheetKind = 'sparks';
+    view.hold = true;
+  } else if (shot === 'sparks-merges') {
+    view.screen = 'sheet';
+    view.sheetKind = 'merges';
+    view.hold = true;
+  } else if (shot === 'triples2-sheet') {
+    view.screen = 'sheet';
+    view.sheetKind = 'triples2';
+    view.hold = true;
+  } else if (shot === 'triples2-board') {
+    const g = new Game(mulberry32(24), 2);
+    g.bricks = 4000;
+    const plant = (a: TowerKind, b: TowerKind, c: TowerKind, row: number, col: number) => {
+      g.place(a, row, col);
+      g.place(b, row, col);
+      g.place(c, row, col);
+    };
+    plant('boomerang', 'boomerang', 'boomerang', 0, 1);
+    plant('magnet', 'magnet', 'magnet', 1, 1);
+    plant('laser', 'ice', 'tingling', 2, 1);
+    plant('laser', 'repair', 'wall', 3, 1);
+    plant('magnet', 'spikebrick', 'trap', 4, 2);
+    plant('repair', 'gatherer', 'wall', 2, 3);
+    plant('boomerang', 'lobber', 'spring', 0, 3);
+    plant('repair', 'smacker', 'ice', 1, 3);
+    g.insertEnemy('blob', 2, 6.2, { age: 1.1 });
+    g.insertEnemy('flyingAnt', 0, 6.6, { age: 0.8 });
+    g.insertEnemy('beetle', 1, 5.8, { age: 0.9, hp: 90 });
+    g.insertEnemy('roller', 3, 6.4, { age: 0.6 });
+    g.insertEnemy('lakeLice', 2, 7.2, { age: 0.5 });
+    g.startWave();
+    g.drainEvents();
+    view.game = g;
+    view.screen = 'play';
+    view.hold = false;
+    view.paused = false;
+    renderer.setTheme('lawn');
+  } else if (shot === 'triples2-banner') {
+    const g = new Game(mulberry32(25), 2);
+    g.bricks = 800;
+    g.place('laser', 2, 3);
+    g.place('ice', 2, 3);
+    g.place('tingling', 2, 3);
+    g.place('shooter', 1, 1);
+    g.insertEnemy('blob', 2, 6.4, { age: 1 });
+    g.drainEvents();
+    view.game = g;
+    view.screen = 'play';
+    view.hold = true;
+    view.paused = false;
+    renderer.setTheme('lawn');
+    handleEvents([{ type: 'merge', row: 2, col: 3, paid: 50, into: 'prismlaser' }]);
+    for (const fx of view.effects) fx.t = Math.min(0.24, fx.dur * 0.2);
+    view.freezeFx = true;
+  } else if (shot === '2' || shot === '3' || shot === '4' || shot === '5' || shot === '6' || shot === '7' || shot === '8' || shot === '9' || shot === '10' || shot === '11' || shot === '12' || shot === '13' || shot === '14' || shot === '15') {
+    const level = Number(shot) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
     view.game = makeShowcase(level);
     view.screen = 'play';
     view.hold = true;
@@ -1808,6 +1936,9 @@ async function boot() {
       ]);
       for (const fx of view.effects) fx.t = Math.min(0.2, fx.dur * 0.18);
       view.freezeFx = true;
+    }
+    if (level === 15) {
+      view.toolPage = 3;
     }
     if (level === 14) {
       view.toolPage = 1;
@@ -2049,6 +2180,7 @@ function uiSnapshot() {
   } else if (view.screen === 'title') {
     const title = titleLayout(L);
     targets.endless = cssRect(title.endless);
+    targets.lego = cssRect(legoButtonRect(L, 'title'));
     title.levels.forEach((rect, i) => {
       targets[`level${i + 1}`] = cssRect(rect);
     });
@@ -2062,6 +2194,8 @@ function uiSnapshot() {
       if (rect) targets[k] = cssRect(rect);
     }
     targets.page = cssRect(L.pageFlip);
+    targets.lawn = cssRect(L.lawn);
+    if (!view.duo) targets.lego = cssRect(legoButtonRect(L, 'play'));
     if (view.duo) {
       duoBugsOnPage(view.bugPage).forEach((kind, i) => {
         const rect = L.bugSlots?.[i];
@@ -2077,6 +2211,21 @@ function uiSnapshot() {
       targets.start = cssRect(L.startBtn);
     }
   }
+  if (view.almanacOpen) {
+    const A = almanacLayout(L, view.almanacTab, view.almanacPage);
+    targets['almanac-close'] = cssRect(A.close);
+    targets['almanac-tab-legos'] = cssRect(A.tabs.legos);
+    targets['almanac-tab-merges'] = cssRect(A.tabs.merges);
+    targets['almanac-tab-triples'] = cssRect(A.tabs.triples);
+    targets['almanac-tab-bugs'] = cssRect(A.tabs.bugs);
+    if (A.paged) {
+      targets['almanac-prev'] = cssRect(A.prev);
+      targets['almanac-next'] = cssRect(A.next);
+    }
+    A.tiles.forEach((rect, i) => {
+      targets[`almanac-tile-${view.almanacPage * pageSize(L, view.almanacTab) + i}`] = cssRect(rect);
+    });
+  }
   return {
     screen: view.screen,
     duo: view.duo,
@@ -2086,6 +2235,9 @@ function uiSnapshot() {
     houseHp: view.game.houseHp,
     selected: view.selected,
     selectedBug: view.selectedBug,
+    toolPage: view.toolPage,
+    almanacOpen: view.almanacOpen,
+    almanacTab: view.almanacTab,
     records: view.records,
     wallet: view.wallet,
     targets,

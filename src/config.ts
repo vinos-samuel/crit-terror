@@ -146,7 +146,52 @@ export type TowerKind =
   | 'trickmagnet'
   | 'megamagnet'
   | 'magnetboomerang'
-  | 'doubletrick';
+  | 'doubletrick'
+  | 'laser'
+  | 'repair'
+  | 'laserfort'
+  | 'lasershooter'
+  | 'skylaser'
+  | 'laserfist'
+  | 'frostlaser'
+  | 'spikylaser'
+  | 'stickylaser'
+  | 'laserbank'
+  | 'lasermine'
+  | 'springlaser'
+  | 'zaplaser'
+  | 'acidlaser'
+  | 'tricklaser'
+  | 'laserboomerang'
+  | 'lasermagnet'
+  | 'repairfort'
+  | 'repairshooter'
+  | 'repairlobber'
+  | 'repairfist'
+  | 'frostrepair'
+  | 'spikyrepair'
+  | 'stickyrepair'
+  | 'repairbank'
+  | 'repairmine'
+  | 'springrepair'
+  | 'zaprepair'
+  | 'acidrepair'
+  | 'trickrepair'
+  | 'repairboomerang'
+  | 'repairmagnet'
+  | 'repairlaser'
+  | 'boomerangstorm'
+  | 'supermagnet'
+  | 'prismlaser'
+  | 'meltdownlaser'
+  | 'lasercastle'
+  | 'starblaster'
+  | 'spikepit'
+  | 'surpriseparty'
+  | 'fixitfactory'
+  | 'skysweeper'
+  | 'iceknight'
+  | 'thundertrick';
 /** Toolbar pieces. Merges are never buttons. */
 export type ToolKind =
   | 'wall'
@@ -163,7 +208,9 @@ export type ToolKind =
   | 'corroding'
   | 'boomerang'
   | 'magnet'
-  | 'bricktrick';
+  | 'bricktrick'
+  | 'laser'
+  | 'repair';
 export type MergeKind =
   | 'bastion'
   | 'missiler'
@@ -283,7 +330,38 @@ export type MergeKind =
   | 'trickmagnet'
   | 'megamagnet'
   | 'magnetboomerang'
-  | 'doubletrick';
+  | 'doubletrick'
+  | 'laserfort'
+  | 'lasershooter'
+  | 'skylaser'
+  | 'laserfist'
+  | 'frostlaser'
+  | 'spikylaser'
+  | 'stickylaser'
+  | 'laserbank'
+  | 'lasermine'
+  | 'springlaser'
+  | 'zaplaser'
+  | 'acidlaser'
+  | 'tricklaser'
+  | 'laserboomerang'
+  | 'lasermagnet'
+  | 'repairfort'
+  | 'repairshooter'
+  | 'repairlobber'
+  | 'repairfist'
+  | 'frostrepair'
+  | 'spikyrepair'
+  | 'stickyrepair'
+  | 'repairbank'
+  | 'repairmine'
+  | 'springrepair'
+  | 'zaprepair'
+  | 'acidrepair'
+  | 'trickrepair'
+  | 'repairboomerang'
+  | 'repairmagnet'
+  | 'repairlaser';
 export type TripleKind =
   | 'missilefort'
   | 'tripleshot'
@@ -296,7 +374,19 @@ export type TripleKind =
   | 'stormsky'
   | 'meltcrusher'
   | 'megagatherer'
-  | 'frozenrazor';
+  | 'frozenrazor'
+  | 'boomerangstorm'
+  | 'supermagnet'
+  | 'prismlaser'
+  | 'meltdownlaser'
+  | 'lasercastle'
+  | 'starblaster'
+  | 'spikepit'
+  | 'surpriseparty'
+  | 'fixitfactory'
+  | 'skysweeper'
+  | 'iceknight'
+  | 'thundertrick';
 export type AnyMergeKind = MergeKind | TripleKind;
 export type EnemyKind =
   | 'blob'
@@ -335,8 +425,15 @@ export type EnemyKind =
   | 'ghostGnat'
   | 'glueSlug'
   | 'ramRhino'
-  | 'bugKing';
-export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+  | 'bugKing'
+  | 'termite'
+  | 'smokeBug'
+  | 'balloonBug'
+  | 'bombBeetle'
+  | 'dizzyDragonfly'
+  | 'shellSnail'
+  | 'glowWorm';
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 export type Theme = 'lawn' | 'quarry' | 'fog' | 'night' | 'sky' | 'lava' | 'garden' | 'finale';
 
 export const ROWS = 5;
@@ -612,6 +709,54 @@ export const KING_CROWN_ARMOR = 0.12;
 /** Smacker and punch merges crack the Bug King crown. */
 export const KING_SMACK = 96;
 
+/** Laser Brick. A beam that hits every bug in the row at once. */
+export const LASER_COOLDOWN = 1.55;
+export const LASER_DAMAGE = 22;
+/** Repair Brick. Slowly fixes neighboring Legos. Does not heal itself or floor traps. */
+export const REPAIR_HEAL = 9;
+export const REPAIR_HEAL_EVERY = 0.55;
+/** Boomerang Storm throws three lane boomerangs in one volley. */
+export const BOOMERANG_STORM_COOLDOWN = 1.22;
+/** Super Magnet yanks its row and the rows beside it. */
+export const SUPER_MAGNET_COOLDOWN = 2.6;
+export const SUPER_MAGNET_YANK = 0.88;
+export const SUPER_MAGNET_HOLD = 0.95;
+export const PRISM_LASER_DAMAGE = 24;
+export const PRISM_LASER_WATER = 52;
+export const MELTDOWN_LASER_DAMAGE = 22;
+export const MELTDOWN_LASER_SHELL = 46;
+export const MELTDOWN_LASER_METAL = 58;
+export const SPIKE_PIT_DPS = 22;
+export const FIXIT_HEAL = 12;
+export const FIXIT_HEAL_EVERY = 0.38;
+export const SKY_SWEEPER_DAMAGE = 18;
+export const ICE_KNIGHT_SOFT = 34;
+export const ICE_KNIGHT_SHELL = 64;
+export const ICE_KNIGHT_LAVA = 62;
+export const SURPRISE_PARTY_SOFT = 86;
+export const SURPRISE_PARTY_SHELL = 168;
+export const THUNDER_TRICK_SOFT = 42;
+export const THUNDER_TRICK_SHELL = 36;
+export const THUNDER_TRICK_WATER = 78;
+export const THUNDER_TRICK_AOE = 1.45;
+/** Termite chew. Super-fast bite on Legos. */
+export const TERMITE_DPS = 78;
+/** Smoke Bug puff. Ordinary shots miss in that row while the smoke lasts. */
+export const SMOKE_DUR = 2.6;
+export const SMOKE_EVERY = 3.4;
+/** Bomb Beetle blast. Hurts the Lego it reaches and the Legos around it. */
+export const BOMB_BEETLE_BLAST = 86;
+export const BOMB_BEETLE_SPLASH = 48;
+/** Dizzy Dragonfly row hop. Glue Trap stops the zigzag. */
+export const DRAGONFLY_ZIG = 1.15;
+/** Shell Snail hide. Much less damage until a Smacker cracks it open. */
+export const SNAIL_HIDE = 1.35;
+export const SNAIL_HIDE_ARMOR = 0.18;
+export const SNAIL_SMACK = 70;
+/** Glow Worm aura. Nearby bugs walk faster until Ice Shock cools the worm. */
+export const GLOW_RANGE = 1.55;
+export const GLOW_SPEED = 1.38;
+
 /** Brick Trick surprise hit. Soft bugs take the big number; shells take a smaller crack. */
 export const TRICK_SOFT = 88;
 export const TRICK_SHELL = 64;
@@ -806,6 +951,52 @@ export const TOWERS: Record<TowerKind, TowerStats> = {
   trickmagnet: { label: 'Trick Magnet', cost: 90, hp: 150, blurb: 'Disguised magnet. Surprise hit, then yanks' },
   megamagnet: { label: 'Mega Magnet', cost: 80, hp: 260, blurb: 'Stronger yank and a longer hold' },
   magnetboomerang: { label: 'Magnet Boomerang', cost: 90, hp: 180, blurb: 'Throws a boomerang and yanks the lane' },
+  laser: { label: 'Laser Brick', cost: 60, hp: 110, blurb: 'Fires a beam that hits every bug in its row' },
+  repair: { label: 'Repair Brick', cost: 40, hp: 100, blurb: 'Slowly fixes the Legos next to it' },
+  laserfort: { label: 'Laser Fort', cost: 100, hp: 420, blurb: 'Blocks and fires a row laser' },
+  lasershooter: { label: 'Laser Shooter', cost: 110, hp: 150, blurb: 'Fires studs and a row laser' },
+  skylaser: { label: 'Sky Laser', cost: 110, hp: 150, blurb: 'Lobs studs and fires a row laser' },
+  laserfist: { label: 'Laser Fist', cost: 110, hp: 270, blurb: 'Punches close bugs and fires a row laser' },
+  frostlaser: { label: 'Frost Laser', cost: 110, hp: 150, blurb: 'Icy studs plus a row laser' },
+  spikylaser: { label: 'Spiky Laser', cost: 100, hp: Infinity, blurb: 'Floor spikes that also fire a row laser' },
+  stickylaser: { label: 'Sticky Laser', cost: 90, hp: Infinity, blurb: 'Floor glue that also fires a row laser' },
+  laserbank: { label: 'Laser Bank', cost: 90, hp: 90, blurb: 'Fires a row laser and gathers bricks' },
+  lasermine: { label: 'Laser Mine', cost: 100, hp: Infinity, blurb: 'Fires a row laser until a walker sets it off' },
+  springlaser: { label: 'Spring Laser', cost: 110, hp: 190, blurb: 'Spring-punches flyers and fires a row laser' },
+  zaplaser: { label: 'Zap Laser', cost: 110, hp: 150, blurb: 'Electric studs plus a row laser' },
+  acidlaser: { label: 'Acid Laser', cost: 110, hp: 160, blurb: 'Acid studs plus a row laser' },
+  tricklaser: { label: 'Trick Laser', cost: 110, hp: 150, blurb: 'Disguised laser. Surprise hit, then fires' },
+  laserboomerang: { label: 'Laser Boomerang', cost: 110, hp: 170, blurb: 'Throws a boomerang and fires a row laser' },
+  lasermagnet: { label: 'Laser Magnet', cost: 100, hp: 200, blurb: 'Yanks the lane and fires a row laser' },
+  repairfort: { label: 'Repair Fort', cost: 80, hp: 440, blurb: 'Blocks and slowly fixes nearby Legos' },
+  repairshooter: { label: 'Repair Shooter', cost: 90, hp: 150, blurb: 'Fires studs and slowly fixes nearby Legos' },
+  repairlobber: { label: 'Repair Lobber', cost: 90, hp: 150, blurb: 'Lobs studs and slowly fixes nearby Legos' },
+  repairfist: { label: 'Repair Fist', cost: 90, hp: 270, blurb: 'Punches close bugs and slowly fixes nearby Legos' },
+  frostrepair: { label: 'Frost Repair', cost: 90, hp: 150, blurb: 'Icy studs plus a slow repair pulse' },
+  spikyrepair: { label: 'Spiky Repair', cost: 80, hp: Infinity, blurb: 'Floor spikes that slowly fix nearby Legos' },
+  stickyrepair: { label: 'Sticky Repair', cost: 70, hp: Infinity, blurb: 'Floor glue that slowly fixes nearby Legos' },
+  repairbank: { label: 'Repair Bank', cost: 70, hp: 90, blurb: 'Gathers bricks and slowly fixes nearby Legos' },
+  repairmine: { label: 'Repair Mine', cost: 80, hp: Infinity, blurb: 'Slowly fixes nearby Legos, then explodes' },
+  springrepair: { label: 'Spring Repair', cost: 90, hp: 190, blurb: 'Spring-punches flyers and slowly fixes nearby Legos' },
+  zaprepair: { label: 'Zap Repair', cost: 90, hp: 150, blurb: 'Electric studs plus a slow repair pulse' },
+  acidrepair: { label: 'Acid Repair', cost: 90, hp: 160, blurb: 'Acid studs plus a slow repair pulse' },
+  trickrepair: { label: 'Trick Repair', cost: 90, hp: 150, blurb: 'Disguised repair. Surprise hit, then fixes neighbors' },
+  repairboomerang: { label: 'Repair Boomerang', cost: 90, hp: 170, blurb: 'Throws a boomerang and slowly fixes nearby Legos' },
+  repairmagnet: { label: 'Repair Magnet', cost: 80, hp: 200, blurb: 'Yanks the lane and slowly fixes nearby Legos' },
+  repairlaser: { label: 'Repair Laser', cost: 100, hp: 160, blurb: 'Fires a row laser and slowly fixes nearby Legos' },
+  /** Boomerang + Boomerang + Boomerang. `cost` is 50 + 50 + 50. You pay only the third piece. */
+  boomerangstorm: { label: 'Boomerang Storm', cost: 150, hp: 190, blurb: 'Throws three boomerangs at once' },
+  supermagnet: { label: 'Super Magnet', cost: 120, hp: 280, blurb: 'Pulls bugs back in its row and the rows next to it' },
+  prismlaser: { label: 'Prism Laser', cost: 160, hp: 180, blurb: 'Beam that chills and zaps' },
+  meltdownlaser: { label: 'Meltdown Laser', cost: 150, hp: 180, blurb: 'Melty beam that blows up shells' },
+  lasercastle: { label: 'Laser Castle', cost: 140, hp: 420, blurb: 'Tough wall. Beam that fixes nearby Legos' },
+  starblaster: { label: 'Star Blaster', cost: 160, hp: 180, blurb: 'Fires studs, a beam and a boomerang' },
+  spikepit: { label: 'Spike Pit', cost: 110, hp: Infinity, blurb: 'Pulls bugs back onto sticky spikes' },
+  surpriseparty: { label: 'Surprise Party', cost: 130, hp: Infinity, blurb: 'Pretends to be a bug, pulls bugs close, then goes boom' },
+  fixitfactory: { label: 'Fix-It Factory', cost: 110, hp: 380, blurb: 'Collects bricks and fixes nearby Legos faster' },
+  skysweeper: { label: 'Sky Sweeper', cost: 150, hp: 190, blurb: 'Boomerang that hits flyers out and back' },
+  iceknight: { label: 'Ice Knight', cost: 140, hp: 300, blurb: 'Punches, chills bugs and fixes friends' },
+  thundertrick: { label: 'Thunder Trick', cost: 150, hp: 170, blurb: 'Pretends to be a bug, then zaps everything around it' },
 };
 
 const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
@@ -928,6 +1119,37 @@ const MERGE_PAIRS: ReadonlyArray<readonly [ToolKind, ToolKind, MergeKind]> = [
   ['magnet', 'bricktrick', 'trickmagnet'],
   ['magnet', 'magnet', 'megamagnet'],
   ['boomerang', 'magnet', 'magnetboomerang'],
+  ['laser', 'wall', 'laserfort'],
+  ['laser', 'shooter', 'lasershooter'],
+  ['laser', 'lobber', 'skylaser'],
+  ['laser', 'smacker', 'laserfist'],
+  ['laser', 'ice', 'frostlaser'],
+  ['laser', 'spikebrick', 'spikylaser'],
+  ['laser', 'trap', 'stickylaser'],
+  ['laser', 'gatherer', 'laserbank'],
+  ['laser', 'blaster', 'lasermine'],
+  ['laser', 'spring', 'springlaser'],
+  ['laser', 'tingling', 'zaplaser'],
+  ['laser', 'corroding', 'acidlaser'],
+  ['laser', 'bricktrick', 'tricklaser'],
+  ['laser', 'boomerang', 'laserboomerang'],
+  ['laser', 'magnet', 'lasermagnet'],
+  ['repair', 'wall', 'repairfort'],
+  ['repair', 'shooter', 'repairshooter'],
+  ['repair', 'lobber', 'repairlobber'],
+  ['repair', 'smacker', 'repairfist'],
+  ['repair', 'ice', 'frostrepair'],
+  ['repair', 'spikebrick', 'spikyrepair'],
+  ['repair', 'trap', 'stickyrepair'],
+  ['repair', 'gatherer', 'repairbank'],
+  ['repair', 'blaster', 'repairmine'],
+  ['repair', 'spring', 'springrepair'],
+  ['repair', 'tingling', 'zaprepair'],
+  ['repair', 'corroding', 'acidrepair'],
+  ['repair', 'bricktrick', 'trickrepair'],
+  ['repair', 'boomerang', 'repairboomerang'],
+  ['repair', 'magnet', 'repairmagnet'],
+  ['laser', 'repair', 'repairlaser'],
 ];
 
 function pairMatch(a: TowerKind, b: TowerKind, x: ToolKind, y: ToolKind) {
@@ -947,6 +1169,18 @@ const TRIPLE_RECIPES: ReadonlyArray<readonly [ToolKind, ToolKind, ToolKind, Trip
   ['smacker', 'corroding', 'blaster', 'meltcrusher'],
   ['gatherer', 'gatherer', 'gatherer', 'megagatherer'],
   ['ice', 'trap', 'spikebrick', 'frozenrazor'],
+  ['boomerang', 'boomerang', 'boomerang', 'boomerangstorm'],
+  ['magnet', 'magnet', 'magnet', 'supermagnet'],
+  ['laser', 'ice', 'tingling', 'prismlaser'],
+  ['laser', 'corroding', 'blaster', 'meltdownlaser'],
+  ['laser', 'repair', 'wall', 'lasercastle'],
+  ['laser', 'boomerang', 'shooter', 'starblaster'],
+  ['magnet', 'spikebrick', 'trap', 'spikepit'],
+  ['bricktrick', 'magnet', 'blaster', 'surpriseparty'],
+  ['repair', 'gatherer', 'wall', 'fixitfactory'],
+  ['boomerang', 'lobber', 'spring', 'skysweeper'],
+  ['repair', 'smacker', 'ice', 'iceknight'],
+  ['bricktrick', 'tingling', 'lobber', 'thundertrick'],
 ];
 
 export const TRIPLE_ORDER: TripleKind[] = TRIPLE_RECIPES.map((r) => r[3]);
@@ -1104,6 +1338,18 @@ export const MERGE_CUE: Record<AnyMergeKind, readonly [string, string]> = {
   meltcrusher: ['TRIPLE!', 'CRUSH!'],
   megagatherer: ['TRIPLE!', 'GATHER!'],
   frozenrazor: ['TRIPLE!', 'RAZOR!'],
+  boomerangstorm: ['TRIPLE!', 'BOOMERS!'],
+  supermagnet: ['TRIPLE!', 'MAGNET!'],
+  prismlaser: ['TRIPLE!', 'PRISM!'],
+  meltdownlaser: ['TRIPLE!', 'MELTDOWN!'],
+  lasercastle: ['TRIPLE!', 'CASTLE!'],
+  starblaster: ['TRIPLE!', 'STAR!'],
+  spikepit: ['TRIPLE!', 'PIT!'],
+  surpriseparty: ['TRIPLE!', 'PARTY!'],
+  fixitfactory: ['TRIPLE!', 'FACTORY!'],
+  skysweeper: ['TRIPLE!', 'SWEEP!'],
+  iceknight: ['TRIPLE!', 'KNIGHT!'],
+  thundertrick: ['TRIPLE!', 'THUNDER!'],
   trickwall: ['TRICK!', 'WALL!'],
   trickshot: ['TRICK!', 'SHOT!'],
   tricklob: ['TRICK!', 'LOB!'],
@@ -1146,23 +1392,57 @@ export const MERGE_CUE: Record<AnyMergeKind, readonly [string, string]> = {
   trickmagnet: ['TRICK!', 'MAGNET!'],
   megamagnet: ['MEGA!', 'MAGNET!'],
   magnetboomerang: ['MAGNET!', 'BOOMER!'],
+  laserfort: ['LASER!', 'FORT!'],
+  lasershooter: ['LASER!', 'SHOT!'],
+  skylaser: ['SKY!', 'LASER!'],
+  laserfist: ['LASER!', 'FIST!'],
+  frostlaser: ['FROST!', 'LASER!'],
+  spikylaser: ['SPIKY!', 'LASER!'],
+  stickylaser: ['STICKY!', 'LASER!'],
+  laserbank: ['LASER!', 'BANK!'],
+  lasermine: ['LASER!', 'MINE!'],
+  springlaser: ['SPRING!', 'LASER!'],
+  zaplaser: ['ZAP!', 'LASER!'],
+  acidlaser: ['ACID!', 'LASER!'],
+  tricklaser: ['TRICK!', 'LASER!'],
+  laserboomerang: ['LASER!', 'BOOMER!'],
+  lasermagnet: ['LASER!', 'MAGNET!'],
+  repairfort: ['REPAIR!', 'FORT!'],
+  repairshooter: ['REPAIR!', 'SHOT!'],
+  repairlobber: ['REPAIR!', 'LOB!'],
+  repairfist: ['REPAIR!', 'FIST!'],
+  frostrepair: ['FROST!', 'REPAIR!'],
+  spikyrepair: ['SPIKY!', 'REPAIR!'],
+  stickyrepair: ['STICKY!', 'REPAIR!'],
+  repairbank: ['REPAIR!', 'BANK!'],
+  repairmine: ['REPAIR!', 'MINE!'],
+  springrepair: ['SPRING!', 'REPAIR!'],
+  zaprepair: ['ZAP!', 'REPAIR!'],
+  acidrepair: ['ACID!', 'REPAIR!'],
+  trickrepair: ['TRICK!', 'REPAIR!'],
+  repairboomerang: ['REPAIR!', 'BOOMER!'],
+  repairmagnet: ['REPAIR!', 'MAGNET!'],
+  repairlaser: ['REPAIR!', 'LASER!'],
 };
 
 /** Toolbar on every level and in Endless. Merges stay off the buttons. */
 export const TOOL_PAGE_1: ToolKind[] = ['wall', 'shooter', 'lobber', 'smacker', 'ice'];
 export const TOOL_PAGE_2: ToolKind[] = ['spikebrick', 'trap', 'gatherer', 'blaster', 'spring'];
 export const TOOL_PAGE_3: ToolKind[] = ['tingling', 'corroding', 'bricktrick', 'boomerang', 'magnet'];
-export const TOOL_ORDER: ToolKind[] = [...TOOL_PAGE_1, ...TOOL_PAGE_2, ...TOOL_PAGE_3];
-export type ToolPage = 0 | 1 | 2;
+export const TOOL_PAGE_4: ToolKind[] = ['laser', 'repair'];
+export const TOOL_ORDER: ToolKind[] = [...TOOL_PAGE_1, ...TOOL_PAGE_2, ...TOOL_PAGE_3, ...TOOL_PAGE_4];
+export const TOOL_PAGE_COUNT = 4;
+export type ToolPage = 0 | 1 | 2 | 3;
 
 export function toolsOnPage(page: ToolPage): ToolKind[] {
   if (page === 0) return TOOL_PAGE_1;
   if (page === 1) return TOOL_PAGE_2;
-  return TOOL_PAGE_3;
+  if (page === 2) return TOOL_PAGE_3;
+  return TOOL_PAGE_4;
 }
 
 export function nextToolPage(page: ToolPage): ToolPage {
-  return page === 0 ? 1 : page === 1 ? 2 : 0;
+  return ((page + 1) % TOOL_PAGE_COUNT) as ToolPage;
 }
 
 export function isToolKind(kind: TowerKind): kind is ToolKind {
@@ -1182,7 +1462,10 @@ export function isTrapKind(kind: TowerKind): boolean {
     kind === 'frozenrazor' ||
     kind === 'gluetrick' ||
     kind === 'stickyboomerang' ||
-    kind === 'stickymagnet'
+    kind === 'stickymagnet' ||
+    kind === 'stickylaser' ||
+    kind === 'stickyrepair' ||
+    kind === 'spikepit'
   );
 }
 
@@ -1199,7 +1482,10 @@ export function isMineKind(kind: TowerKind): boolean {
     kind === 'hazardfloor' ||
     kind === 'trickbomb' ||
     kind === 'boomboomerang' ||
-    kind === 'magnetmine'
+    kind === 'magnetmine' ||
+    kind === 'lasermine' ||
+    kind === 'repairmine' ||
+    kind === 'surpriseparty'
   );
 }
 
@@ -1223,6 +1509,9 @@ export function isFloorKind(kind: TowerKind): boolean {
     kind === 'spiketrick' ||
     kind === 'spikyboomerang' ||
     kind === 'spikymagnet' ||
+    kind === 'spikylaser' ||
+    kind === 'spikyrepair' ||
+    kind === 'spikepit' ||
     isMineKind(kind)
   );
 }
@@ -1245,7 +1534,10 @@ export function isSpikeFloor(kind: TowerKind): boolean {
     kind === 'frozenrazor' ||
     kind === 'spiketrick' ||
     kind === 'spikyboomerang' ||
-    kind === 'spikymagnet'
+    kind === 'spikymagnet' ||
+    kind === 'spikylaser' ||
+    kind === 'spikyrepair' ||
+    kind === 'spikepit'
   );
 }
 
@@ -1267,7 +1559,10 @@ export function isGatherKind(kind: TowerKind): boolean {
     kind === 'megagatherer' ||
     kind === 'trickbank' ||
     kind === 'boomerangbank' ||
-    kind === 'magnetbank'
+    kind === 'magnetbank' ||
+    kind === 'laserbank' ||
+    kind === 'repairbank' ||
+    kind === 'fixitfactory'
   );
 }
 
@@ -1290,7 +1585,10 @@ export function isSpringKind(kind: TowerKind): boolean {
     kind === 'stormsky' ||
     kind === 'trickspring' ||
     kind === 'springboomerang' ||
-    kind === 'magnetspring'
+    kind === 'magnetspring' ||
+    kind === 'springlaser' ||
+    kind === 'springrepair' ||
+    kind === 'skysweeper'
   );
 }
 
@@ -1313,7 +1611,11 @@ export function isIceKind(kind: TowerKind): boolean {
     kind === 'frozenrazor' ||
     kind === 'frosttrick' ||
     kind === 'frostboomerang' ||
-    kind === 'frostmagnet'
+    kind === 'frostmagnet' ||
+    kind === 'frostlaser' ||
+    kind === 'frostrepair' ||
+    kind === 'prismlaser' ||
+    kind === 'iceknight'
   );
 }
 
@@ -1336,30 +1638,50 @@ export function isElectricKind(kind: TowerKind): boolean {
     kind === 'stormsky' ||
     kind === 'zaptrick' ||
     kind === 'zapboomerang' ||
-    kind === 'zapmagnet'
+    kind === 'zapmagnet' ||
+    kind === 'zaplaser' ||
+    kind === 'zaprepair' ||
+    kind === 'prismlaser' ||
+    kind === 'thundertrick'
   );
 }
 
 
-/** Boomerang Brick and every two-Lego merge that still throws a boomerang. */
+function parentsInclude(kind: TowerKind, piece: ToolKind): boolean {
+  const pair = mergeParents(kind);
+  if (pair && (pair[0] === piece || pair[1] === piece)) return true;
+  const triple = tripleParents(kind);
+  return !!triple && (triple[0] === piece || triple[1] === piece || triple[2] === piece);
+}
+
+/** Boomerang Brick and every merge or triple that still throws a boomerang. */
 export function isBoomerangKind(kind: TowerKind): boolean {
   if (kind === 'boomerang') return true;
-  const parents = mergeParents(kind);
-  return !!parents && (parents[0] === 'boomerang' || parents[1] === 'boomerang');
+  return parentsInclude(kind, 'boomerang');
 }
 
-/** Magnet Brick and every two-Lego merge that still yanks the lane. */
+/** Magnet Brick and every merge or triple that still yanks bugs backward. */
 export function isMagnetKind(kind: TowerKind): boolean {
   if (kind === 'magnet') return true;
-  const parents = mergeParents(kind);
-  return !!parents && (parents[0] === 'magnet' || parents[1] === 'magnet');
+  return parentsInclude(kind, 'magnet');
 }
 
-/** Brick Trick and every two-Lego merge that keeps the disguise. */
+/** Laser Brick and every merge or triple that still fires a row beam. */
+export function isLaserKind(kind: TowerKind): boolean {
+  if (kind === 'laser') return true;
+  return parentsInclude(kind, 'laser');
+}
+
+/** Repair Brick and every merge or triple that still fixes neighboring Legos. */
+export function isRepairKind(kind: TowerKind): boolean {
+  if (kind === 'repair') return true;
+  return parentsInclude(kind, 'repair');
+}
+
+/** Brick Trick and every merge or triple that keeps the disguise. */
 export function isTrickKind(kind: TowerKind): boolean {
   if (kind === 'bricktrick') return true;
-  const parents = mergeParents(kind);
-  return !!parents && (parents[0] === 'bricktrick' || parents[1] === 'bricktrick');
+  return parentsInclude(kind, 'bricktrick');
 }
 
 export function isAcidKind(kind: TowerKind): boolean {
@@ -1381,7 +1703,10 @@ export function isAcidKind(kind: TowerKind): boolean {
     kind === 'meltcrusher' ||
     kind === 'melttrick' ||
     kind === 'acidboomerang' ||
-    kind === 'acidmagnet'
+    kind === 'acidmagnet' ||
+    kind === 'acidlaser' ||
+    kind === 'acidrepair' ||
+    kind === 'meltdownlaser'
   );
 }
 
@@ -1437,6 +1762,20 @@ export interface EnemyStats {
   charge?: boolean;
   /** Armored crown. Smacker cracks it. */
   crown?: boolean;
+  /** Chews Legos super fast. Repair Brick is the weak spot. */
+  termite?: boolean;
+  /** Puffs smoke that blocks ordinary shots in its row. Laser Brick cuts through. */
+  smoke?: boolean;
+  /** Floats over every Lego until a Magnet Brick pulls it down. */
+  balloon?: boolean;
+  /** Explodes next to a Lego and hurts the Legos around it. */
+  bomb?: boolean;
+  /** Zigzags between rows. Glue Trap stops it. */
+  zigzag?: boolean;
+  /** Hides in its shell when hit. Smacker cracks it open. */
+  snail?: boolean;
+  /** Makes nearby bugs faster. Ice Shock cools it down. */
+  glow?: boolean;
   blurb: string;
 }
 
@@ -1770,6 +2109,78 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     crown: true,
     blurb: 'Calls in small bugs and wears an armored crown. Smacker cracks the crown.',
   },
+  termite: {
+    label: 'Termite',
+    hp: 96,
+    speed: 0.46,
+    dps: 78,
+    reward: 12,
+    armor: 1,
+    termite: true,
+    blurb: 'Chews Legos super fast. Repair Brick is the weak spot.',
+  },
+  smokeBug: {
+    label: 'Smoke Bug',
+    hp: 118,
+    speed: 0.38,
+    dps: 18,
+    reward: 13,
+    armor: 1,
+    smoke: true,
+    blurb: 'Puffs smoke that blocks ordinary shots in its row. Laser Brick cuts through.',
+  },
+  balloonBug: {
+    label: 'Balloon Bug',
+    hp: 88,
+    speed: 0.52,
+    dps: 14,
+    reward: 12,
+    armor: 1,
+    flying: true,
+    highFly: true,
+    balloon: true,
+    blurb: 'Floats over every Lego. Magnet Brick pulls it down to the ground.',
+  },
+  bombBeetle: {
+    label: 'Bomb Beetle',
+    hp: 124,
+    speed: 0.42,
+    dps: 16,
+    reward: 14,
+    armor: 1,
+    bomb: true,
+    blurb: 'Explodes next to a Lego and hurts the Legos around it. Lobber pops it from far away.',
+  },
+  dizzyDragonfly: {
+    label: 'Dizzy Dragonfly',
+    hp: 92,
+    speed: 0.58,
+    dps: 14,
+    reward: 12,
+    armor: 1,
+    zigzag: true,
+    blurb: 'Zigzags between rows. Glue Trap stops it.',
+  },
+  shellSnail: {
+    label: 'Shell Snail',
+    hp: 168,
+    speed: 0.22,
+    dps: 22,
+    reward: 15,
+    armor: 0.7,
+    snail: true,
+    blurb: 'Hides in its shell when hit and takes much less damage. Smacker cracks it open.',
+  },
+  glowWorm: {
+    label: 'Glow Worm',
+    hp: 110,
+    speed: 0.34,
+    dps: 16,
+    reward: 13,
+    armor: 1,
+    glow: true,
+    blurb: 'Makes nearby bugs faster. Ice Shock cools it down.',
+  },
 };
 
 /** Critters the title always shows, before any level is cleared. */
@@ -1808,6 +2219,13 @@ export const CRITTER_ORDER: EnemyKind[] = [
   'glueSlug',
   'ramRhino',
   'bugKing',
+  'termite',
+  'smokeBug',
+  'balloonBug',
+  'bombBeetle',
+  'dizzyDragonfly',
+  'shellSnail',
+  'glowWorm',
 ];
 
 /**
@@ -1828,6 +2246,7 @@ export const REVEAL_ON_CLEAR: Partial<Record<LevelId, EnemyKind>> = {
   11: 'xray',
   12: 'bubbleBug',
   13: 'snowBeetle',
+  14: 'termite',
 };
 
 export interface WaveDef {
@@ -1867,6 +2286,13 @@ export interface WaveDef {
   glueSlug?: number;
   ramRhino?: number;
   bugKing?: number;
+  termite?: number;
+  smokeBug?: number;
+  balloonBug?: number;
+  bombBeetle?: number;
+  dizzyDragonfly?: number;
+  shellSnail?: number;
+  glowWorm?: number;
   gap: number;
 }
 
@@ -2004,6 +2430,15 @@ export const WAVES_L14: WaveDef[] = [
   { bugKing: 1, ramRhino: 2, ghostGnat: 5, glueSlug: 2, webSpider: 2, snowBeetle: 2, gap: 1.28 },
 ];
 
+/** Smoke & Sparks. New bugs arrive a few at a time, then the full mix. */
+export const WAVES_L15: WaveDef[] = [
+  { termite: 5, blob: 3, gap: 2.45 },
+  { smokeBug: 4, termite: 3, blob: 2, gap: 2.05 },
+  { balloonBug: 4, dizzyDragonfly: 4, smokeBug: 2, gap: 1.75 },
+  { bombBeetle: 3, shellSnail: 3, balloonBug: 3, dizzyDragonfly: 3, gap: 1.5 },
+  { glowWorm: 3, termite: 3, smokeBug: 3, balloonBug: 3, bombBeetle: 3, dizzyDragonfly: 3, shellSnail: 3, blob: 2, gap: 1.28 },
+];
+
 /** Endless opener. Three merged Bastions (270) plus a few bricks, same shape as Level 3. */
 export const ENDLESS_START_BRICKS = 280;
 
@@ -2050,6 +2485,13 @@ export function endlessWave(index: number): WaveDef {
     ghostGnat: n >= 11 ? cut(Math.min(6, 1 + Math.floor((n - 11) * 0.35))) : 0,
     glueSlug: n >= 11 ? cut(Math.min(5, 1 + Math.floor((n - 11) * 0.3))) : 0,
     ramRhino: n >= 11 ? cut(Math.min(4, 1 + Math.floor((n - 11) * 0.25))) : 0,
+    termite: n >= 12 ? cut(Math.min(5, 1 + Math.floor((n - 12) * 0.3))) : 0,
+    smokeBug: n >= 12 ? cut(Math.min(5, 1 + Math.floor((n - 12) * 0.3))) : 0,
+    balloonBug: n >= 12 ? cut(Math.min(5, 1 + Math.floor((n - 12) * 0.3))) : 0,
+    bombBeetle: n >= 12 ? cut(Math.min(4, 1 + Math.floor((n - 12) * 0.25))) : 0,
+    dizzyDragonfly: n >= 12 ? cut(Math.min(5, 1 + Math.floor((n - 12) * 0.3))) : 0,
+    shellSnail: n >= 12 ? cut(Math.min(4, 1 + Math.floor((n - 12) * 0.25))) : 0,
+    glowWorm: n >= 12 ? cut(Math.min(4, 1 + Math.floor((n - 12) * 0.25))) : 0,
     sapBeetle: n >= 5 ? Math.min(6, 1 + Math.floor((n - 5) * 0.35)) : 0,
     kingCrab: cycle === 0 ? 1 : 0,
     skyHornet: cycle === 1 ? 1 : 0,
@@ -2426,9 +2868,35 @@ export const LEVELS: Record<LevelId, LevelDef> = {
     },
     powers: LATER_POWERS,
   },
+  15: {
+    id: 15,
+    name: 'Smoke & Sparks',
+    tagline: 'Lasers, repairs, smoke, and shells.',
+    intro: 'Termites chew fast. Smoke Bugs hide the lane. Balloon Bugs float. Bomb Beetles blast nearby Legos.',
+    teach: 'Repair stops Termites. Laser cuts smoke. Magnet drops balloons. Lobber pops bombs. Glue stops dragonflies. Smacker cracks snails. Ice cools glow worms!',
+    theme: 'garden',
+    tools: TOOL_ORDER,
+    waves: WAVES_L15,
+    startBricks: 820,
+    rowStreak: 3,
+    hotWaves: 2,
+    extraMerges: true,
+    openingRows: [2, 1, 3, 0, 4, 2, 1],
+    enemyMods: {
+      blob: { hp: 70, speed: 0.46 },
+      termite: { hp: 102, speed: 0.48, dps: 82 },
+      smokeBug: { hp: 124, speed: 0.38 },
+      balloonBug: { hp: 92, speed: 0.54 },
+      bombBeetle: { hp: 130, speed: 0.42 },
+      dizzyDragonfly: { hp: 96, speed: 0.6 },
+      shellSnail: { hp: 176, speed: 0.22, armor: 0.62 },
+      glowWorm: { hp: 116, speed: 0.34 },
+    },
+    powers: LATER_POWERS,
+  },
 };
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 export function nextLevelId(id: LevelId): LevelId | null {
   const i = LEVEL_IDS.indexOf(id);

@@ -25,6 +25,7 @@ export interface Layout {
   toolSlots: Rect[];
   toolSlots2: Rect[];
   toolSlots3: Rect[];
+  toolSlots4: Rect[];
   pageFlip: Rect;
   startBtn: Rect;
   sellBtn: Rect;
@@ -58,7 +59,7 @@ function nSlots(count: number, x0: number, y: number, w: number, h: number, gap:
   return Array.from({ length: count }, (_, i) => r(x0 + i * (w + gap), y, w, h));
 }
 
-function toolsFromSlots(page1: Rect[], page2: Rect[], page3: Rect[]): Record<ToolKind, Rect> {
+function toolsFromSlots(page1: Rect[], page2: Rect[], page3: Rect[], page4: Rect[]): Record<ToolKind, Rect> {
   const tools = {} as Record<ToolKind, Rect>;
   toolsOnPage(0).forEach((kind, i) => {
     tools[kind] = page1[i];
@@ -68,6 +69,9 @@ function toolsFromSlots(page1: Rect[], page2: Rect[], page3: Rect[]): Record<Too
   });
   toolsOnPage(2).forEach((kind, i) => {
     tools[kind] = page3[i];
+  });
+  toolsOnPage(3).forEach((kind, i) => {
+    tools[kind] = page4[i];
   });
   return tools;
 }
@@ -79,6 +83,7 @@ function landscape(): Layout {
   const slots = nSlots(5, 8, 578, 164, 118, 6);
   const slots2 = nSlots(5, 8, 578, 164, 118, 6);
   const slots3 = nSlots(5, 8, 578, 164, 118, 6);
+  const slots4 = nSlots(2, 8, 578, 250, 118, 10);
   return {
     W: 1280,
     H: 720,
@@ -93,10 +98,11 @@ function landscape(): Layout {
     rift: r(236 + cellW * COLS, 96, 1280 - (236 + cellW * COLS), 474),
     cellW,
     cellH,
-    tools: toolsFromSlots(slots, slots2, slots3),
+    tools: toolsFromSlots(slots, slots2, slots3, slots4),
     toolSlots: slots,
     toolSlots2: slots2,
     toolSlots3: slots3,
+    toolSlots4: slots4,
     pageFlip: r(868, 586, 72, 104),
     startBtn: r(1088, 586, 184, 104),
     sellBtn: r(1088, 546, 184, 36),
@@ -123,6 +129,7 @@ function portrait(aspect: number): Layout {
   const slots = nSlots(5, 6, toolsY, 102, toolH, 4);
   const slots2 = nSlots(5, 6, toolsY, 102, toolH, 4);
   const slots3 = nSlots(5, 6, toolsY, 102, toolH, 4);
+  const slots4 = nSlots(2, 6, toolsY, 262, toolH, 8);
   return {
     W: 720,
     H,
@@ -137,10 +144,11 @@ function portrait(aspect: number): Layout {
     rift: r(lawnX + cellW * COLS, lawnY - 20, 720 - (lawnX + cellW * COLS), lawnH + 40),
     cellW,
     cellH,
-    tools: toolsFromSlots(slots, slots2, slots3),
+    tools: toolsFromSlots(slots, slots2, slots3, slots4),
     toolSlots: slots,
     toolSlots2: slots2,
     toolSlots3: slots3,
+    toolSlots4: slots4,
     pageFlip: r(548, toolsY + 28, 72, toolH - 56),
     startBtn: r(150, startY, 420, 104),
     sellBtn: r(16, startY, 124, 104),
@@ -154,6 +162,7 @@ function duoLandscape(): Layout {
   const lawnX = 250;
   const lawnY = 112;
   const slots = Array.from({ length: 5 }, (_, i) => r(8, 112 + i * 102, 148, 96));
+  const slots4 = Array.from({ length: 2 }, (_, i) => r(8, 112 + i * 168, 148, 156));
   const bugSlots = Array.from({ length: 3 }, (_, i) => r(1056, 176 + i * 138, 212, 130));
   const riftX = lawnX + cellW * COLS;
   const rowBtns = Array.from({ length: ROWS }, (_, i) => r(riftX, lawnY + i * cellH, 118, cellH));
@@ -172,10 +181,11 @@ function duoLandscape(): Layout {
     rift: r(lawnX + cellW * COLS, lawnY - 16, 118, cellH * ROWS + 32),
     cellW,
     cellH,
-    tools: toolsFromSlots(slots, slots, slots),
+    tools: toolsFromSlots(slots, slots, slots, slots4),
     toolSlots: slots,
     toolSlots2: slots,
     toolSlots3: slots,
+    toolSlots4: slots4,
     pageFlip: r(8, 628, 148, 80),
     startBtn: r(0, 0, 0, 0),
     sellBtn: r(0, 0, 0, 0),
@@ -351,6 +361,6 @@ export function toolRect(L: Layout, kind: ToolKind, page: ToolPage): Rect | null
   const list = toolsOnPage(page);
   const i = list.indexOf(kind);
   if (i < 0) return null;
-  const slots = page === 0 ? L.toolSlots : page === 1 ? L.toolSlots2 : L.toolSlots3;
+  const slots = page === 0 ? L.toolSlots : page === 1 ? L.toolSlots2 : page === 2 ? L.toolSlots3 : L.toolSlots4;
   return slots[i] ?? null;
 }
