@@ -276,7 +276,7 @@ Same lawn and the same toolbar. The critters learned tricks, and the waves are l
 
 - **Armored Beetle** walks through glue. No slow. A little **NOPE!** pops up over the trap.
 - **Fast Roller** hops over walls instead of stopping to chew them. Shoot it; a wall will not hold it.
-- **Soft Blob** gets back up once (**AGAIN!**), then scurries faster. The **1UP** badge means it still has that extra life.
+- **Soft Blob** gets back up once (**AGAIN!**), then scurries faster. The **EXTRA!** badge means it still has that extra life.
 
 They are also tougher than in Level 1, so they actually live long enough to use those tricks. Spread shooters across the lanes. A single lane stacked with towers lets the fast rollers through.
 

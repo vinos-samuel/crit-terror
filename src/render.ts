@@ -822,7 +822,7 @@ export class Renderer {
     } else if (kind === 'smokeBug') {
       this.drawSprite(Math.floor(time * 6) % 2 ? 'smokeBugA' : 'smokeBugB', cx, bottom, size * 1.04, frame);
     } else if (kind === 'balloonBug') {
-      this.drawSprite(Math.floor(time * 8) % 2 ? 'balloonBugA' : 'balloonBugB', cx, bottom - 10, size * 1.08, frame);
+      this.drawSprite(Math.floor(time * 8) % 2 ? 'balloonBugA' : 'balloonBugB', cx, bottom - 4, size * 1.02, frame);
     } else if (kind === 'bombBeetle') {
       this.drawSprite(Math.floor(time * 6) % 2 ? 'bombBeetleA' : 'bombBeetleB', cx, bottom, size * 1.06, frame);
     } else if (kind === 'dizzyDragonfly') {
@@ -903,7 +903,6 @@ export class Renderer {
     for (const tw of g.towers()) {
       if (isFloorKind(tw.kind)) this.drawTower(tw, size, frame);
     }
-    this.drawSmokeRows(g, size);
     for (let r = 0; r < ROWS; r++) {
       for (const e of g.enemies) {
         if (e.row !== r) continue;
@@ -916,6 +915,7 @@ export class Renderer {
       }
       const inRow = g.enemies.filter((e) => e.row === r).sort((a, b) => b.x - a.x);
       for (const e of inRow) this.drawEnemy(e, size, frame, g);
+      this.drawSmokeRow(g, r, size);
       for (const tw of g.towers()) {
         if (tw.row === r && tw.beamT > 0) this.drawLaserBeam(tw, size);
         if (tw.row === r && tw.repairFlash > 0 && (tw.kind === 'repair' || tw.kind.startsWith('repair') || tw.kind.endsWith('repair'))) this.drawRepairSpark(tw, size);
@@ -1625,10 +1625,12 @@ export class Renderer {
     } else if (e.kind === 'balloonBug') {
       const flap = Math.floor(a * 8) % 2 === 0;
       if (!e.grounded) {
-        lift = size * 0.34 + Math.sin(a * 5) * size * 0.05;
+        const want = size * 0.16 + Math.sin(a * 5) * size * 0.03;
+        const room = Math.max(0, ground - L.lawn.y - size * 0.98);
+        lift = Math.min(want, room);
         bottom = ground - lift;
       }
-      this.drawSprite(flap ? 'balloonBugA' : 'balloonBugB', cx, bottom, size * 1.08, frame, { sx, sy, rot, alpha });
+      this.drawSprite(flap ? 'balloonBugA' : 'balloonBugB', cx, bottom, size * 1.02, frame, { sx, sy, rot, alpha });
     } else if (e.kind === 'bombBeetle') {
       const step = Math.floor(a * 6) % 2 === 0 ? 'bombBeetleA' : 'bombBeetleB';
       this.drawSprite(step, cx, bottom, size * 1.06, frame, { sx, sy, rot, alpha });
@@ -1713,7 +1715,7 @@ export class Renderer {
       return;
     }
     if (e.kind === 'blob' && powers.blobRevives && !e.revived && e.x <= COLS - 0.85) {
-      this.comicTag('1UP', cx + size * 0.28, bottom - size * 0.78, '#9fd46c', 15);
+      this.comicTag('EXTRA!', cx + size * 0.28, bottom - size * 0.78, '#9fd46c', 15);
     }
     if (e.kind === 'beetle' && powers.beetleGlueImmune && this.standingOnTrap(e, g)) {
       this.comicTag('NOPE!', cx, bottom - size * 0.95, '#f8d55a', 20);
@@ -1761,25 +1763,33 @@ export class Renderer {
     }
   }
 
-  private drawSmokeRows(g: Game, size: number) {
+  private drawSmokeRow(g: Game, r: number, size: number) {
+    if ((g.smokeRow[r] ?? 0) <= 0) return;
     const L = this.L;
     const ctx = this.ctx;
-    for (let r = 0; r < ROWS; r++) {
-      if ((g.smokeRow[r] ?? 0) <= 0) continue;
-      const y = L.lawn.y + r * L.cellH;
-      ctx.save();
-      ctx.globalAlpha = 0.38;
-      ctx.fillStyle = 'rgba(120, 126, 134, 0.55)';
-      ctx.fillRect(L.lawn.x, y + 4, L.lawn.w, L.cellH - 8);
-      ctx.restore();
-      for (let i = 0; i < 5; i++) {
-        const cx = L.lawn.x + (1.2 + i * 1.6) * L.cellW;
-        const cy = y + L.cellH * 0.45;
-        shape(ctx, ellipsePts(cx, cy, size * 0.28, size * 0.16, 12), mulberry32(900 + r * 10 + i), {
-          fill: 'rgba(190,196,202,0.45)',
-          lw: 1.6,
-        });
-      }
+    const y = L.lawn.y + r * L.cellH;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(L.lawn.x, y, L.lawn.w, L.cellH);
+    ctx.clip();
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = 'rgba(92, 98, 108, 0.55)';
+    ctx.fillRect(L.lawn.x, y + 2, L.lawn.w, L.cellH - 4);
+    ctx.restore();
+    for (let i = 0; i < 8; i++) {
+      const cx = L.lawn.x + (0.45 + i * 1.1) * L.cellW;
+      const cy = y + L.cellH * (0.34 + (i % 2) * 0.22);
+      const rng = mulberry32(900 + r * 10 + i);
+      shape(ctx, ellipsePts(cx, cy, size * 0.52, size * 0.32, 16, rng, 0.2), rng, {
+        fill: 'rgba(118, 124, 134, 0.88)',
+        lw: 3,
+      });
+      hatch(ctx, ellipsePts(cx, cy + size * 0.04, size * 0.36, size * 0.2, 12), rng, '#4a5058', 5, 1.2, 0.28);
+      shape(ctx, ellipsePts(cx - size * 0.14, cy - size * 0.1, size * 0.18, size * 0.11, 10), rng, {
+        fill: 'rgba(236, 240, 244, 0.78)',
+        lw: 1.5,
+        sketch: false,
+      });
     }
   }
 

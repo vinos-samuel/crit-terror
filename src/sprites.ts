@@ -3076,8 +3076,11 @@ function drawFloorMerge(ctx: CanvasRenderingContext2D, rng: Rng, kind: 'boom' | 
   }
   if (kind === 'boom') drawBoom(ctx, rng, 78, 52, 0.55);
   else if (kind === 'magnet') drawHorseshoe(ctx, rng, 78, 50, 0.62);
-  else if (kind === 'laser') drawLaserGem(ctx, rng, 78, 50, 0.62);
-  else drawWrench(ctx, rng, 78, 50, 0.62);
+  else if (kind === 'laser') drawLaserNozzle(ctx, rng, 48, 36, 0.95);
+  else {
+    drawRepairCross(ctx, rng, 26, 70, 0.85);
+    drawRepairArm(ctx, rng, 64, 46, 1.05);
+  }
 }
 
 function drawBoomMerge(front: string, top: string, side: string, accent: MergeAccent): Drawer {
@@ -3463,26 +3466,28 @@ function drawBugKing(step: 0 | 1, cracked: boolean): Drawer {
   };
 }
 
-function drawLaserGem(ctx: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, s = 1) {
-  const gem: Pt[] = [
-    { x: cx, y: cy - 14 * s },
-    { x: cx + 10 * s, y: cy - 2 * s },
-    { x: cx + 6 * s, y: cy + 12 * s },
-    { x: cx - 6 * s, y: cy + 12 * s },
-    { x: cx - 10 * s, y: cy - 2 * s },
-  ];
-  shape(ctx, gem, rng, { fill: PAL.laser, lw: 2.4 });
-  shape(ctx, [{ x: cx, y: cy - 8 * s }, { x: cx + 4 * s, y: cy }, { x: cx, y: cy + 6 * s }, { x: cx - 4 * s, y: cy }], rng, {
-    fill: PAL.laserHi,
-    lw: 1.4,
-    sketch: false,
-  });
+/** Brick-mounted laser lens and glowing beam nozzle. Attached, not floating. */
+function drawLaserNozzle(ctx: CanvasRenderingContext2D, rng: Rng, x: number, y: number, s = 1) {
+  brickBlock(ctx, rng, x, y - 8 * s, 18 * s, 16 * s, 4 * s, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 1);
+  shape(ctx, rectPts(x + 16 * s, y - 5 * s, 16 * s, 10 * s, 2), rng, { fill: PAL.gray, lw: 2.2 });
+  shape(ctx, ellipsePts(x + 34 * s, y, 6 * s, 6 * s, 12), rng, { fill: PAL.laserHi, lw: 2.2 });
+  shape(ctx, ellipsePts(x + 34 * s, y, 3 * s, 3 * s, 8), rng, { fill: PAL.white, lw: 1.4, sketch: false });
+  line(ctx, [{ x: x + 40 * s, y }, { x: x + 50 * s, y: y - 2 * s }], rng, 2.4, PAL.laserHi);
+  line(ctx, [{ x: x + 40 * s, y: y + 2 * s }, { x: x + 48 * s, y: y + 4 * s }], rng, 1.8, PAL.laser);
 }
 
-function drawWrench(ctx: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, s = 1) {
-  line(ctx, [{ x: cx - 10 * s, y: cy + 10 * s }, { x: cx + 8 * s, y: cy - 8 * s }], rng, 3.2 * s, PAL.steel);
-  shape(ctx, ellipsePts(cx - 12 * s, cy + 12 * s, 6 * s, 5 * s, 10), rng, { fill: PAL.steelHi, lw: 2 });
-  shape(ctx, ellipsePts(cx + 10 * s, cy - 10 * s, 6 * s, 5 * s, 10), rng, { fill: PAL.repairHi, lw: 2 });
+/** Attached repair arm, wrench head, and a clear cross. */
+function drawRepairArm(ctx: CanvasRenderingContext2D, rng: Rng, x: number, y: number, s = 1) {
+  line(ctx, [{ x, y }, { x: x + 16 * s, y: y - 14 * s }], rng, 4.2 * s, PAL.steel);
+  shape(ctx, ellipsePts(x + 20 * s, y - 18 * s, 8 * s, 7 * s, 12), rng, { fill: PAL.steelHi, lw: 2.2 });
+  shape(ctx, rectPts(x + 16 * s, y - 24 * s, 8 * s, 6 * s, 1), rng, { fill: PAL.repairDeep, lw: 1.6 });
+  shape(ctx, rectPts(x - 10 * s, y - 4 * s, 6 * s, 16 * s, 1), rng, { fill: PAL.white, lw: 1.8 });
+  shape(ctx, rectPts(x - 15 * s, y + 1 * s, 16 * s, 6 * s, 1), rng, { fill: PAL.white, lw: 1.8 });
+}
+
+function drawRepairCross(ctx: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, s = 1) {
+  shape(ctx, rectPts(cx - 4 * s, cy - 12 * s, 8 * s, 24 * s, 2), rng, { fill: PAL.white, lw: 2 });
+  shape(ctx, rectPts(cx - 12 * s, cy - 4 * s, 24 * s, 8 * s, 2), rng, { fill: PAL.white, lw: 2 });
 }
 
 const drawLaserBrick: Drawer = (ctx, rng) => {
@@ -3491,8 +3496,7 @@ const drawLaserBrick: Drawer = (ctx, rng) => {
   mortar(ctx, rng, 12, 54, 64, 34, 2);
   brickBlock(ctx, rng, 22, 30, 36, 24, 7, { front: PAL.laser, top: PAL.laserHi, side: PAL.laserDeep }, 2);
   mortar(ctx, rng, 22, 30, 36, 24, 2);
-  shape(ctx, rectPts(56, 34, 26, 10, 3), rng, { fill: PAL.gray, lw: 2.4 });
-  drawLaserGem(ctx, rng, 78, 28, 0.7);
+  drawLaserNozzle(ctx, rng, 48, 34, 1.0);
   eye(ctx, rng, 32, 68, 4.4, 0.35, 0, 0.5);
   eye(ctx, rng, 46, 68, 4.4, 0.35, 0, 0.5);
 };
@@ -3501,9 +3505,8 @@ const drawRepairBrick: Drawer = (ctx, rng) => {
   ground(ctx, rng, 48, 89, 40);
   brickBlock(ctx, rng, 12, 54, 64, 34, 8, { front: PAL.repair, top: PAL.repairHi, side: PAL.repairDeep }, 4);
   mortar(ctx, rng, 12, 54, 64, 34, 2);
-  shape(ctx, rectPts(46, 58, 8, 22, 2), rng, { fill: PAL.white, lw: 2 });
-  shape(ctx, rectPts(39, 65, 22, 8, 2), rng, { fill: PAL.white, lw: 2 });
-  drawWrench(ctx, rng, 70, 30, 0.85);
+  drawRepairCross(ctx, rng, 36, 68, 1.1);
+  drawRepairArm(ctx, rng, 58, 38, 1.15);
   eye(ctx, rng, 28, 68, 4.2, 0.3, 0, 0.5);
   eye(ctx, rng, 40, 68, 4.2, 0.3, 0, 0.5);
 };
@@ -3554,7 +3557,8 @@ function drawLaserMerge(front: string, top: string, side: string, accent: SparkA
       mortar(ctx, rng, 18, 30, 32, 26, 2);
       drawHorseshoe(ctx, rng, 70, 22, 0.55);
     }
-    drawLaserGem(ctx, rng, 78, 24, 0.55);
+    const nozzleY = accent === 'wall' ? 24 : accent === 'spring' ? 28 : 32;
+    drawLaserNozzle(ctx, rng, 46, nozzleY, 1.02);
     eye(ctx, rng, 28, 70, 4.4, 0.5, 0, 0.55);
     eye(ctx, rng, 42, 70, 4.4, 0.5, 0, 0.55);
   };
@@ -3569,8 +3573,7 @@ function drawRepairMerge(front: string, top: string, side: string, accent: Spark
     ground(ctx, rng, 48, 89, 40);
     brickBlock(ctx, rng, 10, 58, 64, 30, 8, { front, top, side }, 4);
     mortar(ctx, rng, 10, 58, 64, 30, 2);
-    shape(ctx, rectPts(44, 62, 7, 18, 2), rng, { fill: PAL.white, lw: 1.8 });
-    shape(ctx, rectPts(38, 68, 18, 7, 2), rng, { fill: PAL.white, lw: 1.8 });
+    drawRepairCross(ctx, rng, 30, 70, 1.05);
     if (accent === 'wall') {
       brickBlock(ctx, rng, 16, 30, 52, 28, 8, { front: PAL.red, top: PAL.redTop, side: PAL.redSide }, 3);
       mortar(ctx, rng, 16, 30, 52, 28, 2);
@@ -3606,9 +3609,9 @@ function drawRepairMerge(front: string, top: string, side: string, accent: Spark
       mortar(ctx, rng, 18, 30, 32, 26, 2);
       drawHorseshoe(ctx, rng, 70, 22, 0.55);
     }
-    drawWrench(ctx, rng, 78, 24, 0.55);
-    eye(ctx, rng, 26, 72, 4.2, 0.45, 0, 0.55);
-    eye(ctx, rng, 38, 72, 4.2, 0.45, 0, 0.55);
+    drawRepairArm(ctx, rng, 58, 40, 1.12);
+    eye(ctx, rng, 22, 72, 4.2, 0.45, 0, 0.55);
+    eye(ctx, rng, 34, 72, 4.2, 0.45, 0, 0.55);
   };
 }
 
@@ -3618,11 +3621,9 @@ const drawRepairLaser: Drawer = (ctx, rng) => {
   mortar(ctx, rng, 10, 56, 64, 32, 2);
   brickBlock(ctx, rng, 18, 30, 34, 26, 7, { front: PAL.repair, top: PAL.repairHi, side: PAL.repairDeep }, 2);
   mortar(ctx, rng, 18, 30, 34, 26, 2);
-  shape(ctx, rectPts(36, 34, 7, 16, 2), rng, { fill: PAL.white, lw: 1.8 });
-  shape(ctx, rectPts(31, 39, 16, 7, 2), rng, { fill: PAL.white, lw: 1.8 });
-  shape(ctx, rectPts(52, 36, 24, 10, 3), rng, { fill: PAL.gray, lw: 2.4 });
-  drawLaserGem(ctx, rng, 80, 22, 0.58);
-  drawWrench(ctx, rng, 22, 24, 0.5);
+  drawRepairCross(ctx, rng, 28, 68, 1.05);
+  drawRepairArm(ctx, rng, 18, 40, 1.05);
+  drawLaserNozzle(ctx, rng, 46, 32, 1.02);
   eye(ctx, rng, 28, 70, 4.4, 0.45, 0, 0.55);
   eye(ctx, rng, 42, 70, 4.4, 0.45, 0, 0.55);
 };
