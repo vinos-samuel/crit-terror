@@ -8,6 +8,7 @@ import { cellAt, hit, toolRect } from './layout';
 import {
   chooserLayout,
   duoTrophyLayout,
+  teamPickLayout,
   teamTrophyLayout,
   howtoLayout,
   modeLayout,
@@ -20,8 +21,7 @@ import {
   type ViewState,
 } from './render';
 import { battleBugsOnPage, duoBugCost, duoBugsOnPage, isDuoBug, nextBattleBugPage, nextDuoBugPage } from './duo';
-import { isBattleBoss } from './combos';
-import { nextTeamLevel } from './team';
+import { comboFor, isBattleBoss } from './combos';
 import { PERKS } from './endless';
 import {
   bankCarry,
@@ -79,6 +79,8 @@ const view: ViewState = {
   bugPage: 0,
   denyBug: null,
   mockup: null,
+  comboPreview: null,
+  comboPop: null,
   teamLevel: 'MEDIUM',
   p1Bricks: 140,
   p2Bricks: 160,
@@ -147,11 +149,24 @@ function startBugBattle() {
   view.outcome = null;
   view.toolPage = 0;
   view.bugPage = 0;
+  view.comboPreview = null;
+  view.comboPop = null;
   view.duo = false;
   view.screen = 'play';
   view.mockup = 'legoTurn';
   view.almanacOpen = false;
   renderer.setMockup('legoTurn');
+  renderer.setTheme('lawn');
+}
+
+function showTeamPick() {
+  view.mockup = 'teamPick';
+  view.screen = 'modes';
+  view.duo = false;
+  view.paused = false;
+  view.hold = true;
+  view.almanacOpen = false;
+  renderer.setMockup('teamPick');
   renderer.setTheme('lawn');
 }
 
@@ -338,13 +353,35 @@ function tryBattlePlace(row: number, col: number) {
   else if (res === 'bricks') toast(`Need ${TOWERS[kind].cost - view.game.bricks} more points`);
 }
 
-function placeBattleBug(row: number, col: number) {
+function comboOffer(row: number, col: number) {
+  const kind = view.selectedBug;
+  if (!kind) return null;
+  const here = view.game.plan.find((spot) => spot.row === row && spot.col === col);
+  if (!here || here.combo || isBattleBoss(here.kind) || isBattleBoss(kind)) return null;
+  return comboFor(here.kind, kind) ?? null;
+}
+
+function placeBattleBug(row: number, col: number, pointerType: string) {
   const kind = view.selectedBug;
   if (!kind) {
     toast('Pick a bug first');
     return;
   }
+  const offer = comboOffer(row, col);
+  if (offer && pointerType !== 'mouse') {
+    const same = view.comboPreview?.row === row && view.comboPreview?.col === col;
+    if (!same) {
+      view.comboPreview = { row, col, name: offer.name };
+      return;
+    }
+  }
   const res = view.game.placeBattleBug(kind, row, col);
+  if (res === 'ok' && offer) {
+    view.comboPreview = null;
+    view.comboPop = { row, col, name: offer.name, t: 0 };
+  } else if (res === 'ok') {
+    view.comboPreview = null;
+  }
   if (res === 'points') toast('Not enough points');
   else if (res === 'combo') toast('Those two bugs do not make a combo');
   else if (res === 'boss') toast('Only one boss');
@@ -1407,6 +1444,14 @@ function uiTargetAt(x: number, y: number): string | null {
     if (hit(C.back, x, y, 6)) return 'chooser-back';
     return null;
   }
+  if (view.mockup === 'teamPick') {
+    const P = teamPickLayout(L);
+    if (hit(P.easy, x, y, 6)) return 'team-easy';
+    if (hit(P.medium, x, y, 6)) return 'team-medium';
+    if (hit(P.boss, x, y, 6)) return 'team-boss';
+    if (hit(P.back, x, y, 6)) return 'team-pick-back';
+    return null;
+  }
   if (view.screen === 'modes') {
     const M = modeLayout(L);
     if (hit(M.single, x, y, 6)) return 'single';
@@ -1443,7 +1488,6 @@ function uiTargetAt(x: number, y: number): string | null {
       if (L.pageFlipP2 && hit(L.pageFlipP2, x, y, 8)) return 'page-p2';
       if (L.giftP1 && hit(L.giftP1, x, y, 6)) return 'gift-p1';
       if (L.giftP2 && hit(L.giftP2, x, y, 6)) return 'gift-p2';
-      if (L.teamLevel && hit(L.teamLevel, x, y, 6)) return 'team-level';
       const start = L.startTeam ?? L.startBtn;
       if ((view.game.phase === 'ready' || view.game.phase === 'intermission') && hit(start, x, y, 6)) return 'team-start';
       for (const k of toolsOnPage(view.toolPage)) {
@@ -1570,7 +1614,19 @@ function onPointerDown(ev: PointerEvent) {
       showChooser();
       return;
     case 'team-up':
-      startTeamUp();
+      showTeamPick();
+      return;
+    case 'team-easy':
+      startTeamUp('EASY');
+      return;
+    case 'team-medium':
+      startTeamUp('MEDIUM');
+      return;
+    case 'team-boss':
+      startTeamUp('BOSS');
+      return;
+    case 'team-pick-back':
+      showChooser();
       return;
     case 'bug-battle':
       startBugBattle();
@@ -1604,12 +1660,6 @@ function onPointerDown(ev: PointerEvent) {
       return;
     case 'gift-p2':
       if (!view.game.giftTeam(2)) toast('Need 20 bricks to gift');
-      return;
-    case 'team-level':
-      if (view.game.phase === 'ready' && view.game.towersBuilt === 0) {
-        view.teamLevel = nextTeamLevel(view.teamLevel);
-        view.game.teamLevel = view.teamLevel;
-      } else toast('Pick the level before you build');
       return;
     case 'team-start':
       view.game.startTeamWave();
@@ -1743,7 +1793,7 @@ function onPointerDown(ev: PointerEvent) {
         tryBattlePlace(cell.row, cell.col);
       } else if (view.game.battleTurn === 'bug') {
         if (cell.col < 4) return;
-        placeBattleBug(cell.row, cell.col);
+        placeBattleBug(cell.row, cell.col, ev.pointerType);
       }
       if (ev.pointerType !== 'mouse') view.hover = null;
       return;
@@ -1786,7 +1836,13 @@ function onPointerMove(ev: PointerEvent) {
   if (ev.pointerType !== 'mouse') return;
   view.hoverUi = uiTargetAt(x, y);
   view.hover = view.screen === 'play' ? cellAt(renderer.L, x, y) : null;
-  canvas.style.cursor = view.hoverUi || (view.hover && view.selected) ? 'pointer' : 'default';
+  if (view.game.battle && view.game.battleTurn === 'bug' && view.hover) {
+    const offer = comboOffer(view.hover.row, view.hover.col);
+    view.comboPreview = offer ? { row: view.hover.row, col: view.hover.col, name: offer.name } : null;
+  } else if (view.game.battleTurn !== 'bug') {
+    view.comboPreview = null;
+  }
+  canvas.style.cursor = view.hoverUi || (view.hover && (view.selected || view.selectedBug)) ? 'pointer' : 'default';
 }
 
 let swipeX = 0;
@@ -1823,6 +1879,7 @@ canvas.addEventListener(
 canvas.addEventListener('pointerleave', () => {
   view.hover = null;
   view.hoverUi = null;
+  view.comboPreview = null;
 });
 function blockBrowserTouch(ev: TouchEvent) {
   if (ev.cancelable) ev.preventDefault();
@@ -1970,6 +2027,10 @@ function frame(now: number) {
   if (view.toast) {
     view.toast.t += dt;
     if (view.toast.t >= view.toast.dur) view.toast = null;
+  }
+  if (view.comboPop) {
+    view.comboPop.t += dt;
+    if (view.comboPop.t >= 1.1) view.comboPop = null;
   }
   view.shakeT = Math.max(0, view.shakeT - dt);
   if (view.denyTool) {
@@ -2382,6 +2443,12 @@ function uiSnapshot() {
     targets['team-up'] = cssRect(C.team);
     targets['bug-battle'] = cssRect(C.battle);
     targets['chooser-back'] = cssRect(C.back);
+  } else if (view.mockup === 'teamPick') {
+    const P = teamPickLayout(L);
+    targets['team-easy'] = cssRect(P.easy);
+    targets['team-medium'] = cssRect(P.medium);
+    targets['team-boss'] = cssRect(P.boss);
+    targets['team-pick-back'] = cssRect(P.back);
   } else if (view.mockup === 'trophy' || ((view.game.battle || view.game.team) && (view.game.phase === 'won' || view.game.phase === 'lost'))) {
     const T = teamTrophyLayout(L);
     targets['party-again'] = cssRect(T.again);
@@ -2413,7 +2480,6 @@ function uiSnapshot() {
     if (L.pageFlipP2) targets['page-p2'] = cssRect(L.pageFlipP2);
     if (L.giftP1) targets['gift-p1'] = cssRect(L.giftP1);
     if (L.giftP2) targets['gift-p2'] = cssRect(L.giftP2);
-    if (L.teamLevel) targets['team-level'] = cssRect(L.teamLevel);
     const start = L.startTeam ?? L.startBtn;
     if (view.game.phase === 'ready' || view.game.phase === 'intermission') targets['team-start'] = cssRect(start);
     toolsOnPage(view.toolPage).forEach((k, i) => {

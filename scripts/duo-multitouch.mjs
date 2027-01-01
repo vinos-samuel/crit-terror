@@ -73,6 +73,8 @@ try {
 
   snap = await ui(page);
   await tap(client, 1, center(snap.targets['team-up']));
+  snap = await waitScreen(page, (s) => s.targets['team-medium'], 'team picker');
+  await tap(client, 1, center(snap.targets['team-medium']));
   await waitScreen(page, (s) => s.team && s.targets['p1-shooter'] && s.targets['p2-wall'], 'team up');
 
   snap = await ui(page);

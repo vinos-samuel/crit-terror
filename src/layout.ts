@@ -241,9 +241,16 @@ function battleLandscape(): Layout {
   const lawnY = 122;
   const colW = 120;
   const slots = vSlots(5, 8, lawnY, colW, 86, 6);
-  const bugX = 1000;
-  const bugW = 272;
-  const bugSlots = vSlots(3, bugX, lawnY + 4, bugW, 132, 8);
+  const bugX = 984;
+  const bugW = 288;
+  const bugGap = 6;
+  const bugCardW = (bugW - bugGap) / 2;
+  const bugCardH = 92;
+  const bugSlots = Array.from({ length: 8 }, (_, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    return r(bugX + col * (bugCardW + bugGap), lawnY + 2 + row * (bugCardH + 4), bugCardW, bugCardH);
+  });
   const riftX = lawnX + cellW * COLS;
   const rowBtns = Array.from({ length: ROWS }, (_, i) => r(riftX + 100, lawnY + i * cellH + 2, TAP, cellH - 4));
   return {
@@ -272,12 +279,12 @@ function battleLandscape(): Layout {
     sellBtn: r(0, 0, 0, 0),
     hint: { x: 640, y: 96, w: 520 },
     bugSlots,
-    bugPageFlip: r(bugX, lawnY + 4 + 3 * 140, bugW, TAP),
+    bugPageFlip: r(bugX, lawnY + 2 + 4 * (bugCardH + 4), bugW, TAP),
     rowBtns,
     slimeBar: r(bugX, 8, 182, 88),
     houseBar: r(768, 64, 200, 42),
     p1Zone: r(0, 0, 128, 720),
-    p2Zone: r(992, 0, 288, 720),
+    p2Zone: r(976, 0, 304, 720),
     p1Tag: r(8, 8, colW, 56),
     p2Tag: r(bugX, 8, 182, 28),
     p1Bricks: r(752, 10, 150, 52),

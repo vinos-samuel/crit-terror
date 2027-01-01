@@ -101,10 +101,14 @@ try {
   await waitScreen(page, (s) => s.targets['team-up'], 'home to chooser');
 
   await click(page, 'team-up');
+  snap = await waitScreen(page, (s) => s.targets['team-easy'] && s.targets['team-medium'] && s.targets['team-boss'] && s.targets['team-pick-back'], 'team picker');
+  await click(page, 'team-pick-back');
+  await waitScreen(page, (s) => s.targets['team-up'], 'picker back');
+  await click(page, 'team-up');
+  await click(page, 'team-medium');
   snap = await waitScreen(page, (s) => s.team && s.targets['team-start'], 'team up');
   const startSize = sizeOf(snap.targets['team-start']);
   const giftSize = sizeOf(snap.targets['gift-p1']);
-  await click(page, 'team-level');
   await click(page, 'page');
   await click(page, 'page-p2');
   await click(page, 'gift-p1');

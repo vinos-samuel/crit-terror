@@ -160,6 +160,13 @@ export function comboFor(a: EnemyKind, b: EnemyKind): BugCombo | undefined {
   return BUG_COMBOS.find((combo) => (combo.a === a && combo.b === b) || (combo.a === b && combo.b === a));
 }
 
+/** The other bug that turns this one into a combo. Bosses have none. */
+export function comboMate(kind: EnemyKind): EnemyKind | null {
+  const combo = BUG_COMBOS.find((item) => item.a === kind || item.b === kind);
+  if (!combo) return null;
+  return combo.a === kind ? combo.b : combo.a;
+}
+
 export function bossCost(kind: EnemyKind): number | undefined {
   return BOSS_COSTS.find((boss) => boss.kind === kind)?.cost;
 }
@@ -183,4 +190,4 @@ export const COMBO_HP_MUL: Record<string, number> = {
   shellZoom: 0.9,
 };
 
-export const BATTLE_BUGS_PER_PAGE = 3;
+export const BATTLE_BUGS_PER_PAGE = 8;

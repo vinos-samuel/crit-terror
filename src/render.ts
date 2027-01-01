@@ -60,8 +60,7 @@ import {
 } from './almanac';
 import { pickBattleLayout, pickDuoLayout, pickLayout, pickTeamLayout, toolRect, type Layout, type Rect } from './layout';
 import { BATTLE_PICK_PAGES, DUO_BUG_PAGES, DUO_SLIME_MAX, battleBugsOnPage, duoBugCost, duoBugsOnPage } from './duo';
-import { bossCost, comboById as comboLookup } from './combos';
-import { BATTLE_BUDGET, BUG_COMBOS, LEGO_COLS, comboById } from './combos';
+import { BATTLE_BUDGET, BUG_COMBOS, LEGO_COLS, bossCost, comboById, comboById as comboLookup, comboMate } from './combos';
 import { formatScore, isLevelUnlocked, type Records, type RunOutcome } from './score';
 import type { Enemy, Game, Tower } from './sim';
 import {
@@ -127,7 +126,9 @@ export interface ViewState {
   bugPage: number;
   denyBug: { kind: EnemyKind; t: number } | null;
   /** Layout pictures and the playable Double Player screens share this art. */
-  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos';
+  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos' | 'teamPick';
+  comboPreview: { row: number; col: number; name: string } | null;
+  comboPop: { row: number; col: number; name: string; t: number } | null;
   teamLevel: 'EASY' | 'MEDIUM' | 'BOSS';
   p1Bricks: number;
   p2Bricks: number;
@@ -503,7 +504,7 @@ export class Renderer {
   }
 
   duoMode = false;
-  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos' = null;
+  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos' | 'teamPick' = null;
 
   setDuoMode(on: boolean) {
     if (this.duoMode === on && this.canvas.width > 0) return;
@@ -511,7 +512,7 @@ export class Renderer {
     this.resize();
   }
 
-  setMockup(kind: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos') {
+  setMockup(kind: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos' | 'teamPick') {
     if (this.mockup === kind && this.canvas.width > 0) return;
     this.mockup = kind;
     this.duoMode = kind === 'battle' || kind === 'legoTurn' || kind === 'bugTurn' || kind === 'fight';
@@ -757,6 +758,12 @@ export class Renderer {
       this.designTransform(ctx);
       this.drawChooser(v);
       this.drawLegoButton(v, 'title');
+      return;
+    }
+    if (v.mockup === 'teamPick') {
+      ctx.drawImage(this.paperLayer, 0, 0);
+      this.designTransform(ctx);
+      this.drawTeamPick(v);
       return;
     }
     if (v.mockup === 'combos') {
@@ -4205,65 +4212,58 @@ export class Renderer {
     }
 
     if (v.mockup === 'bugTurn') {
-      const picks = live ? battleBugsOnPage(v.bugPage) : [];
-      const cards: Array<{ title: string; sub: string; kind?: EnemyKind; combo?: boolean; boss?: boolean }> = live
-        ? picks.map((kind) => {
-            const boss = bossCost(kind);
-            return {
-              title: ENEMIES[kind].label,
-              sub: boss ? `BOSS  ${boss}` : `${duoBugCost(kind)}`,
-              kind,
-              boss: Boolean(boss),
-            };
-          })
-        : [
-            { title: 'Soft Blob', sub: '10', kind: 'blob' },
-            { title: 'Smoke Zoom', sub: 'COMBO  36', combo: true },
-            { title: 'Bug King', sub: 'BOSS  130', kind: 'bugKing', boss: true },
-          ];
+      const picks = live ? battleBugsOnPage(v.bugPage) : battleBugsOnPage(0);
       (L.bugSlots ?? []).forEach((r, i) => {
-        const card = cards[i];
-        if (!card) return;
-        const y = this.button(r, card.combo || card.boss ? '#f0c43a' : PAL.purple, 2960 + i, {
-          selected: live ? v.selectedBug === card.kind : Boolean(card.combo),
-          radius: 16,
+        const kind = picks[i];
+        if (!kind) return;
+        const boss = bossCost(kind);
+        const mate = comboMate(kind);
+        const y = this.button(r, boss ? '#f0c43a' : PAL.purple, 2960 + i, {
+          selected: v.selectedBug === kind,
+          radius: 14,
         });
-        if (card.combo) {
-          const combo = comboById('smokeZoom')!;
-          this.drawComboCreature(combo.base, combo.base === combo.a ? combo.b : combo.a, r.x + r.w / 2, y + r.h - 28, 62, this.boil(v.time), v.time);
-        } else if (card.kind) {
-          this.drawCritter(card.kind, r.x + r.w / 2, y + r.h - 26, card.boss ? 78 : 64, this.boil(v.time), v.time);
-        }
-        inkText(ctx, card.title, r.x + r.w / 2, y + 18, {
-          size: 18,
-          fill: card.combo || card.boss ? INK : '#fffdf7',
-          outline: card.combo || card.boss ? 'none' : INK,
-          maxWidth: r.w - 16,
+        this.drawCritter(kind, r.x + r.w / 2, y + r.h - 22, boss ? 52 : 46, this.boil(v.time), v.time);
+        inkText(ctx, ENEMIES[kind].label, r.x + r.w / 2, y + 15, {
+          size: 14,
+          fill: boss ? INK : '#fffdf7',
+          outline: boss ? 'none' : INK,
+          maxWidth: r.w - 12,
         });
-        inkText(ctx, card.sub, r.x + r.w / 2, y + r.h - 16, {
-          size: 15,
-          fill: card.combo || card.boss ? INK : '#fffdf7',
+        inkText(ctx, boss ? `BOSS ${boss}` : `${duoBugCost(kind)}`, r.x + (mate ? r.w * 0.38 : r.w / 2), y + r.h - 13, {
+          size: 14,
+          fill: boss ? INK : '#fffdf7',
           outline: 'none',
           shadow: false,
         });
+        if (mate) {
+          inkText(ctx, 'PAIR', r.x + r.w - 24, y + r.h - 13, {
+            size: 12,
+            fill: '#f0c43a',
+            outline: INK,
+            shadow: false,
+          });
+        }
       });
       if (L.bugPageFlip) {
-        const y = this.button(L.bugPageFlip, PAL.yellow, 2964, { radius: 16 });
-        inkText(ctx, live ? `BUGS  ${v.bugPage + 1}/${BATTLE_PICK_PAGES}` : 'BUGS  1/4', L.bugPageFlip.x + L.bugPageFlip.w / 2, y + L.bugPageFlip.h / 2, {
-          size: 18,
+        const y = this.button(L.bugPageFlip, PAL.yellow, 2972, { lift: v.hoverUi === 'bug-page' ? 3 : 0, radius: 16 });
+        const page = live ? v.bugPage : 0;
+        inkText(ctx, `${page + 1}/${BATTLE_PICK_PAGES}  FLIP`, L.bugPageFlip.x + L.bugPageFlip.w / 2, y + L.bugPageFlip.h / 2, {
+          size: 22,
           fill: INK,
           outline: 'none',
           shadow: false,
         });
       }
-      inkText(ctx, 'Same square = combo. Max 1 boss.', 900, 78, {
+      const chip = { x: 560, y: 66, w: 300, h: 38 };
+      shape(ctx, rectPts(chip.x, chip.y, chip.w, chip.h, 12), mulberry32(2973), { fill: '#fff3b0', lw: 2.6 });
+      inkText(ctx, 'Same square makes a COMBO', chip.x + chip.w / 2, chip.y + chip.h / 2, {
         size: 16,
-        font: 'hand',
         fill: INK,
         outline: 'none',
         shadow: false,
-        maxWidth: 280,
+        maxWidth: chip.w - 12,
       });
+      this.drawComboPreview(v);
     }
 
     if (v.mockup === 'fight' && v.game.phase !== 'won' && v.game.phase !== 'lost') {
@@ -4663,14 +4663,8 @@ export class Renderer {
     }
     if (L.teamLevel) {
       this.pill(L.teamLevel, 2805, '#3d5a32');
-      inkText(this.ctx, 'TEAM', L.teamLevel.x + L.teamLevel.w / 2, L.teamLevel.y + L.teamLevel.h * 0.32, {
-        size: 14,
-        fill: '#d6f0c8',
-        shadow: false,
-        outline: 'none',
-      });
-      inkText(this.ctx, v.teamLevel, L.teamLevel.x + L.teamLevel.w / 2, L.teamLevel.y + L.teamLevel.h * 0.68, {
-        size: 18,
+      inkText(this.ctx, v.teamLevel, L.teamLevel.x + L.teamLevel.w / 2, L.teamLevel.y + L.teamLevel.h / 2, {
+        size: 22,
         fill: '#fffdf7',
         shadow: false,
         outline: 'none',
@@ -4743,6 +4737,60 @@ export class Renderer {
     }
   }
 
+  private drawComboPreview(v: ViewState) {
+    const L = this.L;
+    const bubble = v.comboPreview ?? (v.comboPop ? { row: v.comboPop.row, col: v.comboPop.col, name: v.comboPop.name } : null);
+    if (!bubble) return;
+    const cx = L.lawn.x + (bubble.col + 0.5) * L.cellW;
+    const cy = L.lawn.y + bubble.row * L.cellH + 8;
+    const label = v.comboPop && !v.comboPreview ? `COMBO! ${bubble.name}` : `COMBO! ${bubble.name}`;
+    const w = Math.min(220, Math.max(150, label.length * 9));
+    const x = Math.max(L.lawn.x + 4, Math.min(cx - w / 2, L.lawn.x + L.lawn.w - w - 4));
+    const y = Math.max(L.lawn.y + 4, cy - 36);
+    shape(this.ctx, rectPts(x, y, w, 34, 12), mulberry32(2980), { fill: '#fff3b0', lw: 2.8 });
+    inkText(this.ctx, label, x + w / 2, y + 17, {
+      size: 16,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+      maxWidth: w - 12,
+    });
+  }
+
+  private drawTeamPick(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const P = teamPickLayout(L);
+    this.drawBanner(ctx, P.banner, mulberry32(41));
+    inkText(ctx, 'Pick a Team Up level.', P.subtitle.x, P.subtitle.y, {
+      size: 26,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+    });
+    const levels: Array<{ id: string; label: string; blurb: string; color: string; rect: Rect }> = [
+      { id: 'team-easy', label: 'EASY', blurb: 'A gentle first fort.', color: GREEN_BTN, rect: P.easy },
+      { id: 'team-medium', label: 'MEDIUM', blurb: 'More bugs. Stay sharp.', color: PAL.yellow, rect: P.medium },
+      { id: 'team-boss', label: 'BOSS', blurb: 'Both players must build.', color: '#ef8f62', rect: P.boss },
+    ];
+    for (const level of levels) {
+      const y = this.button(level.rect, level.color, 2610, { lift: v.hoverUi === level.id ? 4 : 0, radius: 22 });
+      inkText(ctx, level.label, level.rect.x + level.rect.w / 2, y + level.rect.h * 0.42, {
+        size: 40,
+        fill: '#fffdf7',
+      });
+      inkText(ctx, level.blurb, level.rect.x + level.rect.w / 2, y + level.rect.h * 0.7, {
+        size: 18,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        maxWidth: level.rect.w - 24,
+      });
+    }
+    const ky = this.button(P.back, PAL.yellow, 2614, { lift: v.hoverUi === 'team-pick-back' ? 4 : 0, radius: 18 });
+    inkText(ctx, 'Back', P.back.x + P.back.w / 2, ky + P.back.h / 2, { size: 30, fill: INK, outline: 'none' });
+  }
+
   private drawBattlePlan(v: ViewState) {
     const L = this.L;
     const size = this.unitSize();
@@ -4794,14 +4842,15 @@ export class Renderer {
     const battle = v.game.battle;
     const won = v.game.phase === 'won';
     const title = battle ? (won ? 'LEGOS WIN!' : 'BUGS WIN!') : won ? 'TEAM WIN!' : 'BUGS GOT IN!';
-    const line2 = battle ? (won ? 'The castle is safe!' : 'A bug reached the castle!') : won ? 'The fort is safe!' : 'Try the rows again!';
+    const line2 = battle ? (won ? 'The castle is safe!' : 'The bugs broke through the castle!') : won ? 'The fort is safe!' : 'Try the rows again!';
     inkText(ctx, title, L.W / 2, plateY + plateH / 2, {
       size: 26,
       fill: '#fffdf7',
     });
     inkText(ctx, line2, L.W / 2, T.panel.y + T.panel.h * 0.62, {
-      size: L.portrait ? 32 : 42,
+      size: battle && !won ? 28 : L.portrait ? 32 : 42,
       fill: won ? '#2f8f4a' : '#a33b32',
+      maxWidth: T.panel.w - 48,
     });
     const ay = this.button(T.again, PAL.blue, 2503, { lift: v.hoverUi === 'duo-again' ? 4 : 0, radius: 18 });
     inkText(ctx, 'Play Again', T.again.x + T.again.w / 2, ay + T.again.h / 2, { size: 30, fill: '#fffdf7' });
@@ -5455,6 +5504,27 @@ export function howtoLayout(L: Layout) {
     panel,
     play: { x: panel.x + pw / 2 + 10, y: by, w: bw, h: bh },
     back: { x: panel.x + pw / 2 - bw - 10, y: by, w: bw, h: bh },
+  };
+}
+
+export function teamPickLayout(L: Layout) {
+  if (L.portrait) {
+    return {
+      banner: { x: 40, y: 24, w: 640, h: 80 },
+      subtitle: { x: 360, y: 130 },
+      easy: { x: 70, y: 170, w: 580, h: 140 },
+      medium: { x: 70, y: 326, w: 580, h: 140 },
+      boss: { x: 70, y: 482, w: 580, h: 140 },
+      back: { x: 220, y: 640, w: 280, h: 72 },
+    };
+  }
+  return {
+    banner: { x: 290, y: 28, w: 700, h: 72 },
+    subtitle: { x: 640, y: 128 },
+    easy: { x: 70, y: 180, w: 360, h: 280 },
+    medium: { x: 460, y: 180, w: 360, h: 280 },
+    boss: { x: 850, y: 180, w: 360, h: 280 },
+    back: { x: 500, y: 520, w: 280, h: 88 },
   };
 }
 

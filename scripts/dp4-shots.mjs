@@ -67,35 +67,38 @@ for (const [device, w, h] of devices) {
 
   await click(page, 'done');
   await waitScreen(page, (s) => s.turn === 'bug', 'bug');
-  // Page until smoke bug and bug king can be picked. Smoke is late in the roster.
-  for (let i = 0; i < 16; i++) {
-    const snap = await ui(page);
-    if (snap.targets['bug-smokeBug']) break;
-    await click(page, 'bug-page');
-  }
   lawn = (await ui(page)).targets.lawn;
-  if ((await ui(page)).targets['bug-smokeBug']) {
-    await click(page, 'bug-smokeBug');
-    await page.mouse.click(cell(lawn, 6, 1).x, cell(lawn, 6, 1).y);
+  async function pickBug(kind) {
+    for (let i = 0; i < 6; i++) {
+      const snap = await ui(page);
+      if (snap.targets[`bug-${kind}`]) {
+        await click(page, `bug-${kind}`);
+        return;
+      }
+      await click(page, 'bug-page');
+    }
+    throw new Error(`Could not reach ${kind} in 5 flips`);
   }
-  for (let i = 0; i < 16; i++) {
-    const snap = await ui(page);
-    if (snap.targets['bug-roller']) break;
-    await click(page, 'bug-page');
+  await pickBug('smokeBug');
+  await page.mouse.click(cell(lawn, 6, 1).x, cell(lawn, 6, 1).y);
+  await pickBug('roller');
+  if (device === 'phone') {
+    const hover = cell(lawn, 6, 1);
+    await page.mouse.move(hover.x, hover.y);
+    await page.waitForTimeout(80);
+    await shot(page, 'dp4-combo-preview-phone');
   }
-  if ((await ui(page)).targets['bug-roller']) {
-    await click(page, 'bug-roller');
-    await page.mouse.click(cell(lawn, 6, 1).x, cell(lawn, 6, 1).y);
-  }
-  for (let i = 0; i < 16; i++) {
-    const snap = await ui(page);
-    if (snap.targets['bug-bugKing']) break;
-    await click(page, 'bug-page');
-    await page.waitForTimeout(30);
-  }
-  if (!(await ui(page)).targets['bug-bugKing']) throw new Error('Bug King card missing');
-  await click(page, 'bug-bugKing');
+  await page.mouse.click(cell(lawn, 6, 1).x, cell(lawn, 6, 1).y);
+  await pickBug('bugKing');
   await page.mouse.click(cell(lawn, 7, 3).x, cell(lawn, 7, 3).y);
+  for (let i = 0; i < 6; i++) {
+    const snap = await ui(page);
+    if (snap.targets['bug-blob'] && snap.targets['bug-page']) break;
+    await click(page, 'bug-page');
+  }
+  const panel = await ui(page);
+  const cards = Object.keys(panel.targets).filter((id) => id.startsWith('bug-') && id !== 'bug-page');
+  if (cards.length < 3) throw new Error(`Bug panel showed ${cards.length} cards`);
   const placed = await ui(page);
   if (placed.plan < 2) throw new Error(`Bug turn plan incomplete: ${placed.plan}`);
   await shot(page, `dp4-bug-turn-${device}`);
@@ -121,6 +124,9 @@ for (const [device, w, h] of devices) {
   await click(page, 'party-home');
   await waitScreen(page, (s) => s.targets['team-up'], 'chooser back');
   await click(page, 'team-up');
+  await waitScreen(page, (s) => s.targets['team-easy'] && s.targets['team-boss'], 'team picker');
+  await shot(page, `dp4-team-picker-${device}`);
+  await click(page, 'team-medium');
   await waitScreen(page, (s) => s.team, 'team');
   await click(page, 'p1-shooter');
   await click(page, 'p2-shooter');
@@ -155,6 +161,8 @@ await shot(laptop, 'dp4-battle-laptop');
 await laptop.evaluate(() => window.__critE2E.finish(1));
 await click(laptop, 'party-home');
 await click(laptop, 'team-up');
+await waitScreen(laptop, (s) => s.targets['team-medium'], 'laptop picker');
+await click(laptop, 'team-medium');
 await waitScreen(laptop, (s) => s.team, 'laptop team');
 await click(laptop, 'p1-shooter');
 await click(laptop, 'p2-shooter');

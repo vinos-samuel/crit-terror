@@ -90,11 +90,13 @@ export function duoBugLabel(kind: EnemyKind): string {
 
 /** Bug Battle picker: every regular duo bug, then the four bosses. */
 export const BATTLE_PICKS: readonly EnemyKind[] = [...DUO_BUGS, 'kingCrab', 'skyHornet', 'magmaQueen', 'bugKing'];
-export const BATTLE_PICK_PAGES = Math.ceil(BATTLE_PICKS.length / DUO_BUGS_PER_PAGE);
+/** 8 cards a page keeps every bug within 5 flips. */
+export const BATTLE_BUGS_PER_PAGE = 8;
+export const BATTLE_PICK_PAGES = Math.ceil(BATTLE_PICKS.length / BATTLE_BUGS_PER_PAGE);
 
 export function battleBugsOnPage(page: number): EnemyKind[] {
   const start = ((page % BATTLE_PICK_PAGES) + BATTLE_PICK_PAGES) % BATTLE_PICK_PAGES;
-  return BATTLE_PICKS.slice(start * DUO_BUGS_PER_PAGE, start * DUO_BUGS_PER_PAGE + DUO_BUGS_PER_PAGE);
+  return BATTLE_PICKS.slice(start * BATTLE_BUGS_PER_PAGE, start * BATTLE_BUGS_PER_PAGE + BATTLE_BUGS_PER_PAGE);
 }
 
 export function nextBattleBugPage(page: number): number {
