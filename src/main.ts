@@ -185,6 +185,47 @@ function showBattleMock() {
   renderer.setTheme('lawn');
 }
 
+function showTurnMock(kind: 'legoTurn' | 'bugTurn' | 'fight') {
+  const g = new Game(mulberry32(6), 2, false, 0, view.wallet.levels, true);
+  g.bricks = 800;
+  g.place('shooter', 0, 1);
+  g.place('wall', 1, 1);
+  g.place('shooter', 1, 1);
+  g.place('lobber', 2, 2);
+  g.place('wall', 2, 0);
+  g.place('ice', 3, 1);
+  g.place('blaster', 3, 2);
+  if (kind !== 'legoTurn') {
+    g.insertEnemy('blob', 0, 6.4, { age: 1 });
+    g.insertEnemy('beetle', 1, 7.2, { age: 0.8 });
+    g.insertEnemy('roller', 4, 6.6, { age: 0.7 });
+  }
+  g.drainEvents();
+  view.game = g;
+  view.mockup = kind;
+  view.duo = true;
+  view.screen = 'play';
+  view.hold = true;
+  view.paused = false;
+  view.selected = 'shooter';
+  view.selectedBug = null;
+  view.toolPage = 0;
+  view.bugPage = 0;
+  view.effects = [];
+  renderer.setMockup(kind);
+  renderer.setTheme('lawn');
+}
+
+function showComboSheet() {
+  view.mockup = 'combos';
+  view.screen = 'play';
+  view.duo = false;
+  view.hold = true;
+  view.paused = false;
+  renderer.setMockup('combos');
+  renderer.setTheme('lawn');
+}
+
 function showTeamMock(trophy = false) {
   const g = new Game(mulberry32(5), 2, false, 0, view.wallet.levels);
   g.lives = 3;
@@ -1232,7 +1273,7 @@ function uiTargetAt(x: number, y: number): string | null {
     if (hit(T.home, x, y, 6)) return 'chooser-back';
     return null;
   }
-  if (view.mockup === 'battle' || view.mockup === 'team') {
+  if (view.mockup === 'battle' || view.mockup === 'team' || view.mockup === 'legoTurn' || view.mockup === 'bugTurn' || view.mockup === 'fight') {
     if (hit(L.pauseBtn, x, y, 6)) return 'mockup-back';
     return null;
   }
@@ -1962,6 +2003,16 @@ async function boot() {
     showTeamMock();
   } else if (shot === 'dp2-trophy') {
     showTeamMock(true);
+  } else if (shot === 'dp3-chooser') {
+    showChooser();
+  } else if (shot === 'dp3-lego-turn') {
+    showTurnMock('legoTurn');
+  } else if (shot === 'dp3-bug-turn') {
+    showTurnMock('bugTurn');
+  } else if (shot === 'dp3-battle') {
+    showTurnMock('fight');
+  } else if (shot === 'dp3-combos') {
+    showComboSheet();
   }
   document.body.classList.add('ready');
   requestAnimationFrame((t) => {

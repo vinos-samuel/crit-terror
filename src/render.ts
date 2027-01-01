@@ -60,6 +60,7 @@ import {
 } from './almanac';
 import { pickBattleLayout, pickDuoLayout, pickLayout, pickTeamLayout, toolRect, type Layout, type Rect } from './layout';
 import { DUO_BUG_PAGES, DUO_SLIME_MAX, duoBugCost, duoBugsOnPage } from './duo';
+import { BATTLE_BUDGET, BUG_COMBOS, LEGO_COLS, comboById } from './combos';
 import { formatScore, isLevelUnlocked, type Records, type RunOutcome } from './score';
 import type { Enemy, Game, Tower } from './sim';
 import {
@@ -123,7 +124,7 @@ export interface ViewState {
   bugPage: number;
   denyBug: { kind: EnemyKind; t: number } | null;
   /** Checkpoint 1 layout pictures. No play logic. */
-  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy';
+  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos';
   teamLevel: 'EASY' | 'MEDIUM' | 'BOSS';
   p1Bricks: number;
   p2Bricks: number;
@@ -453,7 +454,7 @@ export class Renderer {
   }
 
   duoMode = false;
-  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' = null;
+  mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos' = null;
 
   setDuoMode(on: boolean) {
     if (this.duoMode === on && this.canvas.width > 0) return;
@@ -461,10 +462,10 @@ export class Renderer {
     this.resize();
   }
 
-  setMockup(kind: null | 'chooser' | 'battle' | 'team' | 'trophy') {
+  setMockup(kind: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos') {
     if (this.mockup === kind && this.canvas.width > 0) return;
     this.mockup = kind;
-    this.duoMode = kind === 'battle';
+    this.duoMode = kind === 'battle' || kind === 'legoTurn' || kind === 'bugTurn' || kind === 'fight';
     this.resize();
   }
 
@@ -477,7 +478,7 @@ export class Renderer {
     this.canvas.style.width = `${this.cssW}px`;
     this.canvas.style.height = `${this.cssH}px`;
     this.L =
-      this.mockup === 'battle'
+      this.mockup === 'battle' || this.mockup === 'legoTurn' || this.mockup === 'bugTurn' || this.mockup === 'fight'
         ? pickBattleLayout(this.cssW, this.cssH)
         : this.mockup === 'team' || this.mockup === 'trophy'
           ? pickTeamLayout(this.cssW, this.cssH)
@@ -603,6 +604,12 @@ export class Renderer {
       this.drawLegoButton(v, 'title');
       return;
     }
+    if (v.mockup === 'combos') {
+      ctx.drawImage(this.paperLayer, 0, 0);
+      this.designTransform(ctx);
+      this.drawComboSheet(v);
+      return;
+    }
     if (v.screen === 'modes' || v.screen === 'title' || v.screen === 'howto') {
       ctx.drawImage(this.paperLayer, 0, 0);
       this.designTransform(ctx);
@@ -634,6 +641,8 @@ export class Renderer {
     this.designTransform(ctx);
     if (v.mockup === 'battle') {
       this.drawBattleMockHud(v);
+    } else if (v.mockup === 'legoTurn' || v.mockup === 'bugTurn' || v.mockup === 'fight') {
+      this.drawTurnMock(v);
     } else if (v.mockup === 'team' || v.mockup === 'trophy') {
       this.drawTeamMockHud(v);
     } else if (v.duo && v.game.phase !== 'won' && v.game.phase !== 'lost') {
@@ -783,9 +792,12 @@ export class Renderer {
     const frame = this.boil(t);
 
     if (v.mockup === 'team' || v.mockup === 'trophy') this.drawTeamLanes();
+    if (v.mockup === 'legoTurn' || v.mockup === 'bugTurn' || v.mockup === 'fight') this.drawHalfWash();
     if (!v.duo) this.drawRiftArrows(t, g.theme);
     this.drawScorched(g, t);
-    if (v.duo && v.game.phase !== 'won' && v.game.phase !== 'lost') this.drawHouseHealth(v);
+    if (v.duo && v.mockup !== 'legoTurn' && v.mockup !== 'bugTurn' && v.mockup !== 'fight' && v.game.phase !== 'won' && v.game.phase !== 'lost') {
+      this.drawHouseHealth(v);
+    }
 
     if (v.selected && g.phase !== 'won' && g.phase !== 'lost' && !g.sellMode) {
       ctx.save();
@@ -3587,12 +3599,396 @@ export class Renderer {
     }
   }
 
+  private turnSplitX() {
+    return this.L.lawn.x + LEGO_COLS * this.L.cellW;
+  }
+
+  private drawHalfWash() {
+    const L = this.L;
+    const ctx = this.ctx;
+    const split = this.turnSplitX();
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = PAL.blue;
+    ctx.fillRect(L.lawn.x, L.lawn.y, split - L.lawn.x, L.lawn.h);
+    ctx.fillStyle = PAL.purple;
+    ctx.fillRect(split, L.lawn.y, L.lawn.x + L.lawn.w - split, L.lawn.h);
+    ctx.restore();
+    line(
+      ctx,
+      [
+        { x: split, y: L.lawn.y + 6 },
+        { x: split, y: L.lawn.y + L.lawn.h - 6 },
+      ],
+      mulberry32(2901),
+      6,
+      INK,
+      1.2,
+    );
+  }
+
+  private paintCritter(
+    ctx: CanvasRenderingContext2D,
+    kind: EnemyKind,
+    cx: number,
+    bottom: number,
+    size: number,
+    frame: number,
+    time: number,
+  ) {
+    const draw = (name: SpriteName, dx: number, dy: number, s: number, o: { alpha?: number; rot?: number } = {}) => {
+      const img = sprite(name, this.px(s), frame);
+      ctx.save();
+      ctx.translate(dx, dy);
+      if (o.rot) ctx.rotate(o.rot);
+      if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+      ctx.drawImage(img, -s / 2, -s * 0.9, s, s);
+      ctx.restore();
+    };
+    if (kind === 'roller') {
+      draw('rollerBody', cx, bottom, size * 0.9);
+      const wheel = size * 0.4;
+      const img = sprite('rollerWheel', this.px(wheel), frame);
+      ctx.save();
+      ctx.translate(cx + size * 0.1, bottom - size * 0.18);
+      ctx.rotate(-time * 5);
+      ctx.drawImage(img, -wheel / 2, -wheel / 2, wheel, wheel);
+      ctx.restore();
+    } else if (kind === 'blob') draw('blob', cx, bottom, size * 0.86);
+    else if (kind === 'beetle') draw(Math.floor(time * 6) % 2 ? 'beetleA' : 'beetleB', cx, bottom, size);
+    else if (kind === 'pogo') draw(Math.floor(time * 6) % 2 ? 'pogoA' : 'pogoB', cx, bottom, size);
+    else if (kind === 'crab') draw(Math.floor(time * 4) % 2 ? 'crabWalk' : 'crabChomp', cx, bottom, size);
+    else if (kind === 'wisp') draw('wisp', cx, bottom, size * 0.92, { alpha: 0.9 });
+    else if (kind === 'skitter') draw('skitter', cx, bottom, size * 0.88);
+    else if (kind === 'flyingAnt') draw(Math.floor(time * 10) % 2 ? 'flyingAntA' : 'flyingAntB', cx, bottom - 8, size * 1.12);
+    else if (kind === 'leech') draw(Math.floor(time * 6) % 2 ? 'leechA' : 'leechB', cx, bottom, size * 1.02);
+    else if (kind === 'bumble') draw(Math.floor(time * 10) % 2 ? 'bumbleA' : 'bumbleB', cx, bottom - 8, size * 1.08);
+    else if (kind === 'stink') draw('stink', cx, bottom, size * 1.02);
+    else if (kind === 'flea') draw(Math.floor(time * 8) % 2 ? 'fleaA' : 'fleaB', cx, bottom, size * 0.78);
+    else if (kind === 'kingCrab') draw(Math.floor(time * 4) % 2 ? 'kingCrabWalk' : 'kingCrabChomp', cx, bottom, size * 1.28);
+    else if (kind === 'skyHornet') draw(Math.floor(time * 10) % 2 ? 'skyHornetA' : 'skyHornetB', cx, bottom - 8, size * 1.32);
+    else if (kind === 'magmaQueen') draw(Math.floor(time * 6) % 2 ? 'magmaQueenA' : 'magmaQueenB', cx, bottom, size * 1.28);
+    else if (kind === 'sapBeetle') draw(Math.floor(time * 6) % 2 ? 'sapBeetleA' : 'sapBeetleB', cx, bottom, size * 1.02);
+    else if (kind === 'ironHornet') draw(Math.floor(time * 10) % 2 ? 'ironHornetA' : 'ironHornetB', cx, bottom - 8, size * 1.16);
+    else if (kind === 'shellTank') draw('shellTank', cx, bottom, size * 1.22);
+    else if (kind === 'thief') draw('thief', cx, bottom, size * 0.96);
+    else if (kind === 'hopper') draw(Math.floor(time * 8) % 2 ? 'hopperA' : 'hopperB', cx, bottom, size * 0.92);
+    else if (kind === 'splitMite') draw('splitMite', cx, bottom, size * 1.04);
+    else if (kind === 'lakeLice') draw(Math.floor(time * 6) % 2 ? 'lakeLiceA' : 'lakeLiceB', cx, bottom, size * 1.02);
+    else if (kind === 'metalAnt') draw(Math.floor(time * 5) % 2 ? 'metalAntA' : 'metalAntB', cx, bottom, size * 1.12);
+    else if (kind === 'xray') draw(Math.floor(time * 6) % 2 ? 'xrayA' : 'xrayB', cx, bottom, size * 1.04);
+    else if (kind === 'bubbleBug') draw('bubbleBug', cx, bottom, size * 1.02);
+    else if (kind === 'tunnelWorm') draw(Math.floor(time * 7) % 2 ? 'tunnelWormA' : 'tunnelWormB', cx, bottom, size * 1.04);
+    else if (kind === 'medicMoth') draw(Math.floor(time * 10) % 2 ? 'medicMothA' : 'medicMothB', cx, bottom - 8, size * 1.1);
+    else if (kind === 'rocketRoach') draw(Math.floor(time * 8) % 2 ? 'rocketRoachA' : 'rocketRoachB', cx, bottom, size * 1.02);
+    else if (kind === 'mirrorBeetle') draw(Math.floor(time * 6) % 2 ? 'mirrorBeetleA' : 'mirrorBeetleB', cx, bottom, size * 1.06);
+    else if (kind === 'snowBeetle') draw(Math.floor(time * 6) % 2 ? 'snowBeetleA' : 'snowBeetleB', cx, bottom, size * 1.06);
+    else if (kind === 'webSpider') draw(Math.floor(time * 7) % 2 ? 'webSpiderA' : 'webSpiderB', cx, bottom, size * 1.08);
+    else if (kind === 'ghostGnat') draw(Math.floor(time * 10) % 2 ? 'ghostGnatA' : 'ghostGnatB', cx, bottom, size * 0.96);
+    else if (kind === 'glueSlug') draw(Math.floor(time * 5) % 2 ? 'glueSlugA' : 'glueSlugB', cx, bottom, size * 1.04);
+    else if (kind === 'ramRhino') draw(Math.floor(time * 7) % 2 ? 'ramRhinoA' : 'ramRhinoB', cx, bottom, size * 1.1);
+    else if (kind === 'bugKing') draw(Math.floor(time * 5) % 2 ? 'bugKingA' : 'bugKingB', cx, bottom, size * 1.38);
+    else draw('moth', cx, bottom - 6, size);
+  }
+
+  /** One fused creature from the two ingredient sprites. */
+  private drawComboCreature(a: EnemyKind, b: EnemyKind, cx: number, bottom: number, size: number, frame: number, time: number) {
+    const px = Math.max(24, Math.round(this.px(size * 1.35)));
+    const make = (kind: EnemyKind) => {
+      const c = document.createElement('canvas');
+      c.width = px;
+      c.height = px;
+      const g = c.getContext('2d')!;
+      const scale = px / (size * 1.35);
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      this.paintCritter(g, kind, (size * 1.35) / 2, size * 1.22, size, frame, time);
+      return c;
+    };
+    const body = make(a);
+    const extra = make(b);
+    const out = document.createElement('canvas');
+    out.width = px;
+    out.height = px;
+    const o = out.getContext('2d')!;
+    o.drawImage(body, 0, 0);
+    // Paint the other bug only inside this silhouette, so the combo stays one creature.
+    o.globalCompositeOperation = 'source-atop';
+    o.globalAlpha = 0.62;
+    const inset = Math.round(px * 0.06);
+    o.drawImage(extra, inset, Math.round(px * 0.02), px - inset * 2, px - inset * 2);
+    o.globalAlpha = 0.72;
+    o.drawImage(extra, Math.round(px * 0.2), Math.round(px * 0.1), Math.round(px * 0.58), Math.round(px * 0.58));
+    o.globalCompositeOperation = 'source-over';
+    o.globalAlpha = 1;
+    const ctx = this.ctx;
+    const dw = size * 1.35;
+    ctx.drawImage(out, cx - dw / 2, bottom - size * 1.22, dw, dw);
+  }
+
+  private drawCurtain(cover: 'lego' | 'bug', sign: string) {
+    const L = this.L;
+    const ctx = this.ctx;
+    const split = this.turnSplitX();
+    const x = cover === 'lego' ? L.lawn.x - 8 : split;
+    const w = cover === 'lego' ? split - L.lawn.x + 8 : L.lawn.x + L.lawn.w - split + 10;
+    const y = L.lawn.y - 18;
+    const h = L.lawn.h + 28;
+    const rng = mulberry32(cover === 'bug' ? 2910 : 2911);
+    const cloth = cover === 'bug' ? '#8a3d68' : '#345f9c';
+    const fold = cover === 'bug' ? '#6e2d52' : '#27487a';
+    shape(ctx, rectPts(x, y, w, h, 10), rng, { fill: cloth, lw: 3.4 });
+    const folds = Math.max(4, Math.round(w / 28));
+    for (let i = 1; i < folds; i++) {
+      const fx = x + (w * i) / folds;
+      line(
+        ctx,
+        [
+          { x: fx, y: y + 16 },
+          { x: fx + (i % 2 === 0 ? 4 : -4), y: y + h * 0.5 },
+          { x: fx, y: y + h - 10 },
+        ],
+        mulberry32(2920 + i),
+        3.2,
+        fold,
+        0.8,
+      );
+    }
+    shape(ctx, rectPts(x - 4, y - 8, w + 8, 22, 8), mulberry32(2930), { fill: PAL.gold, lw: 2.6 });
+    const signW = Math.min(w - 16, 250);
+    const signH = 78;
+    const sx = x + (w - signW) / 2;
+    const sy = y + h * 0.38;
+    shape(ctx, rectPts(sx, sy, signW, signH, 12), mulberry32(2931), { fill: '#fffdf7', lw: 3.2 });
+    inkText(ctx, sign, sx + signW / 2, sy + signH / 2, {
+      size: 18,
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+      maxWidth: signW - 16,
+    });
+  }
+
+  private drawPointsPill(rect: Rect | undefined, left: number, seed: number, fill: string) {
+    if (!rect) return;
+    this.pill(rect, seed, fill);
+    inkText(this.ctx, 'POINTS', rect.x + rect.w / 2, rect.y + 16, {
+      size: 12,
+      fill: '#fffdf7',
+      shadow: false,
+      outline: 'none',
+    });
+    inkText(this.ctx, `${left}`, rect.x + rect.w / 2, rect.y + 36, {
+      size: 20,
+      fill: '#fffdf7',
+      shadow: false,
+      outline: 'none',
+    });
+  }
+
+  private drawTurnArmy(v: ViewState) {
+    const L = this.L;
+    const frame = this.boil(v.time);
+    const combo = comboById('shellZoom');
+    if (!combo) return;
+    const spots: Array<{ row: number; col: number; draw: () => void }> = [
+      {
+        row: 2,
+        col: 6,
+        draw: () => {
+          const cx = L.lawn.x + (6 + 0.5) * L.cellW;
+          const bottom = this.cellBottom(2);
+          this.drawComboCreature(combo.base, combo.base === combo.a ? combo.b : combo.a, cx, bottom, this.unitSize() * 0.92, frame, v.time);
+        },
+      },
+      {
+        row: 3,
+        col: 7,
+        draw: () => {
+          const cx = L.lawn.x + (7 + 0.5) * L.cellW;
+          const bottom = this.cellBottom(3);
+          this.drawCritter('bugKing', cx, bottom, this.unitSize() * 1.05, frame, v.time);
+        },
+      },
+    ];
+    for (const spot of spots) spot.draw();
+  }
+
+  private drawTurnMock(v: ViewState) {
+    const L = this.L;
+    const ctx = this.ctx;
+    if (v.mockup === 'bugTurn' || v.mockup === 'fight') this.drawTurnArmy(v);
+
+    const turn = v.mockup === 'legoTurn' ? 'LEGO TURN' : v.mockup === 'bugTurn' ? 'BUG TURN' : 'BATTLE!';
+    this.pill(L.banner, 2940, v.mockup === 'fight' ? '#c45448' : '#3a3835');
+    inkText(ctx, turn, L.banner.x + L.banner.w / 2, L.banner.y + L.banner.h / 2, {
+      size: v.mockup === 'fight' ? 32 : 26,
+      fill: '#fffdf7',
+      shadow: false,
+      outline: 'none',
+    });
+
+    this.drawPointsPill(L.legoPoints, v.mockup === 'legoTurn' ? 60 : 60, 2941, '#2f6fbf');
+    this.drawPointsPill(L.bugPoints, v.mockup === 'legoTurn' ? BATTLE_BUDGET : 88, 2942, '#5a3d86');
+    this.drawPauseGlyph(v);
+
+    if (v.mockup === 'legoTurn') {
+      this.drawMockTools(v, L.toolSlots, v.toolPage, 60, v.selected, 2950);
+      const fy = this.button(L.pageFlip, PAL.yellow, 2951, { radius: 16 });
+      inkText(ctx, `${v.toolPage + 1}/3  FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
+        size: 16,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: L.pageFlip.w - 10,
+      });
+      inkText(ctx, '2-piece merges. No triples.', 360, 78, {
+        size: 16,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+    }
+
+    if (v.mockup === 'bugTurn') {
+      const cards: Array<{ title: string; sub: string; kind?: EnemyKind; combo?: boolean; boss?: boolean }> = [
+        { title: 'Soft Blob', sub: '10', kind: 'blob' },
+        { title: 'Shell Zoom', sub: 'COMBO  38', combo: true },
+        { title: 'Bug King', sub: 'BOSS  130', kind: 'bugKing', boss: true },
+      ];
+      (L.bugSlots ?? []).forEach((r, i) => {
+        const card = cards[i];
+        if (!card) return;
+        const y = this.button(r, card.combo || card.boss ? '#f0c43a' : PAL.purple, 2960 + i, {
+          selected: Boolean(card.combo),
+          radius: 16,
+        });
+        if (card.combo) {
+          const combo = comboById('shellZoom')!;
+          this.drawComboCreature(combo.base, combo.base === combo.a ? combo.b : combo.a, r.x + r.w / 2, y + r.h - 28, 62, this.boil(v.time), v.time);
+        } else if (card.kind) {
+          this.drawCritter(card.kind, r.x + r.w / 2, y + r.h - 26, card.boss ? 78 : 64, this.boil(v.time), v.time);
+        }
+        inkText(ctx, card.title, r.x + r.w / 2, y + 18, {
+          size: 18,
+          fill: card.combo || card.boss ? INK : '#fffdf7',
+          outline: card.combo || card.boss ? 'none' : INK,
+          maxWidth: r.w - 16,
+        });
+        inkText(ctx, card.sub, r.x + r.w / 2, y + r.h - 16, {
+          size: 15,
+          fill: card.combo || card.boss ? INK : '#fffdf7',
+          outline: 'none',
+          shadow: false,
+        });
+      });
+      if (L.bugPageFlip) {
+        const y = this.button(L.bugPageFlip, PAL.yellow, 2964, { radius: 16 });
+        inkText(ctx, 'BUGS  1/4', L.bugPageFlip.x + L.bugPageFlip.w / 2, y + L.bugPageFlip.h / 2, {
+          size: 18,
+          fill: INK,
+          outline: 'none',
+          shadow: false,
+        });
+      }
+      inkText(ctx, 'Same square = combo. Max 1 boss.', 900, 78, {
+        size: 16,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 280,
+      });
+    }
+
+    if (v.mockup === 'fight') {
+      inkText(ctx, 'One round. No second plan.', L.W / 2, 78, {
+        size: 18,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+      });
+    }
+
+    if (v.mockup === 'legoTurn') this.drawCurtain('bug', 'Bug player: look away!');
+    if (v.mockup === 'bugTurn') this.drawCurtain('lego', 'Lego player: look away!');
+
+    if ((v.mockup === 'legoTurn' || v.mockup === 'bugTurn') && L.doneBtn) {
+      const y = this.button(L.doneBtn, GREEN_BTN, 2970, { radius: 18 });
+      inkText(ctx, 'DONE', L.doneBtn.x + L.doneBtn.w / 2, y + L.doneBtn.h / 2, {
+        size: 34,
+        fill: '#fffdf7',
+      });
+    }
+  }
+
+  private drawComboSheet(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const frame = this.boil(v.time);
+    inkText(ctx, 'BUG COMBOS', L.W / 2, 36, { size: 34, fill: INK, outline: 'none', shadow: false });
+    inkText(ctx, 'Two bugs on one square. Each combo has a counter Lego.', L.W / 2, 68, {
+      size: 18,
+      font: 'hand',
+      fill: INK,
+      outline: 'none',
+      shadow: false,
+    });
+    BUG_COMBOS.forEach((combo, i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const x = 28 + col * 312;
+      const y = 92 + row * 204;
+      shape(ctx, rectPts(x, y, 296, 192, 14), mulberry32(3000 + i), { fill: '#fffdf7', lw: 3.2 });
+      this.drawComboCreature(combo.base, combo.base === combo.a ? combo.b : combo.a, x + 78, y + 128, 92, frame, v.time);
+      inkText(ctx, combo.name, x + 188, y + 36, {
+        size: 18,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 190,
+      });
+      inkText(ctx, `${bugLabel(combo.a)} +`, x + 188, y + 64, {
+        size: 14,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 190,
+      });
+      inkText(ctx, bugLabel(combo.b), x + 188, y + 84, {
+        size: 14,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 190,
+      });
+      inkText(ctx, `Cost ${combo.cost}`, x + 188, y + 112, {
+        size: 16,
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 190,
+      });
+      inkText(ctx, combo.counter, x + 188, y + 140, {
+        size: 14,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 190,
+      });
+    });
+  }
+
   private drawChooser(v: ViewState) {
     const ctx = this.ctx;
     const L = this.L;
     const C = chooserLayout(L);
     this.drawBanner(ctx, C.banner, mulberry32(41));
-    inkText(ctx, 'Two players. Team Up, or Bug Battle.', C.subtitle.x, C.subtitle.y, {
+    inkText(ctx, 'Two players. Team Up, or a curtain Bug Battle.', C.subtitle.x, C.subtitle.y, {
       size: L.portrait ? 24 : 26,
       font: 'hand',
       fill: INK,
@@ -3619,7 +4015,7 @@ export class Renderer {
       size: L.portrait ? 36 : 40,
       fill: '#fffdf7',
     });
-    inkText(ctx, 'P1 builds Legos. P2 sends bugs.', C.battle.x + C.battle.w / 2, by + C.battle.h * 0.66, {
+    inkText(ctx, 'Curtain turns. Same points. One battle.', C.battle.x + C.battle.w / 2, by + C.battle.h * 0.66, {
       size: L.portrait ? 18 : 20,
       font: 'hand',
       fill: INK,

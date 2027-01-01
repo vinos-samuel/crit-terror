@@ -36,6 +36,9 @@ export interface Layout {
   slimeBar?: Rect;
   houseBar?: Rect;
   mockup?: 'battle' | 'team';
+  doneBtn?: Rect;
+  legoPoints?: Rect;
+  bugPoints?: Rect;
   p1Zone?: Rect;
   p2Zone?: Rect;
   p1Tag?: Rect;
@@ -267,6 +270,9 @@ function battleLandscape(): Layout {
     p1Tag: r(8, 8, colW, 56),
     p2Tag: r(bugX, 8, 182, 28),
     p1Bricks: r(752, 10, 150, 52),
+    doneBtn: r(500, 624, 280, 84),
+    legoPoints: r(148, 10, 168, 52),
+    bugPoints: r(964, 10, 168, 52),
   };
 }
 
