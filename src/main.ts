@@ -208,9 +208,9 @@ function showTurnMock(kind: 'legoTurn' | 'bugTurn' | 'fight') {
   view.screen = 'play';
   view.hold = true;
   view.paused = false;
-  view.selected = 'shooter';
+  view.selected = kind === 'legoTurn' ? 'laser' : 'shooter';
   view.selectedBug = null;
-  view.toolPage = 0;
+  view.toolPage = kind === 'legoTurn' ? 3 : 0;
   view.bugPage = 0;
   view.effects = [];
   renderer.setMockup(kind);
@@ -1434,7 +1434,9 @@ function onPointerDown(ev: PointerEvent) {
       view.screen = 'title';
       return;
     case 'double':
-      showChooser();
+      // Mockups stay on the chooser. The e2e scripts still open the live Double Player howto.
+      if (new URLSearchParams(location.search).get('e2e') === '1') view.screen = 'howto';
+      else showChooser();
       return;
     case 'team-up':
       showTeamMock();
@@ -1656,7 +1658,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (view.screen === 'modes') {
     if (e.key === 'Enter' || e.key === '1') view.screen = 'title';
-    else if (e.key === '2') showChooser();
+    else if (e.key === '2') {
+      if (new URLSearchParams(location.search).get('e2e') === '1') view.screen = 'howto';
+      else showChooser();
+    }
     return;
   }
   if (view.screen === 'howto') {

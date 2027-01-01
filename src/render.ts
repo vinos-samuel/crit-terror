@@ -4018,6 +4018,13 @@ export class Renderer {
     else if (kind === 'glueSlug') draw(Math.floor(time * 5) % 2 ? 'glueSlugA' : 'glueSlugB', cx, bottom, size * 1.04);
     else if (kind === 'ramRhino') draw(Math.floor(time * 7) % 2 ? 'ramRhinoA' : 'ramRhinoB', cx, bottom, size * 1.1);
     else if (kind === 'bugKing') draw(Math.floor(time * 5) % 2 ? 'bugKingA' : 'bugKingB', cx, bottom, size * 1.38);
+    else if (kind === 'termite') draw(Math.floor(time * 8) % 2 ? 'termiteA' : 'termiteB', cx, bottom, size * 1.02);
+    else if (kind === 'smokeBug') draw(Math.floor(time * 6) % 2 ? 'smokeBugA' : 'smokeBugB', cx, bottom, size * 1.04);
+    else if (kind === 'balloonBug') draw(Math.floor(time * 8) % 2 ? 'balloonBugA' : 'balloonBugB', cx, bottom - 4, size * 1.02);
+    else if (kind === 'bombBeetle') draw(Math.floor(time * 6) % 2 ? 'bombBeetleA' : 'bombBeetleB', cx, bottom, size * 1.06);
+    else if (kind === 'dizzyDragonfly') draw(Math.floor(time * 10) % 2 ? 'dizzyDragonflyA' : 'dizzyDragonflyB', cx, bottom, size * 1.04);
+    else if (kind === 'shellSnail') draw(Math.floor(time * 4) % 2 ? 'shellSnailA' : 'shellSnailB', cx, bottom, size * 1.06);
+    else if (kind === 'glowWorm') draw(Math.floor(time * 6) % 2 ? 'glowWormA' : 'glowWormB', cx, bottom, size * 1.02);
     else draw('moth', cx, bottom - 6, size);
   }
 
@@ -4118,7 +4125,7 @@ export class Renderer {
   private drawTurnArmy(v: ViewState) {
     const L = this.L;
     const frame = this.boil(v.time);
-    const combo = comboById('shellZoom');
+    const combo = comboById('smokeZoom');
     if (!combo) return;
     const spots: Array<{ row: number; col: number; draw: () => void }> = [
       {
@@ -4164,7 +4171,7 @@ export class Renderer {
     if (v.mockup === 'legoTurn') {
       this.drawMockTools(v, L.toolSlots, v.toolPage, 60, v.selected, 2950);
       const fy = this.button(L.pageFlip, PAL.yellow, 2951, { radius: 16 });
-      inkText(ctx, `${v.toolPage + 1}/3  FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
+      inkText(ctx, `${v.toolPage + 1}/4  FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
         size: 16,
         fill: INK,
         outline: 'none',
@@ -4183,7 +4190,7 @@ export class Renderer {
     if (v.mockup === 'bugTurn') {
       const cards: Array<{ title: string; sub: string; kind?: EnemyKind; combo?: boolean; boss?: boolean }> = [
         { title: 'Soft Blob', sub: '10', kind: 'blob' },
-        { title: 'Shell Zoom', sub: 'COMBO  38', combo: true },
+        { title: 'Smoke Zoom', sub: 'COMBO  36', combo: true },
         { title: 'Bug King', sub: 'BOSS  130', kind: 'bugKing', boss: true },
       ];
       (L.bugSlots ?? []).forEach((r, i) => {
@@ -4194,7 +4201,7 @@ export class Renderer {
           radius: 16,
         });
         if (card.combo) {
-          const combo = comboById('shellZoom')!;
+          const combo = comboById('smokeZoom')!;
           this.drawComboCreature(combo.base, combo.base === combo.a ? combo.b : combo.a, r.x + r.w / 2, y + r.h - 28, 62, this.boil(v.time), v.time);
         } else if (card.kind) {
           this.drawCritter(card.kind, r.x + r.w / 2, y + r.h - 26, card.boss ? 78 : 64, this.boil(v.time), v.time);
@@ -4449,7 +4456,7 @@ export class Renderer {
   private drawMockTools(
     v: ViewState,
     slots: Rect[],
-    page: 0 | 1 | 2,
+    page: 0 | 1 | 2 | 3,
     bricks: number,
     selected: TowerKind | null,
     seed0: number,
@@ -4505,7 +4512,7 @@ export class Renderer {
     this.drawPauseGlyph(v);
     this.drawMockTools(v, L.toolSlots, v.toolPage, g.bricks, v.selected, 2710);
     const fy = this.button(L.pageFlip, PAL.yellow, 2720, { lift: v.hoverUi === 'page' ? 3 : 0, radius: 16 });
-    inkText(this.ctx, `${v.toolPage + 1}/3  FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
+    inkText(this.ctx, `${v.toolPage + 1}/4  FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
       size: 16,
       fill: INK,
       outline: 'none',
@@ -4665,7 +4672,7 @@ export class Renderer {
     this.drawMockTools(v, L.toolSlots, v.toolPage, v.p1Bricks, v.selected, 2810);
     this.drawMockTools(v, L.toolSlots2, v.toolPageP2, v.p2Bricks, null, 2820);
     const fy = this.button(L.pageFlip, PAL.yellow, 2830, { radius: 16 });
-    inkText(this.ctx, `${v.toolPage + 1}/3 FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
+    inkText(this.ctx, `${v.toolPage + 1}/4 FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
       size: 15,
       fill: INK,
       outline: 'none',
@@ -4674,7 +4681,7 @@ export class Renderer {
     });
     if (L.pageFlipP2) {
       const y2 = this.button(L.pageFlipP2, PAL.yellow, 2831, { radius: 16 });
-      inkText(this.ctx, `${v.toolPageP2 + 1}/3 FLIP`, L.pageFlipP2.x + L.pageFlipP2.w / 2, y2 + L.pageFlipP2.h / 2, {
+      inkText(this.ctx, `${v.toolPageP2 + 1}/4 FLIP`, L.pageFlipP2.x + L.pageFlipP2.w / 2, y2 + L.pageFlipP2.h / 2, {
         size: 15,
         fill: INK,
         outline: 'none',

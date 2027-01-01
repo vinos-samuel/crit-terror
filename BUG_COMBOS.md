@@ -4,27 +4,27 @@ Checkpoint only. These combos are a written proposal plus mockup art. They are n
 
 ## Roster check
 
-The request asked for the 43-bug roster in code. The current code does not have 43 bugs.
+Counted on current `main` (`84ef07b`), after PR #18 and PR #19:
 
-Counted in `src/config.ts` and `src/almanac.ts`:
-
-- `EnemyKind` lists 37 kinds, including Mini Mite.
-- `CRITTER_ORDER` lists 32 campaign critters, including Bug King.
-- `ALMANAC_BUGS` lists 36 bugs: the 32 campaign critters, plus King Crab, Sky Hornet, Magma Queen, and Sap Beetle.
+- `EnemyKind` lists 44 kinds, including Mini Mite and the 7 new bugs.
+- `CRITTER_ORDER` lists 39 campaign critters, including Bug King and the 7 new bugs.
+- `ALMANAC_BUGS` lists 43 bugs: the 39 campaign critters, plus King Crab, Sky Hornet, Magma Queen, and Sap Beetle.
 - Mini Mite is a real kind, and it stays off the almanac list.
+
+The 7 new regular bugs are Termite, Smoke Bug, Balloon Bug, Bomb Beetle, Dizzy Dragonfly, Shell Snail, and Glow Worm.
 
 Combos below use regular bugs only. Bosses and Mini Mite are not combo ingredients.
 
-Regular bugs used as ingredients: Soft Blob, Armored Beetle, Fast Roller, Pogo Punk, Crabby, Fog Wisp, Night Skitter, Moth, Flying Ant, Lava Leech, Bumble, Stink Bug, Flea, Sap Beetle, Iron Hornet, Shell Tank, Brick Thief, Hopper, Split Mite, Lake Lice, Metal Ant, X-Ray Bug, Bubble Bug, Tunnel Worm, Medic Moth, Rocket Roach, Mirror Beetle, Snow Beetle, Web Spider, Ghost Gnat, Glue Slug, Ram Rhino.
+The toolbar now has 17 Legos on 4 pages. Page 4 is Laser Brick and Repair Brick. Counters below may use those two.
 
 ## Shared budget: 300
 
 Both sides get 300 points.
 
-Why 300:
+Why 300 still fits after the new Legos and bugs:
 
-- A basic Lego costs 30 to 50. A 2-piece merge costs about 70 to 100. 300 points buys about 6 basic Legos, or a smaller mix plus one or two merges.
-- Regular bugs in the current Double Player costs run from 10 to 32. 300 points buys a real army, or a boss plus a smaller army.
+- A basic Lego still costs 30 to 50. Laser Brick costs 60. Repair Brick costs 40. A 2-piece merge costs about 70 to 110. 300 points buys about 5 or 6 basic Legos, or a smaller mix that includes Laser Brick or Repair Brick.
+- Regular bugs in the current Double Player costs run from 10 to 32. The 7 new bugs cost 18 to 24. 300 points still buys a real army, or a boss plus a smaller army.
 - The same number on both sides is easy for a 9-to-11-year-old to compare.
 - 300 is high enough for one combo and a few helpers, and low enough that a boss is a real choice.
 
@@ -34,7 +34,7 @@ Bug side rule: two bugs on the same square become one combo bug. The bug side ma
 
 ## Boss costs
 
-A boss should cost a large part of 300, so taking one means fewer other bugs. Each boss still has a Lego counter from the current almanac.
+A boss should cost a large part of 300, so taking one means fewer other bugs. Laser Brick and Repair Brick do not replace the boss counters, so the boss costs stay the same.
 
 | Boss | Cost | Counter |
 | --- | ---: | --- |
@@ -45,27 +45,29 @@ A boss should cost a large part of 300, so taking one means fewer other bugs. Ea
 
 ## Combo table
 
-Combo cost is the two current Double Player bug costs, plus a small fee of 4 to 6 points. The fee pays for the stronger mixed power. Every combo has at least one counter Lego.
+Combo cost is the two current Double Player bug costs, plus a small fee of 4 to 6 points. The fee pays for the stronger mixed power. Every combo has at least one counter Lego. Five of these combos use the new bugs.
 
 | Combo | Ingredients | What it does | Counter Lego | Cost |
 | --- | --- | --- | --- | ---: |
 | Shell Zoom | Armored Beetle + Fast Roller | A fast runner wearing a hard shell. | Brick Blaster | 38 |
-| Fog Jumper | Fog Wisp + Hopper | Hops over walls and hides in fog. | Glue Trap | 30 |
-| Hot Hop | Lava Leech + Flea | A tiny hopper in a molten coat. | Ice Shock | 38 |
-| Zap Crawler | Sap Beetle + Shell Tank | A slow tank that zaps a Lego offline. | Brick Blaster | 52 |
+| Smoke Zoom | Smoke Bug + Fast Roller | A fast runner that puffs smoke over its row. | Laser Brick | 36 |
+| Chew Tank | Termite + Shell Tank | A slow tank that chews Legos super fast. | Repair Brick | 58 |
+| Balloon Bomb | Balloon Bug + Bomb Beetle | Floats over Legos, then pops and hurts the ones nearby. | Magnet Brick | 50 |
+| Dizzy Glow | Dizzy Dragonfly + Glow Worm | Zigzags between rows and speeds up nearby bugs. | Glue Trap | 42 |
+| Shell Snap | Shell Snail + Ram Rhino | Charges, then hides in a hard shell when hit. | Smacker | 54 |
+| Fog Jumper | Fog Wisp + Spring Hopper | Hops over walls and hides in fog. | Glue Trap | 30 |
+| Hot Hop | Lava Leech + Zippy Flea | A tiny hopper in a molten coat. | Ice Shock | 38 |
 | Bubble Mirror | Mirror Beetle + Bubble Bug | Bubbles soak hits, and straight shots can bounce. | Boomerang Brick | 52 |
 | Heal Worm | Tunnel Worm + Medic Moth | Burrows under the first Lego and heals nearby bugs. | Spike Brick | 44 |
-| Mad Charger | Rocket Roach + Ram Rhino | Charges the first Lego, then speeds up when hit. | Magnet Brick | 50 |
 | Frost Web | Snow Beetle + Web Spider | Freezes the Lego in front and wraps it in web. | Brick Blaster | 50 |
-| Blink Lice | Ghost Gnat + Lake Lice | Fades in and out, and wears a water coat. | Tingling Studder | 44 |
 | Steel Slug | Metal Ant + Glue Slug | Steel armor, and it heals on sticky traps. | Corroding Stud | 60 |
-| Armor Flyer | Moth + Iron Hornet | An armored bug that flies over plain walls. | Spring Hitter | 48 |
-| Stinky Snatcher | Stink Bug + Brick Thief | Slows nearby Legos and steals bricks while chewing. | Spike Brick | 40 |
+
+Dizzy Glow is also slowed by Ice Shock, because Ice Shock cools Glow Worm. Shell Snap is also cracked by Brick Blaster if the shell is the problem, but Smacker is the snail counter.
 
 ## Sample spends
 
-- Lego side, 300: Wall 40, Shooter 50, Lobber 50, Ice Shock 50, Glue Trap 30, Brick Blaster 40, plus 40 left.
-- Bug side with a boss, 300: Bug King 130, Shell Zoom 38, Hot Hop 38, Soft Blob 10, and more helpers.
+- Lego side, 300: Laser Brick 60, Repair Brick 40, Wall 40, Shooter 50, Lobber 50, Ice Shock 50, plus 10 left.
+- Bug side with a boss, 300: Bug King 130, Chew Tank 58, Smoke Zoom 36, Balloon Bomb 50, plus 26 left.
 - Bug side with no boss, 300: three combos and several regular bugs.
 
 ## Lawn split
