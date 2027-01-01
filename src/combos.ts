@@ -155,3 +155,32 @@ export const BOSS_COSTS: ReadonlyArray<{ kind: EnemyKind; name: string; cost: nu
 export function comboById(id: string): BugCombo | undefined {
   return BUG_COMBOS.find((combo) => combo.id === id);
 }
+
+export function comboFor(a: EnemyKind, b: EnemyKind): BugCombo | undefined {
+  return BUG_COMBOS.find((combo) => (combo.a === a && combo.b === b) || (combo.a === b && combo.b === a));
+}
+
+export function bossCost(kind: EnemyKind): number | undefined {
+  return BOSS_COSTS.find((boss) => boss.kind === kind)?.cost;
+}
+
+export function isBattleBoss(kind: EnemyKind): boolean {
+  return BOSS_COSTS.some((boss) => boss.kind === kind);
+}
+
+/** Bug Battle march speed. Tuned with HP so each side wins about half the time. */
+export const BATTLE_SPEED_MUL = 0.48;
+/** Bug Battle HP scale for regular bugs, combos, and bosses. */
+export const BATTLE_HP_MUL = 0.475;
+
+/** Extra HP scale for combos that were winning too often. */
+export const COMBO_HP_MUL: Record<string, number> = {
+  chewTank: 0.62,
+  smokeZoom: 0.7,
+  bubbleMirror: 0.72,
+  frostWeb: 0.78,
+  steelSlug: 0.74,
+  shellZoom: 0.9,
+};
+
+export const BATTLE_BUGS_PER_PAGE = 3;

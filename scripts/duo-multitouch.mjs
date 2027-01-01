@@ -24,8 +24,8 @@ function center(rect) {
   return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
 }
 
-function lawnCell(lawn, colFrac, rowFrac) {
-  return { x: lawn.x + lawn.w * colFrac, y: lawn.y + lawn.h * rowFrac };
+function lawnCell(lawn, col, row) {
+  return { x: lawn.x + lawn.w * ((col + 0.5) / 9), y: lawn.y + lawn.h * ((row + 0.5) / 5) };
 }
 
 async function touch(client, type, points) {
@@ -69,105 +69,68 @@ try {
   await waitScreen(page, (s) => s.screen === 'modes', 'modes');
   let snap = await ui(page);
   await tap(client, 1, center(snap.targets.double));
-  await waitScreen(page, (s) => s.screen === 'howto', 'howto');
-  snap = await ui(page);
-  await tap(client, 1, center(snap.targets['howto-play']));
-  await waitScreen(page, (s) => s.duo && s.screen === 'play', 'duo play');
+  await waitScreen(page, (s) => s.targets['team-up'] && s.targets['bug-battle'], 'chooser');
 
   snap = await ui(page);
-  const shooter = center(snap.targets.shooter);
-  const blob = center(snap.targets['bug-blob']);
+  await tap(client, 1, center(snap.targets['team-up']));
+  await waitScreen(page, (s) => s.team && s.targets['p1-shooter'] && s.targets['p2-wall'], 'team up');
 
-  // Both players tap their buttons at the same moment.
+  snap = await ui(page);
+  const p1Shooter = center(snap.targets['p1-shooter']);
+  const p2Wall = center(snap.targets['p2-wall']);
+
+  // Both players pick a Lego at the same moment.
   await touch(client, 'touchStart', [
-    { id: 1, ...shooter },
-    { id: 2, ...blob },
+    { id: 1, ...p1Shooter },
+    { id: 2, ...p2Wall },
   ]);
   await touch(client, 'touchEnd', [
-    { id: 1, ...shooter },
-    { id: 2, ...blob },
+    { id: 1, ...p1Shooter },
+    { id: 2, ...p2Wall },
   ]);
   snap = await ui(page);
-  if (snap.selected !== 'shooter' || snap.selectedBug !== 'blob') {
-    throw new Error(`Same-moment picks failed: ${JSON.stringify({ selected: snap.selected, selectedBug: snap.selectedBug })}`);
-  }
+  if (snap.selected !== 'shooter') throw new Error(`Player 1 pick failed: ${snap.selected}`);
 
   const before = await ui(page);
-  const place = lawnCell(before.targets.lawn, 0.16, 0.5);
-  const send = center(before.targets['row-1']);
+  const top = lawnCell(before.targets.lawn, 1, 0);
+  const bottom = lawnCell(before.targets.lawn, 1, 4);
 
-  // Overlapping lawn actions: Player 1 places while Player 2 sends.
-  await touch(client, 'touchStart', [{ id: 1, ...place }]);
+  // One finger stays down on the top rows while the other places on the bottom rows.
+  await touch(client, 'touchStart', [{ id: 1, ...top }]);
   await touch(client, 'touchStart', [
-    { id: 1, ...place },
-    { id: 2, ...send },
+    { id: 1, ...top },
+    { id: 2, ...bottom },
   ]);
-  await touch(client, 'touchEnd', [{ id: 2, ...send }]);
-  await touch(client, 'touchEnd', [{ id: 1, ...place }]);
+  await touch(client, 'touchEnd', [{ id: 2, ...bottom }]);
+  await touch(client, 'touchEnd', [{ id: 1, ...top }]);
   const after = await ui(page);
-  const placed = after.bricks <= before.bricks - 50;
-  const sent = after.slime < before.slime - 4;
-  if (!placed || !sent) {
-    throw new Error(
-      `Overlapping place and send failed: ${JSON.stringify({
-        bricksBefore: before.bricks,
-        bricksAfter: after.bricks,
-        slimeBefore: before.slime,
-        slimeAfter: after.slime,
-        selected: after.selected,
-        selectedBug: after.selectedBug,
-      })}`,
-    );
+  if (after.towers < before.towers + 2) {
+    throw new Error(`Overlapping Team Up places failed: ${JSON.stringify({ before: before.towers, after: after.towers, bricks: after.bricks, p2: after.p2Bricks })}`);
+  }
+  if (after.bricks !== before.bricks - 50 || after.p2Bricks !== before.p2Bricks - 40) {
+    throw new Error(`Team Up piles did not both spend: ${JSON.stringify({ bricks: after.bricks, p2: after.p2Bricks })}`);
   }
 
-  await page.waitForTimeout(400);
+  // Hold Player 1's column while Player 2 flips and picks.
+  snap = await ui(page);
+  const p1Wall = center(snap.targets['p1-wall']);
+  const p2Flip = center(snap.targets['page-p2']);
+  await touch(client, 'touchStart', [{ id: 1, ...p1Wall }]);
+  await touch(client, 'touchStart', [
+    { id: 1, ...p1Wall },
+    { id: 2, ...p2Flip },
+  ]);
+  await touch(client, 'touchEnd', [{ id: 2, ...p2Flip }]);
+  snap = await ui(page);
+  if (snap.selected !== 'wall') throw new Error(`Held Player 1 finger blocked Player 2: ${snap.selected}`);
+  if (!snap.targets['p2-spikebrick']) throw new Error('Player 2 page flip did not land while Player 1 held a finger');
+  await touch(client, 'touchEnd', [{ id: 1, ...p1Wall }]);
+
   const shotPath = '/tmp/duo-multitouch-ipad.png';
   await page.screenshot({ path: shotPath, type: 'png' });
   saveShot(shotPath, 'duo-multitouch-ipad.png');
 
-  // One finger stays down on the left while the other taps the right.
-  snap = await ui(page);
-  if (snap.selected) await tap(client, 1, center(snap.targets[snap.selected]));
-  if (snap.selectedBug) await tap(client, 2, center(snap.targets[`bug-${snap.selectedBug}`]));
-  snap = await ui(page);
-  const wall = center(snap.targets.wall);
-  const beetle = center(snap.targets['bug-beetle'] ?? snap.targets['bug-blob']);
-  await touch(client, 'touchStart', [{ id: 1, ...wall }]);
-  await touch(client, 'touchStart', [
-    { id: 1, ...wall },
-    { id: 2, ...beetle },
-  ]);
-  await touch(client, 'touchEnd', [{ id: 2, ...beetle }]);
-  snap = await ui(page);
-  if (snap.selected !== 'wall' || !snap.selectedBug) {
-    throw new Error(`Held finger blocked the other tap: ${JSON.stringify({ selected: snap.selected, selectedBug: snap.selectedBug })}`);
-  }
-  await touch(client, 'touchEnd', [{ id: 1, ...wall }]);
-
-  // Quick alternating taps.
-  snap = await ui(page);
-  if (snap.selected) await tap(client, 1, center(snap.targets[snap.selected]));
-  if (snap.selectedBug) await tap(client, 2, center(snap.targets[`bug-${snap.selectedBug}`]));
-  for (let i = 0; i < 3; i++) {
-    snap = await ui(page);
-    await tap(client, 1, center(snap.targets.shooter));
-    snap = await ui(page);
-    if (snap.selected !== 'shooter') throw new Error(`Alternating Lego tap failed on pass ${i}`);
-    await tap(client, 2, center(snap.targets['bug-blob']));
-    snap = await ui(page);
-    if (snap.selectedBug !== 'blob') throw new Error(`Alternating bug tap failed on pass ${i}`);
-    await tap(client, 1, center(snap.targets.shooter));
-    await tap(client, 2, center(snap.targets['bug-blob']));
-  }
-  snap = await ui(page);
-  await tap(client, 1, center(snap.targets.shooter));
-  await tap(client, 2, center(snap.targets['bug-blob']));
-  snap = await ui(page);
-  if (snap.selected !== 'shooter' || snap.selectedBug !== 'blob') {
-    throw new Error(`Alternating taps failed: ${JSON.stringify({ selected: snap.selected, selectedBug: snap.selectedBug })}`);
-  }
-
-  // Two-finger gesture should not zoom the page or freeze later taps.
+  // Two-finger gesture should not zoom the page.
   const scaleBefore = await page.evaluate(() => window.visualViewport?.scale ?? 1);
   await touch(client, 'touchStart', [
     { id: 1, x: 420, y: 360 },
@@ -182,15 +145,34 @@ try {
     { id: 2, x: 840, y: 480 },
   ]);
   const scaleAfter = await page.evaluate(() => window.visualViewport?.scale ?? 1);
-  if (scaleBefore !== 1 || scaleAfter !== 1) {
-    throw new Error(`Two-finger gesture changed zoom: ${scaleBefore} -> ${scaleAfter}`);
-  }
+  if (scaleBefore !== 1 || scaleAfter !== 1) throw new Error(`Two-finger gesture changed zoom: ${scaleBefore} -> ${scaleAfter}`);
+
+  // Bug Battle curtains ignore the covered half.
+  await page.goto(`${BASE}/?e2e=1`, { waitUntil: 'networkidle' });
   snap = await ui(page);
-  await tap(client, 1, center(snap.targets.lobber));
+  await tap(client, 1, center(snap.targets.double));
+  snap = await waitScreen(page, (s) => s.targets['bug-battle'], 'chooser again');
+  await tap(client, 1, center(snap.targets['bug-battle']));
+  snap = await waitScreen(page, (s) => s.battle && s.turn === 'lego', 'lego turn');
+  await tap(client, 1, center(snap.targets.shooter));
+  const lawn = (await ui(page)).targets.lawn;
+  const towersBefore = (await ui(page)).towers;
+  await tap(client, 1, lawnCell(lawn, 6, 2));
   snap = await ui(page);
-  if (snap.selected !== 'lobber') {
-    throw new Error(`Tap after two-finger gesture failed: ${snap.selected}`);
-  }
+  if (snap.towers !== towersBefore) throw new Error('Lego turn accepted a tap on the curtained bug half');
+  await tap(client, 1, lawnCell(lawn, 1, 2));
+  snap = await ui(page);
+  if (snap.towers !== towersBefore + 1) throw new Error('Lego turn did not place on the left half');
+  await tap(client, 1, center(snap.targets.done));
+  snap = await waitScreen(page, (s) => s.turn === 'bug', 'bug turn');
+  await tap(client, 1, center(snap.targets['bug-blob']));
+  const planBefore = (await ui(page)).plan;
+  await tap(client, 1, lawnCell(lawn, 1, 2));
+  snap = await ui(page);
+  if (snap.plan !== planBefore) throw new Error('Bug turn accepted a tap on the curtained Lego half');
+  await tap(client, 1, lawnCell(lawn, 6, 2));
+  snap = await ui(page);
+  if (snap.plan !== planBefore + 1) throw new Error('Bug turn did not place on the right half');
 
   if (errors.length) throw new Error(`Console errors:\n${errors.join('\n')}`);
   console.log('duo-multitouch PASS');

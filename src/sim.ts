@@ -280,6 +280,7 @@ import {
   WAVE_BONUS,
   endlessWave,
   mergeInto,
+  mergeParents,
   type EnemyKind,
   type LevelId,
   type AnyMergeKind,
@@ -339,6 +340,8 @@ import {
   duoBugCost,
   isDuoBug,
 } from './duo';
+import { BATTLE_BUDGET, BATTLE_HP_MUL, BATTLE_SPEED_MUL, COMBO_HP_MUL, LEGO_COLS, bossCost, comboById, comboFor, isBattleBoss } from './combos';
+import { TEAM_GIFT, TEAM_START_P1, TEAM_START_P2, TEAM_WAVES, type TeamLevel } from './team';
 
 function gatherEvery(kind: TowerKind) {
   if (kind === 'megagatherer') return MEGA_GATHER_EVERY;
@@ -484,6 +487,16 @@ export interface Enemy {
   zigDir: number;
   /** Seconds left hiding in a Shell Snail shell. */
   hideT: number;
+  /** Bug Battle combo id. Null for a normal bug. */
+  combo: string | null;
+}
+
+export interface BattlePlan {
+  row: number;
+  col: number;
+  kind: EnemyKind;
+  combo: string | null;
+  paid: number;
 }
 
 export interface Stud {
@@ -599,7 +612,7 @@ export type GameEvent =
   | { type: 'glow'; row: number; x: number };
 
 export type Phase = 'ready' | 'wave' | 'intermission' | 'won' | 'lost';
-export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked' | 'scorched';
+export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked' | 'scorched' | 'triple' | 'side';
 
 interface Spawn {
   t: number;
@@ -655,6 +668,15 @@ export class Game {
   readonly endless: boolean;
   /** Shared-screen Double Player. Legos vs bugs. Does not touch campaign saves. */
   readonly duo: boolean;
+  /** Curtain Bug Battle. Does not touch campaign saves. */
+  battle = false;
+  /** Team Up. Two brick piles, shared hearts. Does not touch campaign saves. */
+  team = false;
+  battleTurn: 'lego' | 'bug' | 'fight' = 'lego';
+  plan: BattlePlan[] = [];
+  bugPoints = 0;
+  p2Bricks = 0;
+  teamLevel: TeamLevel = 'EASY';
   slime = 0;
   houseHp = 0;
   houseMax = DUO_HOUSE_HP;
@@ -792,9 +814,11 @@ export class Game {
     if (!isToolKind(kind)) return 'blocked';
     if (!this.toolOrder.includes(kind)) return 'blocked';
     if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return 'blocked';
+    if (this.battle && (this.battleTurn !== 'lego' || col >= LEGO_COLS)) return 'side';
     const existing = this.grid[row][col];
     if (!existing && this.scorched[row][col]) return 'scorched';
-    if (existing && !mergeInto(kind, existing.kind, this.level.extraMerges)) return 'occupied';
+    if (existing && !mergeInto(kind, existing.kind, this.team || this.level.extraMerges)) return 'occupied';
+    if (this.battle && existing && mergeParents(existing.kind)) return 'triple';
     if (this.bricks < TOWERS[kind].cost) return 'bricks';
     return 'ok';
   }
@@ -869,7 +893,11 @@ export class Game {
   }
 
   startWave() {
-    if (this.duo) return;
+    if (this.duo || this.battle) return;
+    if (this.team) {
+      this.startTeamWave();
+      return;
+    }
     if (this.awaitingPerk) return;
     if (this.phase !== 'ready' && this.phase !== 'intermission') return;
     this.phase = 'wave';
@@ -1073,12 +1101,14 @@ export class Game {
 
     if (this.phase === 'wave') {
       this.waveTime += dt;
-      this.trickleT += dt;
-      while (this.trickleT >= TRICKLE_EVERY) {
-        this.trickleT -= TRICKLE_EVERY;
-        const drip = TRICKLE_AMOUNT + this.trickleBonus;
-        this.bricks += drip;
-        this.events.push({ type: 'bricks', amount: drip });
+      if (!this.battle && !this.team) {
+        this.trickleT += dt;
+        while (this.trickleT >= TRICKLE_EVERY) {
+          this.trickleT -= TRICKLE_EVERY;
+          const drip = TRICKLE_AMOUNT + this.trickleBonus;
+          this.bricks += drip;
+          this.events.push({ type: 'bricks', amount: drip });
+        }
       }
       while (this.spawns.length && this.spawns[0].t <= this.waveTime) {
         const s = this.spawns.shift()!;
@@ -1091,12 +1121,18 @@ export class Game {
     this.updateEnemies(dt);
     this.resetIdleMines();
 
+    if (this.battle && this.phase === 'wave' && this.enemies.length === 0 && this.lives > 0) {
+      this.phase = 'won';
+      return;
+    }
+
     if (this.phase === 'wave' && this.spawns.length === 0 && this.enemies.length === 0) {
-      const lastCampaign = !this.endless && this.waveIndex >= this.level.waves.length - 1;
-      const bonus = lastCampaign ? 0 : this.endless ? WAVE_BONUS + Math.min(80, this.waveIndex * 6) : WAVE_BONUS;
-      if (!lastCampaign) this.bricks += bonus;
+      const lastCampaign = !this.endless && !this.team && this.waveIndex >= this.level.waves.length - 1;
+      const lastTeam = this.team && this.waveIndex >= TEAM_WAVES[this.teamLevel].length - 1;
+      const bonus = lastCampaign || this.team ? 0 : this.endless ? WAVE_BONUS + Math.min(80, this.waveIndex * 6) : WAVE_BONUS;
+      if (!lastCampaign && !this.team) this.bricks += bonus;
       this.events.push({ type: 'waveClear', wave: this.waveIndex, bonus });
-      if (lastCampaign) {
+      if (lastCampaign || lastTeam) {
         this.phase = 'won';
       } else {
         const cleared = this.waveIndex;
@@ -1124,6 +1160,12 @@ export class Game {
     const stats = mod ? { ...base, ...mod } : base;
     if (this.duo) {
       return { ...stats, speed: stats.speed * DUO_SPEED_MUL };
+    }
+    if (this.battle) {
+      return { ...stats, hp: Math.round(stats.hp * BATTLE_HP_MUL), speed: stats.speed * BATTLE_SPEED_MUL };
+    }
+    if (this.team) {
+      return { ...stats, hp: Math.max(16, Math.round(stats.hp * 0.55)), dps: Math.max(4, Math.round(stats.dps * 0.45)) };
     }
     if (!this.endless) return stats;
     const n = this.waveIndex;
@@ -1228,6 +1270,7 @@ export class Game {
       zigT: kind === 'dizzyDragonfly' ? DRAGONFLY_ZIG : 0,
       zigDir: 1,
       hideT: 0,
+      combo: null,
       ...extra,
     };
     this.enemies.push(enemy);
@@ -1341,23 +1384,23 @@ export class Game {
   }
 
   private flies(e: Enemy) {
-    return !!this.statsFor(e.kind).flying && !e.grounded;
+    return !!this.statsOf(e).flying && !e.grounded;
   }
 
   private highFly(e: Enemy) {
-    return !!this.statsFor(e.kind).highFly && !e.grounded;
+    return !!this.statsOf(e).highFly && !e.grounded;
   }
 
   private lava(e: Enemy) {
-    return !!this.statsFor(e.kind).lava;
+    return !!this.statsOf(e).lava;
   }
 
   private water(e: Enemy) {
-    return !!this.statsFor(e.kind).water;
+    return !!this.statsOf(e).water;
   }
 
   private metal(e: Enemy) {
-    return !!this.statsFor(e.kind).metal;
+    return !!this.statsOf(e).metal;
   }
 
   /** Closest living critter in this lane ahead of the tower. */
@@ -1407,7 +1450,7 @@ export class Game {
     zap = false,
     melt = false,
   ) {
-    const stats = this.statsFor(target.kind);
+    const stats = this.statsOf(target);
     if (stats.bubble && target.bubbleHits > 0) {
       target.bubbleHits -= 1;
       target.hitT = 0.18;
@@ -1419,7 +1462,7 @@ export class Game {
       target.crownCracked = true;
       this.events.push({ type: 'crown', row: target.row, x: target.x });
     }
-    if (target.kind === 'shellSnail') {
+    if (this.isBug(target, 'shellSnail')) {
       if (smash) {
         target.hideT = 0;
       } else if (target.hideT > 0) {
@@ -1454,19 +1497,19 @@ export class Game {
   private zapDamage(target: Enemy, base: number, waterBonus: number) {
     if (this.water(target)) return { damage: waterBonus, armored: false, zap: true, shell: false };
     const armor = this.armorOf(target);
-    return { damage: base * armor, armored: armor < 1, zap: false, shell: !!this.statsFor(target.kind).shell };
+    return { damage: base * armor, armored: armor < 1, zap: false, shell: !!this.statsOf(target).shell };
   }
 
   private acidDamage(target: Enemy, soft: number, shellDmg: number, metalDmg: number) {
-    if (target.kind === 'glueSlug') return { damage: SLUG_ACID, armored: false, melt: true, shell: false };
+    if (this.isBug(target, 'glueSlug')) return { damage: SLUG_ACID, armored: false, melt: true, shell: false };
     if (this.metal(target)) return { damage: metalDmg, armored: false, melt: true, shell: true };
-    if (this.statsFor(target.kind).shell) return { damage: shellDmg, armored: false, melt: false, shell: true };
+    if (this.statsOf(target).shell) return { damage: shellDmg, armored: false, melt: false, shell: true };
     const armor = this.armorOf(target);
     return { damage: soft * armor, armored: armor < 1, melt: false, shell: false };
   }
 
   private punchDamage(kind: TowerKind, target: Enemy) {
-    const stats = this.statsFor(target.kind);
+    const stats = this.statsOf(target);
     const shell = !!stats.shell;
     const lava = !!stats.lava;
     if (kind === 'frostfist') {
@@ -1510,15 +1553,15 @@ export class Game {
       if (shell) return { damage: ICE_KNIGHT_SHELL, shell: true, steam: false };
       return { damage: ICE_KNIGHT_SOFT, shell: false, steam: false };
     }
-    if (target.kind === 'webSpider') return { damage: SPIDER_SMACK, shell: false, steam: false };
+    if (this.isBug(target, 'webSpider')) return { damage: SPIDER_SMACK, shell: false, steam: false };
     if (target.kind === 'bugKing') return { damage: KING_SMACK, shell: true, steam: false };
-    if (target.kind === 'shellSnail') return { damage: SNAIL_SMACK, shell: true, steam: false };
+    if (this.isBug(target, 'shellSnail')) return { damage: SNAIL_SMACK, shell: true, steam: false };
     if (shell) return { damage: SMACK_SHELL, shell: true, steam: false };
     return { damage: SMACK_SOFT, shell: false, steam: false };
   }
 
   private springDamage(kind: TowerKind, target: Enemy) {
-    const shell = !!this.statsFor(target.kind).shell;
+    const shell = !!this.statsOf(target).shell;
     if (kind === 'superspring') {
       if (shell) return { damage: SUPER_SPRING_SHELL, shell: true };
       return { damage: SUPER_SPRING_SOFT, shell: false };
@@ -1732,11 +1775,11 @@ export class Game {
   }
 
   private seesThrough(e: Enemy) {
-    return !!this.statsFor(e.kind).xray;
+    return !!this.statsOf(e).xray;
   }
 
   private trickDamage(kind: TowerKind, target: Enemy) {
-    const shell = !!this.statsFor(target.kind).shell;
+    const shell = !!this.statsOf(target).shell;
     if (kind === 'doubletrick') return { damage: shell ? DOUBLE_TRICK_SHELL : DOUBLE_TRICK_SOFT, shell };
     return { damage: shell ? TRICK_SHELL : TRICK_SOFT, shell };
   }
@@ -1808,7 +1851,7 @@ export class Game {
     this.withMul(t.kind, () => {
       for (const e of this.laneBugs(t)) {
         const armor = this.armorOf(e);
-        const shell = !!this.statsFor(e.kind).shell;
+        const shell = !!this.statsOf(e).shell;
         if (t.kind === 'prismlaser') {
           if (this.water(e)) this.hurt(e, PRISM_LASER_WATER, false, false, shell, false, false, true, false);
           else this.hurt(e, PRISM_LASER_DAMAGE * armor, armor < 1, false, shell, false, false, true, false);
@@ -1880,7 +1923,7 @@ export class Game {
       e.x = Math.min(COLS + 0.35, e.x + yank);
       e.holdT = Math.max(e.holdT, hold);
       e.eating = false;
-      if (e.kind === 'balloonBug' && !e.grounded) {
+      if (this.isBug(e, 'balloonBug') && !e.grounded) {
         e.grounded = true;
         this.events.push({ type: 'drop', row: e.row, x: e.x });
       }
@@ -1890,7 +1933,7 @@ export class Game {
 
   private hitBoomerang(s: Stud, target: Enemy) {
     this.withMul(s.src, () => {
-      const stats = this.statsFor(target.kind);
+      const stats = this.statsOf(target);
       const armor = this.armorOf(target);
       const shell = !!stats.shell;
       if (s.iceBoom) {
@@ -1934,7 +1977,7 @@ export class Game {
     });
     if ((t.kind === 'trickbomb' || t.kind === 'surpriseparty') && this.grid[t.row][t.col] === t) this.explodeMine(t);
     for (const rhino of hits) {
-      if (rhino.kind === 'ramRhino' && rhino.charging) {
+      if (this.isBug(rhino, 'ramRhino') && rhino.charging) {
         rhino.charging = false;
         rhino.charged = true;
       }
@@ -2032,9 +2075,9 @@ export class Game {
   }
 
   private armorOf(target: Enemy) {
-    const stats = this.statsFor(target.kind);
+    const stats = this.statsOf(target);
     if (target.kind === 'bugKing') return target.crownCracked ? 1 : KING_CROWN_ARMOR;
-    if (target.kind === 'shellSnail' && target.hideT > 0) return SNAIL_HIDE_ARMOR;
+    if (this.isBug(target, 'shellSnail') && target.hideT > 0) return SNAIL_HIDE_ARMOR;
     if (!target.eating && stats.moveArmor !== undefined) return stats.moveArmor;
     return stats.armor;
   }
@@ -2091,7 +2134,7 @@ export class Game {
   }
 
   private applyLobHit(s: Stud, target: Enemy) {
-    const stats = this.statsFor(target.kind);
+    const stats = this.statsOf(target);
     const shell = !!stats.shell;
     if (s.frostmortar) {
       if (this.lava(target)) {
@@ -2202,12 +2245,12 @@ export class Game {
       }
       if (target) {
         const hit = target;
-        if (this.statsFor(hit.kind).mirror && this.rng() < MIRROR_DEFLECT) {
+        if (this.statsOf(hit).mirror && this.rng() < MIRROR_DEFLECT) {
           this.events.push({ type: 'deflect', row: hit.row, x: hit.x });
           continue;
         }
         this.withMul(s.src, () => {
-        const stats = this.statsFor(hit.kind);
+        const stats = this.statsOf(hit);
         const armor = this.armorOf(hit);
         const shell = !!stats.shell;
         if (s.icicle) {
@@ -2219,7 +2262,7 @@ export class Game {
           this.hurt(hit, ice.damage, ice.armored, false, shell, false, ice.steam);
           this.chill(hit);
         } else if (s.boom) {
-          if (hit.kind === 'snowBeetle') this.hurt(hit, SNOW_BLAST, false, false, false);
+          if (this.isBug(hit, 'snowBeetle')) this.hurt(hit, SNOW_BLAST, false, false, false);
           else if (shell) this.hurt(hit, BOOM_SHOT_SHELL, false, false, true);
           else this.hurt(hit, BOOM_SHOT_SOFT * armor, armor < 1, false, false);
           this.splash(hit.row, hit.x, 0.65, BOOM_SHOT_SOFT * 0.4, BOOM_SHOT_SHELL * 0.4, hit.id);
@@ -2308,7 +2351,7 @@ export class Game {
   }
 
   private glueImmune(e: Enemy) {
-    return e.kind === 'beetle' && this.level.powers.beetleGlueImmune;
+    return this.isBug(e, 'beetle') && this.level.powers.beetleGlueImmune;
   }
 
   private standingTrap(e: Enemy): Tower | null {
@@ -2332,13 +2375,13 @@ export class Game {
   }
 
   private canHop(e: Enemy, blocker: Tower) {
-    if (e.kind === 'pogo' || e.kind === 'flea' || e.kind === 'hopper') return true;
-    return e.kind === 'roller' && this.level.powers.rollerHopsWalls && blocker.kind === 'wall';
+    if (e.kind === 'pogo' || this.isBug(e, 'flea') || this.isBug(e, 'hopper')) return true;
+    return this.isBug(e, 'roller') && this.level.powers.rollerHopsWalls && blocker.kind === 'wall';
   }
 
   private beginHop(e: Enemy) {
     const dur =
-      e.kind === 'pogo' ? POGO_HOP_DUR : e.kind === 'flea' ? FLEA_HOP_DUR : e.kind === 'hopper' ? HOPPER_HOP_DUR : HOP_DUR;
+      e.kind === 'pogo' ? POGO_HOP_DUR : this.isBug(e, 'flea') ? FLEA_HOP_DUR : this.isBug(e, 'hopper') ? HOPPER_HOP_DUR : HOP_DUR;
     e.hopT = dur;
     e.hopMax = dur;
     e.eating = false;
@@ -2347,9 +2390,9 @@ export class Game {
 
   private hopSpeed(e: Enemy) {
     const dist =
-      e.kind === 'pogo' ? POGO_HOP_DIST : e.kind === 'flea' ? FLEA_HOP_DIST : e.kind === 'hopper' ? HOPPER_HOP_DIST : HOP_DIST;
+      e.kind === 'pogo' ? POGO_HOP_DIST : this.isBug(e, 'flea') ? FLEA_HOP_DIST : this.isBug(e, 'hopper') ? HOPPER_HOP_DIST : HOP_DIST;
     const dur =
-      e.kind === 'pogo' ? POGO_HOP_DUR : e.kind === 'flea' ? FLEA_HOP_DUR : e.kind === 'hopper' ? HOPPER_HOP_DUR : HOP_DUR;
+      e.kind === 'pogo' ? POGO_HOP_DUR : this.isBug(e, 'flea') ? FLEA_HOP_DUR : this.isBug(e, 'hopper') ? HOPPER_HOP_DUR : HOP_DUR;
     return dist / dur;
   }
 
@@ -2360,7 +2403,7 @@ export class Game {
       if (Math.abs(e.row - t.row) > 1) continue;
       if (Math.abs(e.x - cx) > THUNDER_TRICK_AOE) continue;
       if (e.row !== t.row && Math.abs(e.x - cx) > THUNDER_TRICK_AOE * 0.75) continue;
-      const stats = this.statsFor(e.kind);
+      const stats = this.statsOf(e);
       if (stats.water) this.hurt(e, THUNDER_TRICK_WATER, false, false, !!stats.shell, false, false, true, false);
       else if (stats.shell) this.hurt(e, THUNDER_TRICK_SHELL, false, false, true, false, false, true, false);
       else this.hurt(e, THUNDER_TRICK_SOFT * this.armorOf(e), this.armorOf(e) < 1, false, false, false, false, true, false);
@@ -2376,7 +2419,7 @@ export class Game {
       }
       if (Math.abs(e.x - x) > radius) continue;
       if (e.row !== row && Math.abs(e.x - x) > radius * 0.7) continue;
-      const stats = this.statsFor(e.kind);
+      const stats = this.statsOf(e);
       if (stats.shell) this.hurt(e, shellDmg, false, false, true);
       else this.hurt(e, soft * this.armorOf(e), this.armorOf(e) < 1, false, false);
     }
@@ -2427,8 +2470,8 @@ export class Game {
       const dist = Math.abs(e.x - (t.col + 0.5));
       if (dist > aoe) continue;
       if (e.row !== t.row && dist > aoe * 0.7) continue;
-      const stats = this.statsFor(e.kind);
-      if (e.kind === 'snowBeetle' && isBlasterKind(kind)) {
+      const stats = this.statsOf(e);
+      if (this.isBug(e, 'snowBeetle') && isBlasterKind(kind)) {
         this.hurt(e, SNOW_BLAST, false, false, false);
         continue;
       }
@@ -2471,7 +2514,7 @@ export class Game {
   }
 
   private onHurt(target: Enemy) {
-    if (this.statsFor(target.kind).rocket) {
+    if (this.statsOf(target).rocket) {
       target.rage = Math.min(ROCKET_RAGE_CAP, target.rage + ROCKET_RAGE_STEP);
     }
     if (target.kind === 'bumble' && !target.buzzed) {
@@ -2481,7 +2524,7 @@ export class Game {
     }
     if (target.kind === 'stink') this.stinkPuff(target);
     if (target.kind === 'magmaQueen') this.queenSpawn(target);
-    if (target.kind === 'shellSnail' && target.hideT <= 0) {
+    if (this.isBug(target, 'shellSnail') && target.hideT <= 0) {
       target.hideT = SNAIL_HIDE;
       this.events.push({ type: 'hide', row: target.row, x: target.x });
     }
@@ -2529,7 +2572,7 @@ export class Game {
     if (kind === 'voltspikes') return e && this.water(e) ? VOLT_SPIKES_WATER_DPS : VOLT_SPIKES_DPS;
     if (kind === 'acidspikes') {
       if (e && this.metal(e)) return ACID_SPIKES_METAL_DPS;
-      if (e && this.statsFor(e.kind).shell) return ACID_SPIKES_SHELL_DPS;
+      if (e && this.statsOf(e).shell) return ACID_SPIKES_SHELL_DPS;
       return ACID_SPIKES_DPS;
     }
     return 0;
@@ -2554,7 +2597,7 @@ export class Game {
   }
 
   private acidTick(e: Enemy, soft: number, shellDps: number, metalDps: number, dt: number) {
-    const amount = (e.kind === 'glueSlug' ? SLUG_ACID : this.metal(e) ? metalDps : this.statsFor(e.kind).shell ? shellDps : soft) * this.hitMul * dt;
+    const amount = (this.isBug(e, 'glueSlug') ? SLUG_ACID : this.metal(e) ? metalDps : this.statsOf(e).shell ? shellDps : soft) * this.hitMul * dt;
     e.hp -= amount;
     e.hitT = Math.max(e.hitT, 0.1);
   }
@@ -2617,7 +2660,7 @@ export class Game {
       }
     }
     e.hp = 0;
-    this.payKill(e, this.statsFor(e.kind).reward);
+    this.payKill(e, this.statsOf(e).reward);
   }
 
   private kingSummon(e: Enemy) {
@@ -2675,7 +2718,7 @@ export class Game {
 
   private glowBoost(e: Enemy) {
     for (const worm of this.enemies) {
-      if (worm.kind !== 'glowWorm' || worm.hp <= 0 || worm.chillT > 0) continue;
+      if (!this.isBug(worm, 'glowWorm') || worm.hp <= 0 || worm.chillT > 0) continue;
       if (Math.abs(worm.row - e.row) > 1) continue;
       if (Math.abs(worm.x - e.x) > GLOW_RANGE) continue;
       return true;
@@ -2686,7 +2729,7 @@ export class Game {
   private updateEnemies(dt: number) {
     const keep: Enemy[] = [];
     for (const e of this.enemies) {
-      const stats = this.statsFor(e.kind);
+      const stats = this.statsOf(e);
       e.age += dt;
       e.hitT = Math.max(0, e.hitT - dt);
       e.slowT = Math.max(0, e.slowT - dt);
@@ -2699,7 +2742,7 @@ export class Game {
       e.slugHealT = Math.max(0, e.slugHealT - dt);
       e.hideT = Math.max(0, e.hideT - dt);
       e.healing = false;
-      if (e.kind === 'smokeBug' && e.hp > 0) {
+      if (this.isBug(e, 'smokeBug') && e.hp > 0) {
         e.smokeT = Math.max(0, e.smokeT - dt);
         if (e.smokeT <= 0) {
           e.smokeT = SMOKE_EVERY;
@@ -2707,10 +2750,10 @@ export class Game {
           this.events.push({ type: 'smoke', row: e.row, x: e.x });
         }
       }
-      if (e.kind === 'glowWorm' && e.hp > 0 && e.chillT <= 0 && Math.floor(e.age * 2) !== Math.floor((e.age - dt) * 2)) {
+      if (this.isBug(e, 'glowWorm') && e.hp > 0 && e.chillT <= 0 && Math.floor(e.age * 2) !== Math.floor((e.age - dt) * 2)) {
         this.events.push({ type: 'glow', row: e.row, x: e.x });
       }
-      if (e.kind === 'dizzyDragonfly' && e.hp > 0 && e.slowT <= 0 && e.holdT <= 0 && e.hopT <= 0) {
+      if (this.isBug(e, 'dizzyDragonfly') && e.hp > 0 && e.slowT <= 0 && e.holdT <= 0 && e.hopT <= 0) {
         e.zigT = Math.max(0, e.zigT - dt);
         if (e.zigT <= 0) {
           e.zigT = DRAGONFLY_ZIG;
@@ -2750,7 +2793,7 @@ export class Game {
           e.webbed = false;
         }
       }
-      if (this.statsFor(e.kind).medic && e.healT <= 0 && e.hp > 0) {
+      if (this.statsOf(e).medic && e.healT <= 0 && e.hp > 0) {
         e.healT = MEDIC_HEAL_EVERY;
         let healed = false;
         for (const other of this.enemies) {
@@ -2763,7 +2806,7 @@ export class Game {
         }
         if (healed) this.events.push({ type: 'heal', row: e.row, x: e.x });
       }
-      if (this.statsFor(e.kind).burrow && e.burrowId >= 0) {
+      if (this.statsOf(e).burrow && e.burrowId >= 0) {
         const under = this.towers().find((tw) => tw.id === e.burrowId);
         if (!under || e.x < under.col - 0.15) e.burrowId = -1;
       }
@@ -2832,18 +2875,18 @@ export class Game {
         if (floor && isSpikeFloor(floor.kind)) {
           this.withMul(floor.kind, () => this.spikeTick(e, this.spikeFloorDps(floor.kind, e), dt));
         } else e.spiked = false;
-        if (e.kind === 'glueSlug' && trap && e.slugHealT <= 0 && e.hp > 0 && e.hp < e.maxHp) {
+        if (this.isBug(e, 'glueSlug') && trap && e.slugHealT <= 0 && e.hp > 0 && e.hp < e.maxHp) {
           e.hp = Math.min(e.maxHp, e.hp + SLUG_HEAL);
           e.slugHealT = SLUG_HEAL_EVERY;
           e.healing = true;
           this.events.push({ type: 'slugheal', row: e.row, x: e.x });
         }
         const blocker = this.blockerFor(e);
-        if (blocker && e.kind === 'bombBeetle' && !e.boomed) {
+        if (blocker && this.isBug(e, 'bombBeetle') && !e.boomed) {
           this.explodeBombBeetle(e, blocker);
           continue;
         }
-        if (blocker && this.statsFor(e.kind).burrow && !e.burrowed) {
+        if (blocker && this.statsOf(e).burrow && !e.burrowed) {
           e.burrowed = true;
           e.burrowId = blocker.id;
           e.eating = false;
@@ -2859,19 +2902,19 @@ export class Game {
               blocker.zapT = SAP_ZAP_DUR;
               this.events.push({ type: 'zap', row: blocker.row, col: blocker.col });
             }
-            if (e.kind === 'snowBeetle' && blocker.freezeT <= 0 && !isFloorKind(blocker.kind)) {
+            if (this.isBug(e, 'snowBeetle') && blocker.freezeT <= 0 && !isFloorKind(blocker.kind)) {
               e.froze = true;
               e.freezeId = blocker.id;
               blocker.freezeT = SNOW_FREEZE_DUR;
               this.events.push({ type: 'freeze', row: blocker.row, col: blocker.col });
             }
-            if (e.kind === 'webSpider' && blocker.webT <= 0 && !isFloorKind(blocker.kind)) {
+            if (this.isBug(e, 'webSpider') && blocker.webT <= 0 && !isFloorKind(blocker.kind)) {
               e.webbed = true;
               e.webId = blocker.id;
               blocker.webT = WEB_DUR;
               this.events.push({ type: 'web', row: blocker.row, col: blocker.col });
             }
-            if (e.kind === 'ramRhino' && e.charging && !e.charged) {
+            if (this.isBug(e, 'ramRhino') && e.charging && !e.charged) {
               e.charging = false;
               e.charged = true;
               if (isTrickKind(blocker.kind)) {
@@ -2892,7 +2935,7 @@ export class Game {
             }
             if (!this.grid[blocker.row][blocker.col]) continue;
             const crush = e.kind === 'kingCrab' ? 2.15 : 1;
-            const chew = e.kind === 'termite' ? Math.max(stats.dps, TERMITE_DPS) : stats.dps;
+            const chew = this.isBug(e, 'termite') ? Math.max(stats.dps, TERMITE_DPS) : stats.dps;
             blocker.hp -= chew * crush * dt;
             blocker.hitT = 0.12;
             if (e.kind === 'kingCrab') {
@@ -2942,7 +2985,7 @@ export class Game {
             e.zapped = false;
             const zip = e.buzzT > 0 ? BUMBLE_ZIP : 1;
             const swoop = e.swoopT > 0 ? 1.85 : 1;
-            const charge = e.kind === 'ramRhino' && e.charging ? RHINO_CHARGE : 1;
+            const charge = this.isBug(e, 'ramRhino') && e.charging ? RHINO_CHARGE : 1;
             e.x -= stats.speed * e.rage * zip * swoop * charge * this.speedMul(e) * dt;
           }
         }
@@ -2979,6 +3022,179 @@ export class Game {
       );
       if (!occupied) t.mineT = 0;
     }
+  }
+
+
+  statsOf(e: Enemy) {
+    if (!e.combo) return this.statsFor(e.kind);
+    const combo = comboById(e.combo);
+    if (!combo) return this.statsFor(e.kind);
+    const a = ENEMIES[combo.a];
+    const b = ENEMIES[combo.b];
+    const hp = Math.round(((a.hp + b.hp) / 2) * 1.15 * (this.battle ? BATTLE_HP_MUL * (COMBO_HP_MUL[combo.id] ?? 1) : 1));
+    const speed = Math.max(a.speed, b.speed) * (this.battle ? BATTLE_SPEED_MUL : 1);
+    return {
+      ...a,
+      ...b,
+      label: combo.name,
+      hp,
+      speed,
+      dps: Math.max(a.dps, b.dps),
+      armor: Math.min(a.armor, b.armor),
+      shell: !!(a.shell || b.shell),
+      flying: !!(a.flying || b.flying),
+      highFly: !!(a.highFly || b.highFly),
+      lava: !!(a.lava || b.lava),
+      water: !!(a.water || b.water),
+      metal: !!(a.metal || b.metal),
+      bubble: !!(a.bubble || b.bubble),
+      burrow: !!(a.burrow || b.burrow),
+      medic: !!(a.medic || b.medic),
+      mirror: !!(a.mirror || b.mirror),
+      freeze: !!(a.freeze || b.freeze),
+      web: !!(a.web || b.web),
+      glueHeal: !!(a.glueHeal || b.glueHeal),
+      charge: !!(a.charge || b.charge),
+      termite: !!(a.termite || b.termite),
+      smoke: !!(a.smoke || b.smoke),
+      balloon: !!(a.balloon || b.balloon),
+      bomb: !!(a.bomb || b.bomb),
+      zigzag: !!(a.zigzag || b.zigzag),
+      snail: !!(a.snail || b.snail),
+      glow: !!(a.glow || b.glow),
+      reward: 0,
+      blurb: combo.does,
+    };
+  }
+
+  isBug(e: Enemy, kind: EnemyKind) {
+    if (e.kind === kind) return true;
+    if (!e.combo) return false;
+    const combo = comboById(e.combo);
+    return !!combo && (combo.a === kind || combo.b === kind);
+  }
+
+  beginBattle() {
+    this.battle = true;
+    this.team = false;
+    this.battleTurn = 'lego';
+    this.plan = [];
+    this.bricks = BATTLE_BUDGET;
+    this.bugPoints = BATTLE_BUDGET;
+    this.lives = 3;
+    this.phase = 'ready';
+    this.enemies = [];
+    this.spawns = [];
+  }
+
+  finishLegoTurn() {
+    if (!this.battle || this.battleTurn !== 'lego') return;
+    this.battleTurn = 'bug';
+  }
+
+  battleBugCost(kind: EnemyKind) {
+    return bossCost(kind) ?? duoBugCost(kind);
+  }
+
+  placeBattleBug(kind: EnemyKind, row: number, col: number): 'ok' | 'points' | 'side' | 'combo' | 'boss' | 'full' {
+    if (!this.battle || this.battleTurn !== 'bug') return 'side';
+    if (row < 0 || row >= ROWS || col < LEGO_COLS || col >= COLS) return 'side';
+    const boss = isBattleBoss(kind);
+    if (!boss && !isDuoBug(kind)) return 'side';
+    const here = this.plan.find((p) => p.row === row && p.col === col);
+    if (!here) {
+      const cost = this.battleBugCost(kind);
+      if (this.bugPoints < cost) return 'points';
+      if (boss && this.plan.some((p) => isBattleBoss(p.kind) && !p.combo)) return 'boss';
+      this.bugPoints -= cost;
+      this.plan.push({ row, col, kind, combo: null, paid: cost });
+      return 'ok';
+    }
+    if (here.combo || isBattleBoss(here.kind) || boss) return 'full';
+    const combo = comboFor(here.kind, kind);
+    if (!combo) return 'combo';
+    const extra = combo.cost - here.paid;
+    if (this.bugPoints < extra) return 'points';
+    this.bugPoints -= extra;
+    here.combo = combo.id;
+    here.kind = combo.base;
+    here.paid = combo.cost;
+    return 'ok';
+  }
+
+  startBattleFight() {
+    if (!this.battle || this.battleTurn !== 'bug') return;
+    this.battleTurn = 'fight';
+    this.phase = 'wave';
+    this.waveTime = 0;
+    for (const spot of this.plan) {
+      const enemy = this.spawn(spot.kind, spot.row, spot.col + 0.5, { combo: spot.combo });
+      if (spot.combo) {
+        const stats = this.statsOf(enemy);
+        enemy.hp = stats.hp;
+        enemy.maxHp = stats.hp;
+        enemy.bubbleHits = stats.bubble ? BUBBLE_HITS : 0;
+        enemy.healT = stats.medic ? MEDIC_HEAL_EVERY : 0;
+        enemy.slugHealT = stats.glueHeal ? SLUG_HEAL_EVERY : 0;
+        enemy.charging = !!stats.charge;
+        enemy.smokeT = stats.smoke ? 0.8 : 0;
+        enemy.zigT = stats.zigzag ? 1.2 : 0;
+      }
+    }
+  }
+
+  beginTeam(level: TeamLevel) {
+    this.team = true;
+    this.battle = false;
+    this.teamLevel = level;
+    this.bricks = TEAM_START_P1;
+    this.p2Bricks = TEAM_START_P2;
+    this.lives = 3;
+    this.phase = 'ready';
+    this.waveIndex = 0;
+    this.enemies = [];
+    this.spawns = [];
+  }
+
+  placeTeam(player: 1 | 2, kind: TowerKind, row: number, col: number): PlaceCheck {
+    if (!this.team) return 'blocked';
+    if (player === 1 && row > 2) return 'side';
+    if (player === 2 && row < 3) return 'side';
+    const pile = player === 1 ? this.bricks : this.p2Bricks;
+    const saved = this.bricks;
+    this.bricks = pile;
+    const result = this.place(kind, row, col);
+    if (player === 1) this.bricks = this.bricks;
+    else {
+      this.p2Bricks = this.bricks;
+      this.bricks = saved;
+    }
+    return result;
+  }
+
+  giftTeam(from: 1 | 2): boolean {
+    if (!this.team) return false;
+    if (from === 1) {
+      if (this.bricks < TEAM_GIFT) return false;
+      this.bricks -= TEAM_GIFT;
+      this.p2Bricks += TEAM_GIFT;
+      return true;
+    }
+    if (this.p2Bricks < TEAM_GIFT) return false;
+    this.p2Bricks -= TEAM_GIFT;
+    this.bricks += TEAM_GIFT;
+    return true;
+  }
+
+  startTeamWave() {
+    if (!this.team) return;
+    if (this.phase !== 'ready' && this.phase !== 'intermission') return;
+    const waves = TEAM_WAVES[this.teamLevel];
+    if (this.waveIndex >= waves.length) return;
+    this.spawns = waves[this.waveIndex].map((s) => ({ ...s }));
+    this.phase = 'wave';
+    this.waveTime = 0;
+    this.events.push({ type: 'waveStart', wave: this.waveIndex });
   }
 
   drainEvents(): GameEvent[] {

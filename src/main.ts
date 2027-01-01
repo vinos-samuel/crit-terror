@@ -19,7 +19,9 @@ import {
   type Effect,
   type ViewState,
 } from './render';
-import { duoBugCost, duoBugsOnPage, isDuoBug, nextDuoBugPage } from './duo';
+import { battleBugsOnPage, duoBugCost, duoBugsOnPage, isDuoBug, nextBattleBugPage, nextDuoBugPage } from './duo';
+import { isBattleBoss } from './combos';
+import { nextTeamLevel } from './team';
 import { PERKS } from './endless';
 import {
   bankCarry,
@@ -81,6 +83,7 @@ const view: ViewState = {
   p1Bricks: 140,
   p2Bricks: 160,
   toolPageP2: 0,
+  selectedP2: null,
 };
 
 function newGame(level?: LevelId, endless?: boolean) {
@@ -131,11 +134,55 @@ function newDuoGame() {
   renderer.setTheme(view.game.theme);
 }
 
+function startBugBattle() {
+  view.game = new Game(Math.random, 2, false, 0, view.wallet.levels);
+  view.game.beginBattle();
+  view.paused = false;
+  view.selected = null;
+  view.selectedBug = null;
+  view.selectedP2 = null;
+  view.effects = [];
+  view.toast = null;
+  view.hold = false;
+  view.outcome = null;
+  view.toolPage = 0;
+  view.bugPage = 0;
+  view.duo = false;
+  view.screen = 'play';
+  view.mockup = 'legoTurn';
+  view.almanacOpen = false;
+  renderer.setMockup('legoTurn');
+  renderer.setTheme('lawn');
+}
+
+function startTeamUp(level: 'EASY' | 'MEDIUM' | 'BOSS' = view.teamLevel) {
+  view.game = new Game(Math.random, 1, false, 0, view.wallet.levels);
+  view.game.beginTeam(level);
+  view.teamLevel = level;
+  view.paused = false;
+  view.selected = null;
+  view.selectedP2 = null;
+  view.selectedBug = null;
+  view.effects = [];
+  view.toast = null;
+  view.hold = false;
+  view.outcome = null;
+  view.toolPage = 0;
+  view.toolPageP2 = 0;
+  view.duo = false;
+  view.screen = 'play';
+  view.mockup = 'team';
+  view.almanacOpen = false;
+  renderer.setMockup('team');
+  renderer.setTheme('lawn');
+}
+
 function goHome() {
   view.screen = 'modes';
   view.paused = false;
   view.duo = false;
   view.mockup = null;
+  view.selectedP2 = null;
   view.almanacOpen = false;
   view.almanacHeldPause = false;
   view.selected = null;
@@ -276,6 +323,47 @@ function selectTool(kind: TowerKind) {
     view.denyTool = { kind, t: 0.4 };
     toast(`Need ${TOWERS[kind].cost - view.game.bricks} more bricks`);
   }
+}
+
+function tryBattlePlace(row: number, col: number) {
+  const kind = view.selected;
+  if (!kind) {
+    toast('Pick a Lego first');
+    return;
+  }
+  const res = view.game.place(kind, row, col);
+  if (res === 'triple') toast('Two pieces only! Triples sit this battle out.');
+  else if (res === 'side') toast('Legos stay on the left 4 columns');
+  else if (res === 'occupied') toast('That spot is taken');
+  else if (res === 'bricks') toast(`Need ${TOWERS[kind].cost - view.game.bricks} more points`);
+}
+
+function placeBattleBug(row: number, col: number) {
+  const kind = view.selectedBug;
+  if (!kind) {
+    toast('Pick a bug first');
+    return;
+  }
+  const res = view.game.placeBattleBug(kind, row, col);
+  if (res === 'points') toast('Not enough points');
+  else if (res === 'combo') toast('Those two bugs do not make a combo');
+  else if (res === 'boss') toast('Only one boss');
+  else if (res === 'full') toast('That square already has a combo or a boss');
+  else if (res === 'side') toast('Bugs stay on the right 5 columns');
+}
+
+function placeTeamCell(row: number, col: number) {
+  const player: 1 | 2 = row <= 2 ? 1 : 2;
+  const kind = player === 1 ? view.selected : view.selectedP2;
+  if (!kind) {
+    toast(player === 1 ? 'Player 1: pick a Lego' : 'Player 2: pick a Lego');
+    return;
+  }
+  const res = view.game.placeTeam(player, kind, row, col);
+  const pile = player === 1 ? view.game.bricks : view.game.p2Bricks;
+  if (res === 'side') toast(player === 1 ? 'Player 1 builds on the top 3 rows' : 'Player 2 builds on the bottom 2 rows');
+  else if (res === 'occupied') toast('That spot is taken');
+  else if (res === 'bricks') toast(`Need ${TOWERS[kind].cost - pile} more bricks`);
 }
 
 function tryPlace(row: number, col: number) {
@@ -1128,7 +1216,7 @@ function handleEvents(events: GameEvent[]) {
         });
         break;
       case 'waveClear':
-        if (view.duo) break;
+        if (view.duo || view.game.battle || view.game.team) break;
         view.wallet = awardWaveCash(view.wallet);
         if (e.bonus > 0) {
           addEffect({
@@ -1178,7 +1266,7 @@ function handleEvents(events: GameEvent[]) {
 // ---------- input ----------
 
 function commitOutcome() {
-  if (view.outcome || view.duo || view.game.duo) return;
+  if (view.outcome || view.duo || view.game.duo || view.game.battle || view.game.team) return;
   const g = view.game;
   if (g.endless) {
     if (g.phase !== 'lost') return;
@@ -1338,10 +1426,55 @@ function uiTargetAt(x: number, y: number): string | null {
     return null;
   }
   const g = view.game;
-  if (view.mockup === 'trophy') {
-    const T = teamTrophyLayout(L);
-    if (hit(T.again, x, y, 6)) return 'team-up';
-    if (hit(T.home, x, y, 6)) return 'chooser-back';
+  if (view.game.battle || view.game.team || view.mockup === 'trophy') {
+    if (view.mockup === 'trophy' || view.game.phase === 'won' || view.game.phase === 'lost') {
+      const T = teamTrophyLayout(L);
+      if (hit(T.again, x, y, 6)) return 'party-again';
+      if (hit(T.home, x, y, 6)) return 'party-home';
+      return null;
+    }
+    if (view.paused) {
+      for (const b of overlayLayout(L, 'pause', overlayExtra(view.game)).buttons) if (hit(b.rect, x, y, 6)) return b.id;
+      return null;
+    }
+    if (hit(L.pauseBtn, x, y, 6)) return 'pause';
+    if (view.game.team) {
+      if (hit(L.pageFlip, x, y, 8)) return 'page';
+      if (L.pageFlipP2 && hit(L.pageFlipP2, x, y, 8)) return 'page-p2';
+      if (L.giftP1 && hit(L.giftP1, x, y, 6)) return 'gift-p1';
+      if (L.giftP2 && hit(L.giftP2, x, y, 6)) return 'gift-p2';
+      if (L.teamLevel && hit(L.teamLevel, x, y, 6)) return 'team-level';
+      const start = L.startTeam ?? L.startBtn;
+      if ((view.game.phase === 'ready' || view.game.phase === 'intermission') && hit(start, x, y, 6)) return 'team-start';
+      for (const k of toolsOnPage(view.toolPage)) {
+        const rect = L.toolSlots[toolsOnPage(view.toolPage).indexOf(k)];
+        if (rect && hit(rect, x, y, 8)) return `p1-${k}`;
+      }
+      for (const k of toolsOnPage(view.toolPageP2)) {
+        const rect = L.toolSlots2[toolsOnPage(view.toolPageP2).indexOf(k)];
+        if (rect && hit(rect, x, y, 8)) return `p2-${k}`;
+      }
+      return null;
+    }
+    if (view.game.battleTurn === 'lego') {
+      if (hit(L.pageFlip, x, y, 8)) return 'page';
+      if (L.doneBtn && hit(L.doneBtn, x, y, 6)) return 'battle-done';
+      for (const k of toolsOnPage(view.toolPage)) {
+        const rect = toolRect(L, k, view.toolPage);
+        if (rect && hit(rect, x, y, 8)) return k;
+      }
+      return null;
+    }
+    if (view.game.battleTurn === 'bug') {
+      if (L.bugPageFlip && hit(L.bugPageFlip, x, y, 8)) return 'bug-page';
+      if (L.doneBtn && hit(L.doneBtn, x, y, 6)) return 'battle-done';
+      const bugs = battleBugsOnPage(view.bugPage);
+      for (let i = 0; i < bugs.length; i++) {
+        const rect = L.bugSlots?.[i];
+        if (rect && hit(rect, x, y, 8)) return `bug-${bugs[i]}`;
+      }
+      return null;
+    }
     return null;
   }
   if (view.mockup === 'battle' || view.mockup === 'team' || view.mockup === 'legoTurn' || view.mockup === 'bugTurn' || view.mockup === 'fight') {
@@ -1434,15 +1567,52 @@ function onPointerDown(ev: PointerEvent) {
       view.screen = 'title';
       return;
     case 'double':
-      // Mockups stay on the chooser. The e2e scripts still open the live Double Player howto.
-      if (new URLSearchParams(location.search).get('e2e') === '1') view.screen = 'howto';
-      else showChooser();
+      showChooser();
       return;
     case 'team-up':
-      showTeamMock();
+      startTeamUp();
       return;
     case 'bug-battle':
-      showBattleMock();
+      startBugBattle();
+      return;
+    case 'party-again':
+      if (view.game.battle) startBugBattle();
+      else startTeamUp(view.teamLevel);
+      return;
+    case 'party-home':
+      showChooser();
+      return;
+    case 'battle-done':
+      if (view.game.battleTurn === 'lego') {
+        view.game.finishLegoTurn();
+        view.selected = null;
+        view.mockup = 'bugTurn';
+        renderer.setMockup('bugTurn');
+      } else if (view.game.battleTurn === 'bug') {
+        view.game.startBattleFight();
+        view.selectedBug = null;
+        view.mockup = 'fight';
+        renderer.setMockup('fight');
+      }
+      return;
+    case 'page-p2':
+      view.toolPageP2 = nextToolPage(view.toolPageP2);
+      view.selectedP2 = null;
+      return;
+    case 'gift-p1':
+      if (!view.game.giftTeam(1)) toast('Need 20 bricks to gift');
+      return;
+    case 'gift-p2':
+      if (!view.game.giftTeam(2)) toast('Need 20 bricks to gift');
+      return;
+    case 'team-level':
+      if (view.game.phase === 'ready' && view.game.towersBuilt === 0) {
+        view.teamLevel = nextTeamLevel(view.teamLevel);
+        view.game.teamLevel = view.teamLevel;
+      } else toast('Pick the level before you build');
+      return;
+    case 'team-start':
+      view.game.startTeamWave();
       return;
     case 'chooser-back':
       goHome();
@@ -1463,7 +1633,7 @@ function onPointerDown(ev: PointerEvent) {
       goHome();
       return;
     case 'bug-page':
-      view.bugPage = nextDuoBugPage(view.bugPage);
+      view.bugPage = view.game.battle ? nextBattleBugPage(view.bugPage) : nextDuoBugPage(view.bugPage);
       view.selectedBug = null;
       return;
     case 'endless':
@@ -1475,11 +1645,13 @@ function onPointerDown(ev: PointerEvent) {
       return;
     }
     case 'restart':
-      newGame();
+      if (view.game.battle) startBugBattle();
+      else if (view.game.team) startTeamUp(view.teamLevel);
+      else newGame();
       return;
     case 'menu':
-      if (view.duo) {
-        goHome();
+      if (view.duo || view.game.battle || view.game.team) {
+        showChooser();
         return;
       }
       view.screen = 'title';
@@ -1517,12 +1689,31 @@ function onPointerDown(ev: PointerEvent) {
         if (isLevelUnlocked(view.records, id)) newGame(id);
         return;
       }
+      if (target?.startsWith('p1-')) {
+        const kind = target.slice(3) as TowerKind;
+        view.selected = view.selected === kind ? null : kind;
+        return;
+      }
+      if (target?.startsWith('p2-')) {
+        const kind = target.slice(3) as TowerKind;
+        view.selectedP2 = view.selectedP2 === kind ? null : kind;
+        return;
+      }
       if (target && (view.game.toolOrder as readonly string[]).includes(target)) {
         selectTool(target as TowerKind);
         return;
       }
+      if (target === 'bug-page' && view.game.battle) {
+        view.bugPage = nextBattleBugPage(view.bugPage);
+        view.selectedBug = null;
+        return;
+      }
       if (target?.startsWith('bug-') && target !== 'bug-page') {
         const kind = target.slice(4);
+        if (view.game.battle && (isDuoBug(kind as never) || isBattleBoss(kind as never))) {
+          view.selectedBug = view.selectedBug === kind ? null : (kind as typeof view.selectedBug);
+          return;
+        }
         if (isDuoBug(kind as never)) {
           view.selectedBug = view.selectedBug === kind ? null : (kind as typeof view.selectedBug);
           if (view.selectedBug && view.game.slime < duoBugCost(view.selectedBug)) {
@@ -1546,6 +1737,22 @@ function onPointerDown(ev: PointerEvent) {
   const cell = cellAt(renderer.L, x, y);
   if (cell) {
     view.hover = ev.pointerType === 'mouse' ? cell : null;
+    if (view.game.battle) {
+      if (view.game.battleTurn === 'lego') {
+        if (cell.col >= 4) return;
+        tryBattlePlace(cell.row, cell.col);
+      } else if (view.game.battleTurn === 'bug') {
+        if (cell.col < 4) return;
+        placeBattleBug(cell.row, cell.col);
+      }
+      if (ev.pointerType !== 'mouse') view.hover = null;
+      return;
+    }
+    if (view.game.team) {
+      placeTeamCell(cell.row, cell.col);
+      if (ev.pointerType !== 'mouse') view.hover = null;
+      return;
+    }
     if (view.duo) {
       if (view.selected) tryPlace(cell.row, cell.col);
       else if (view.selectedBug) sendSelectedBug(cell.row);
@@ -1658,10 +1865,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (view.screen === 'modes') {
     if (e.key === 'Enter' || e.key === '1') view.screen = 'title';
-    else if (e.key === '2') {
-      if (new URLSearchParams(location.search).get('e2e') === '1') view.screen = 'howto';
-      else showChooser();
-    }
+    else if (e.key === '2') showChooser();
     return;
   }
   if (view.screen === 'howto') {
@@ -1754,6 +1958,10 @@ function frame(now: number) {
     view.game.update(dt);
     handleEvents(view.game.drainEvents());
     commitOutcome();
+    if (view.game.team && (view.game.phase === 'won' || view.game.phase === 'lost') && view.mockup !== 'trophy') {
+      view.mockup = 'trophy';
+      renderer.setMockup('trophy');
+    }
   }
   if (!view.freezeFx) {
     for (const fx of view.effects) fx.t += dt;
@@ -2174,6 +2382,46 @@ function uiSnapshot() {
     targets['team-up'] = cssRect(C.team);
     targets['bug-battle'] = cssRect(C.battle);
     targets['chooser-back'] = cssRect(C.back);
+  } else if (view.mockup === 'trophy' || ((view.game.battle || view.game.team) && (view.game.phase === 'won' || view.game.phase === 'lost'))) {
+    const T = teamTrophyLayout(L);
+    targets['party-again'] = cssRect(T.again);
+    targets['party-home'] = cssRect(T.home);
+  } else if ((view.game.battle || view.game.team) && view.paused && view.screen === 'play') {
+    for (const b of overlayLayout(L, 'pause', overlayExtra(view.game)).buttons) targets[b.id] = cssRect(b.rect);
+  } else if (view.game.battle && view.screen === 'play') {
+    targets.pause = cssRect(L.pauseBtn);
+    targets.lawn = cssRect(L.lawn);
+    if (L.doneBtn && view.game.battleTurn !== 'fight') targets.done = cssRect(L.doneBtn);
+    if (view.game.battleTurn === 'lego') {
+      targets.page = cssRect(L.pageFlip);
+      for (const k of toolsOnPage(view.toolPage)) {
+        const rect = toolRect(L, k, view.toolPage);
+        if (rect) targets[k] = cssRect(rect);
+      }
+    }
+    if (view.game.battleTurn === 'bug') {
+      if (L.bugPageFlip) targets['bug-page'] = cssRect(L.bugPageFlip);
+      battleBugsOnPage(view.bugPage).forEach((kind, i) => {
+        const rect = L.bugSlots?.[i];
+        if (rect) targets[`bug-${kind}`] = cssRect(rect);
+      });
+    }
+  } else if (view.game.team && view.screen === 'play') {
+    targets.pause = cssRect(L.pauseBtn);
+    targets.lawn = cssRect(L.lawn);
+    targets.page = cssRect(L.pageFlip);
+    if (L.pageFlipP2) targets['page-p2'] = cssRect(L.pageFlipP2);
+    if (L.giftP1) targets['gift-p1'] = cssRect(L.giftP1);
+    if (L.giftP2) targets['gift-p2'] = cssRect(L.giftP2);
+    if (L.teamLevel) targets['team-level'] = cssRect(L.teamLevel);
+    const start = L.startTeam ?? L.startBtn;
+    if (view.game.phase === 'ready' || view.game.phase === 'intermission') targets['team-start'] = cssRect(start);
+    toolsOnPage(view.toolPage).forEach((k, i) => {
+      if (L.toolSlots[i]) targets[`p1-${k}`] = cssRect(L.toolSlots[i]);
+    });
+    toolsOnPage(view.toolPageP2).forEach((k, i) => {
+      if (L.toolSlots2[i]) targets[`p2-${k}`] = cssRect(L.toolSlots2[i]);
+    });
   } else if (view.screen === 'modes') {
     const M = modeLayout(L);
     targets.single = cssRect(M.single);
@@ -2234,6 +2482,13 @@ function uiSnapshot() {
   return {
     screen: view.screen,
     duo: view.duo,
+    battle: view.game.battle,
+    team: view.game.team,
+    turn: view.game.battleTurn,
+    bugPoints: view.game.bugPoints,
+    p2Bricks: view.game.p2Bricks,
+    plan: view.game.plan.length,
+    towers: view.game.towersBuilt,
     phase: view.game.phase,
     bricks: view.game.bricks,
     slime: view.game.slime,
@@ -2254,6 +2509,11 @@ if (new URLSearchParams(location.search).get('e2e') === '1') {
   Object.assign(window, {
     __critE2E: {
       finish(winner: 1 | 2) {
+        if (view.game.battle || view.game.team) {
+          view.game.phase = winner === 1 ? 'won' : 'lost';
+          if (winner === 2) view.game.lives = 0;
+          return;
+        }
         if (!view.duo) return;
         if (winner === 1) {
           view.game.houseHp = 0;

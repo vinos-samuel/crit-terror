@@ -87,3 +87,16 @@ export function nextDuoBugPage(page: number): number {
 export function duoBugLabel(kind: EnemyKind): string {
   return ENEMIES[kind].label;
 }
+
+/** Bug Battle picker: every regular duo bug, then the four bosses. */
+export const BATTLE_PICKS: readonly EnemyKind[] = [...DUO_BUGS, 'kingCrab', 'skyHornet', 'magmaQueen', 'bugKing'];
+export const BATTLE_PICK_PAGES = Math.ceil(BATTLE_PICKS.length / DUO_BUGS_PER_PAGE);
+
+export function battleBugsOnPage(page: number): EnemyKind[] {
+  const start = ((page % BATTLE_PICK_PAGES) + BATTLE_PICK_PAGES) % BATTLE_PICK_PAGES;
+  return BATTLE_PICKS.slice(start * DUO_BUGS_PER_PAGE, start * DUO_BUGS_PER_PAGE + DUO_BUGS_PER_PAGE);
+}
+
+export function nextBattleBugPage(page: number): number {
+  return (page + 1) % BATTLE_PICK_PAGES;
+}

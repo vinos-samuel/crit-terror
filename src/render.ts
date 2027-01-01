@@ -59,7 +59,8 @@ import {
   type AlmanacTab,
 } from './almanac';
 import { pickBattleLayout, pickDuoLayout, pickLayout, pickTeamLayout, toolRect, type Layout, type Rect } from './layout';
-import { DUO_BUG_PAGES, DUO_SLIME_MAX, duoBugCost, duoBugsOnPage } from './duo';
+import { BATTLE_PICK_PAGES, DUO_BUG_PAGES, DUO_SLIME_MAX, battleBugsOnPage, duoBugCost, duoBugsOnPage } from './duo';
+import { bossCost, comboById as comboLookup } from './combos';
 import { BATTLE_BUDGET, BUG_COMBOS, LEGO_COLS, comboById } from './combos';
 import { formatScore, isLevelUnlocked, type Records, type RunOutcome } from './score';
 import type { Enemy, Game, Tower } from './sim';
@@ -125,12 +126,13 @@ export interface ViewState {
   selectedBug: EnemyKind | null;
   bugPage: number;
   denyBug: { kind: EnemyKind; t: number } | null;
-  /** Checkpoint 1 layout pictures. No play logic. */
+  /** Layout pictures and the playable Double Player screens share this art. */
   mockup: null | 'chooser' | 'battle' | 'team' | 'trophy' | 'legoTurn' | 'bugTurn' | 'fight' | 'combos';
   teamLevel: 'EASY' | 'MEDIUM' | 'BOSS';
   p1Bricks: number;
   p2Bricks: number;
-  toolPageP2: 0 | 1 | 2;
+  toolPageP2: 0 | 1 | 2 | 3;
+  selectedP2: TowerKind | null;
 }
 
 export interface UiButton {
@@ -812,7 +814,7 @@ export class Renderer {
     this.drawEffects(v, true);
     this.drawToast(v);
     const g = v.game;
-    if (v.mockup === 'trophy') this.drawTeamTrophy(v);
+    if (v.mockup === 'trophy' || (v.game.battle && (g.phase === 'won' || g.phase === 'lost'))) this.drawTeamTrophy(v);
     else if (v.duo && (g.phase === 'won' || g.phase === 'lost')) this.drawDuoTrophy(v, g.phase === 'won' ? 1 : 2);
     else if (g.phase === 'won' || g.phase === 'lost') this.drawOverlay(v, g.phase);
     else if (v.almanacOpen) this.drawAlmanac(v);
@@ -1505,6 +1507,17 @@ export class Renderer {
 
   private drawEnemy(e: Enemy, size: number, frame: number, g: Game) {
     const L = this.L;
+    if (e.combo) {
+      const combo = comboLookup(e.combo);
+      if (combo) {
+        const cx = L.lawn.x + e.x * L.cellW;
+        const bottom = this.cellBottom(e.row);
+        const partner = combo.base === combo.a ? combo.b : combo.a;
+        this.drawComboCreature(combo.base, partner, cx, bottom, size * 0.92, frame, g.time);
+        if (e.hp < e.maxHp) this.hpBar(cx, bottom - size * 0.95, size * 0.5, e.hp / e.maxHp);
+        return;
+      }
+    }
     if (g.duo) {
       this.ctx.save();
       this.ctx.beginPath();
@@ -4153,7 +4166,10 @@ export class Renderer {
   private drawTurnMock(v: ViewState) {
     const L = this.L;
     const ctx = this.ctx;
-    if (v.mockup === 'bugTurn' || v.mockup === 'fight') this.drawTurnArmy(v);
+    const g = v.game;
+    const live = g.battle;
+    if (!live && (v.mockup === 'bugTurn' || v.mockup === 'fight')) this.drawTurnArmy(v);
+    if (live && v.mockup === 'bugTurn') this.drawBattlePlan(v);
 
     const turn = v.mockup === 'legoTurn' ? 'LEGO TURN' : v.mockup === 'bugTurn' ? 'BUG TURN' : 'BATTLE!';
     this.pill(L.banner, 2940, v.mockup === 'fight' ? '#c45448' : '#3a3835');
@@ -4164,12 +4180,13 @@ export class Renderer {
       outline: 'none',
     });
 
-    this.drawPointsPill(L.legoPoints, v.mockup === 'legoTurn' ? 60 : 60, 2941, '#2f6fbf');
-    this.drawPointsPill(L.bugPoints, v.mockup === 'legoTurn' ? BATTLE_BUDGET : 88, 2942, '#5a3d86');
+    this.drawPointsPill(L.legoPoints, live ? g.bricks : v.mockup === 'legoTurn' ? 60 : 60, 2941, '#2f6fbf');
+    this.drawPointsPill(L.bugPoints, live ? g.bugPoints : v.mockup === 'legoTurn' ? BATTLE_BUDGET : 88, 2942, '#5a3d86');
     this.drawPauseGlyph(v);
+    if (live && v.mockup === 'fight') this.drawBattleHearts(v);
 
     if (v.mockup === 'legoTurn') {
-      this.drawMockTools(v, L.toolSlots, v.toolPage, 60, v.selected, 2950);
+      this.drawMockTools(v, L.toolSlots, v.toolPage, live ? g.bricks : 60, v.selected, 2950);
       const fy = this.button(L.pageFlip, PAL.yellow, 2951, { radius: 16 });
       inkText(ctx, `${v.toolPage + 1}/4  FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
         size: 16,
@@ -4188,16 +4205,27 @@ export class Renderer {
     }
 
     if (v.mockup === 'bugTurn') {
-      const cards: Array<{ title: string; sub: string; kind?: EnemyKind; combo?: boolean; boss?: boolean }> = [
-        { title: 'Soft Blob', sub: '10', kind: 'blob' },
-        { title: 'Smoke Zoom', sub: 'COMBO  36', combo: true },
-        { title: 'Bug King', sub: 'BOSS  130', kind: 'bugKing', boss: true },
-      ];
+      const picks = live ? battleBugsOnPage(v.bugPage) : [];
+      const cards: Array<{ title: string; sub: string; kind?: EnemyKind; combo?: boolean; boss?: boolean }> = live
+        ? picks.map((kind) => {
+            const boss = bossCost(kind);
+            return {
+              title: ENEMIES[kind].label,
+              sub: boss ? `BOSS  ${boss}` : `${duoBugCost(kind)}`,
+              kind,
+              boss: Boolean(boss),
+            };
+          })
+        : [
+            { title: 'Soft Blob', sub: '10', kind: 'blob' },
+            { title: 'Smoke Zoom', sub: 'COMBO  36', combo: true },
+            { title: 'Bug King', sub: 'BOSS  130', kind: 'bugKing', boss: true },
+          ];
       (L.bugSlots ?? []).forEach((r, i) => {
         const card = cards[i];
         if (!card) return;
         const y = this.button(r, card.combo || card.boss ? '#f0c43a' : PAL.purple, 2960 + i, {
-          selected: Boolean(card.combo),
+          selected: live ? v.selectedBug === card.kind : Boolean(card.combo),
           radius: 16,
         });
         if (card.combo) {
@@ -4221,7 +4249,7 @@ export class Renderer {
       });
       if (L.bugPageFlip) {
         const y = this.button(L.bugPageFlip, PAL.yellow, 2964, { radius: 16 });
-        inkText(ctx, 'BUGS  1/4', L.bugPageFlip.x + L.bugPageFlip.w / 2, y + L.bugPageFlip.h / 2, {
+        inkText(ctx, live ? `BUGS  ${v.bugPage + 1}/${BATTLE_PICK_PAGES}` : 'BUGS  1/4', L.bugPageFlip.x + L.bugPageFlip.w / 2, y + L.bugPageFlip.h / 2, {
           size: 18,
           fill: INK,
           outline: 'none',
@@ -4238,7 +4266,7 @@ export class Renderer {
       });
     }
 
-    if (v.mockup === 'fight') {
+    if (v.mockup === 'fight' && v.game.phase !== 'won' && v.game.phase !== 'lost') {
       inkText(ctx, 'One round. No second plan.', L.W / 2, 78, {
         size: 18,
         font: 'hand',
@@ -4623,8 +4651,8 @@ export class Renderer {
     const frame = this.boil(v.time);
     this.drawSideWash(L.p1Zone, PAL.blue, 2801);
     this.drawSideWash(L.p2Zone, PAL.purple, 2802);
-    if (L.p1Bricks) this.drawBrickPill(L.p1Bricks, v.p1Bricks, 2803);
-    if (L.p2Bricks) this.drawBrickPill(L.p2Bricks, v.p2Bricks, 2804);
+    if (L.p1Bricks) this.drawBrickPill(L.p1Bricks, g.team ? g.bricks : v.p1Bricks, 2803);
+    if (L.p2Bricks) this.drawBrickPill(L.p2Bricks, g.team ? g.p2Bricks : v.p2Bricks, 2804);
     this.pill(L.livesPill, 101);
     const hs = Math.min(L.livesPill.h * 0.62, (L.livesPill.w - 20) / 3);
     for (let i = 0; i < 3; i++) {
@@ -4669,8 +4697,8 @@ export class Renderer {
         maxWidth: L.p2Tag.w - 8,
       });
     }
-    this.drawMockTools(v, L.toolSlots, v.toolPage, v.p1Bricks, v.selected, 2810);
-    this.drawMockTools(v, L.toolSlots2, v.toolPageP2, v.p2Bricks, null, 2820);
+    this.drawMockTools(v, L.toolSlots, v.toolPage, g.team ? g.bricks : v.p1Bricks, v.selected, 2810);
+    this.drawMockTools(v, L.toolSlots2, v.toolPageP2, g.team ? g.p2Bricks : v.p2Bricks, v.selectedP2, 2820);
     const fy = this.button(L.pageFlip, PAL.yellow, 2830, { radius: 16 });
     inkText(this.ctx, `${v.toolPage + 1}/4 FLIP`, L.pageFlip.x + L.pageFlip.w / 2, fy + L.pageFlip.h / 2, {
       size: 15,
@@ -4705,13 +4733,39 @@ export class Renderer {
         maxWidth: L.giftP2.w - 10,
       });
     }
-    if (v.mockup !== 'trophy') {
+    if (v.mockup !== 'trophy' && (g.phase === 'ready' || g.phase === 'intermission' || !g.team)) {
       const start = L.startTeam ?? L.startBtn;
       const sy = this.button(start, GREEN_BTN, 2850, { radius: 18 });
-      inkText(this.ctx, 'Start Wave', start.x + start.w / 2, sy + start.h / 2, {
+      inkText(this.ctx, g.phase === 'intermission' ? 'Next Wave' : 'Start Wave', start.x + start.w / 2, sy + start.h / 2, {
         size: 26,
         fill: '#fffdf7',
       });
+    }
+  }
+
+  private drawBattlePlan(v: ViewState) {
+    const L = this.L;
+    const size = this.unitSize();
+    for (const spot of v.game.plan) {
+      const cx = L.lawn.x + (spot.col + 0.5) * L.cellW;
+      const bottom = this.cellBottom(spot.row);
+      if (spot.combo) {
+        const combo = comboById(spot.combo)!;
+        const partner = combo.base === combo.a ? combo.b : combo.a;
+        this.drawComboCreature(combo.base, partner, cx, bottom, size * 0.92, this.boil(v.time), v.time);
+      } else {
+        this.drawCritter(spot.kind, cx, bottom, size, this.boil(v.time), v.time);
+      }
+    }
+  }
+
+  private drawBattleHearts(v: ViewState) {
+    const frame = this.boil(v.time);
+    const hs = 28;
+    for (let i = 0; i < 3; i++) {
+      const name: SpriteName = i < v.game.lives ? 'heart' : 'heartEmpty';
+      const img = sprite(name, this.px(hs), frame);
+      this.ctx.drawImage(img, 150 + i * 32, 78, hs, hs);
     }
   }
 
@@ -4737,13 +4791,17 @@ export class Renderer {
       fill: '#2f8f4a',
       lw: 3.4,
     });
-    inkText(ctx, 'TEAM WIN!', L.W / 2, plateY + plateH / 2, {
+    const battle = v.game.battle;
+    const won = v.game.phase === 'won';
+    const title = battle ? (won ? 'LEGOS WIN!' : 'BUGS WIN!') : won ? 'TEAM WIN!' : 'BUGS GOT IN!';
+    const line2 = battle ? (won ? 'The castle is safe!' : 'A bug reached the castle!') : won ? 'The fort is safe!' : 'Try the rows again!';
+    inkText(ctx, title, L.W / 2, plateY + plateH / 2, {
       size: 26,
       fill: '#fffdf7',
     });
-    inkText(ctx, 'The fort is safe!', L.W / 2, T.panel.y + T.panel.h * 0.62, {
-      size: L.portrait ? 36 : 48,
-      fill: '#2f8f4a',
+    inkText(ctx, line2, L.W / 2, T.panel.y + T.panel.h * 0.62, {
+      size: L.portrait ? 32 : 42,
+      fill: won ? '#2f8f4a' : '#a33b32',
     });
     const ay = this.button(T.again, PAL.blue, 2503, { lift: v.hoverUi === 'duo-again' ? 4 : 0, radius: 18 });
     inkText(ctx, 'Play Again', T.again.x + T.again.w / 2, ay + T.again.h / 2, { size: 30, fill: '#fffdf7' });
