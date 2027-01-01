@@ -44,6 +44,8 @@ export const BASE_LEGOS: readonly ToolKind[] = [
   'bricktrick',
   'boomerang',
   'magnet',
+  'laser',
+  'repair',
 ];
 
 export function defaultLevels(): LegoLevels {
@@ -63,6 +65,8 @@ export function defaultLevels(): LegoLevels {
     bricktrick: 1,
     boomerang: 1,
     magnet: 1,
+    laser: 1,
+    repair: 1,
   };
 }
 

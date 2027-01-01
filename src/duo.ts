@@ -58,6 +58,13 @@ const COST: Partial<Record<EnemyKind, number>> = {
   ghostGnat: 16,
   glueSlug: 22,
   ramRhino: 26,
+  termite: 22,
+  smokeBug: 20,
+  balloonBug: 20,
+  bombBeetle: 24,
+  dizzyDragonfly: 18,
+  shellSnail: 22,
+  glowWorm: 20,
 };
 
 export function duoBugCost(kind: EnemyKind): number {

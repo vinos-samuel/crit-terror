@@ -161,6 +161,21 @@ import {
   KING_SUMMON_EVERY,
   KING_CROWN_ARMOR,
   KING_SMACK,
+  LASER_COOLDOWN,
+  LASER_DAMAGE,
+  REPAIR_HEAL,
+  REPAIR_HEAL_EVERY,
+  TERMITE_DPS,
+  SMOKE_DUR,
+  SMOKE_EVERY,
+  BOMB_BEETLE_BLAST,
+  BOMB_BEETLE_SPLASH,
+  DRAGONFLY_ZIG,
+  SNAIL_HIDE,
+  SNAIL_HIDE_ARMOR,
+  SNAIL_SMACK,
+  GLOW_RANGE,
+  GLOW_SPEED,
   ROCKET_RAGE_CAP,
   ROCKET_RAGE_STEP,
   TWIN_BOOMERANG_COOLDOWN,
@@ -229,8 +244,10 @@ import {
   isFloorKind,
   isFlyerSnag,
   isGatherKind,
+  isLaserKind,
   isMagnetKind,
   isMineKind,
+  isRepairKind,
   isSpikeFloor,
   isSpringKind,
   isToolKind,
@@ -342,6 +359,14 @@ export interface Tower {
   freezeT: number;
   /** Seconds left wrapped by a Web Spider. The Lego attacks more slowly. */
   webT: number;
+  /** Seconds until the next Laser Brick beam. */
+  laserCd: number;
+  /** Seconds left on the visible laser beam. */
+  beamT: number;
+  /** Seconds until the next Repair Brick pulse. */
+  repairT: number;
+  /** Seconds left on the visible repair sparkle. */
+  repairFlash: number;
 }
 
 export interface Enemy {
@@ -426,6 +451,17 @@ export interface Enemy {
   summonT: number;
   /** How many small bugs this Bug King has already called. */
   summons: number;
+  /** Balloon Bug pulled down by a Magnet Brick. */
+  grounded: boolean;
+  /** Seconds until the next Smoke Bug puff. */
+  smokeT: number;
+  /** True after a Bomb Beetle has exploded. */
+  boomed: boolean;
+  /** Seconds until the next Dizzy Dragonfly row hop. */
+  zigT: number;
+  zigDir: number;
+  /** Seconds left hiding in a Shell Snail shell. */
+  hideT: number;
 }
 
 export interface Stud {
@@ -529,7 +565,15 @@ export type GameEvent =
   | { type: 'smash'; row: number; col: number }
   | { type: 'crown'; row: number; x: number }
   | { type: 'houseHit'; row: number; damage: number; hp: number }
-  | { type: 'sent'; row: number; kind: EnemyKind };
+  | { type: 'sent'; row: number; kind: EnemyKind }
+  | { type: 'beam'; row: number; col: number }
+  | { type: 'repair'; row: number; col: number }
+  | { type: 'smoke'; row: number; x: number }
+  | { type: 'drop'; row: number; x: number }
+  | { type: 'boomblast'; row: number; x: number }
+  | { type: 'zigzag'; row: number; x: number }
+  | { type: 'hide'; row: number; x: number }
+  | { type: 'glow'; row: number; x: number };
 
 export type Phase = 'ready' | 'wave' | 'intermission' | 'won' | 'lost';
 export type PlaceCheck = 'ok' | 'occupied' | 'bricks' | 'blocked' | 'scorched';
@@ -562,8 +606,11 @@ const LIGHT: EnemyKind[] = [
   'medicMoth',
   'rocketRoach',
   'ghostGnat',
+  'balloonBug',
+  'dizzyDragonfly',
+  'glowWorm',
 ];
-const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink', 'shellTank', 'lakeLice', 'metalAnt', 'xray', 'bubbleBug', 'tunnelWorm', 'mirrorBeetle', 'snowBeetle', 'webSpider', 'glueSlug', 'ramRhino'];
+const HEAVY: EnemyKind[] = ['beetle', 'crab', 'leech', 'stink', 'shellTank', 'lakeLice', 'metalAnt', 'xray', 'bubbleBug', 'tunnelWorm', 'mirrorBeetle', 'snowBeetle', 'webSpider', 'glueSlug', 'ramRhino', 'termite', 'smokeBug', 'bombBeetle', 'shellSnail'];
 const BOSSES: EnemyKind[] = ['kingCrab', 'skyHornet', 'magmaQueen', 'bugKing'];
 
 export class Game {
@@ -626,6 +673,8 @@ export class Game {
   private crushToast = 0;
   /** Damage multiplier for the tower currently dealing a hit. */
   private hitMul = 1;
+  /** Seconds of Smoke Bug smoke left in each row. Ordinary shots miss while this is up. */
+  smokeRow: number[] = [0, 0, 0, 0, 0];
 
   constructor(
     rng: () => number = Math.random,
@@ -754,6 +803,10 @@ export class Game {
       existing.revealT = 0;
       existing.boomCd = 0.2;
       existing.magnetT = 0.3;
+      existing.laserCd = 0.25;
+      existing.beamT = 0;
+      existing.repairT = 0.2;
+      existing.repairFlash = 0;
       this.bastionsBuilt++;
       this.events.push({ type: 'merge', row, col, paid: cost, into });
       return 'ok';
@@ -782,6 +835,10 @@ export class Game {
       revealT: 0,
       boomCd: 0.25,
       magnetT: 0.35,
+      laserCd: 0.3,
+      beamT: 0,
+      repairT: 0.25,
+      repairFlash: 0,
     };
     this.towersBuilt++;
     this.events.push({ type: 'place', row, col, kind });
@@ -964,7 +1021,10 @@ export class Game {
       t.hitT = Math.max(0, t.hitT - dt);
       t.recoil = Math.max(0, t.recoil - dt * 5);
       t.placedT += dt;
+      t.beamT = Math.max(0, t.beamT - dt);
+      t.repairFlash = Math.max(0, t.repairFlash - dt);
     }
+    for (let r = 0; r < this.smokeRow.length; r++) this.smokeRow[r] = Math.max(0, this.smokeRow[r] - dt);
 
     if (this.duo) {
       this.slime = Math.min(DUO_SLIME_MAX, this.slime + DUO_SLIME_RATE * dt);
@@ -1139,6 +1199,12 @@ export class Game {
       crownCracked: false,
       summonT: kind === 'bugKing' ? KING_SUMMON_EVERY : 0,
       summons: 0,
+      grounded: false,
+      smokeT: kind === 'smokeBug' ? 0.8 : 0,
+      boomed: false,
+      zigT: kind === 'dizzyDragonfly' ? DRAGONFLY_ZIG : 0,
+      zigDir: 1,
+      hideT: 0,
       ...extra,
     };
     this.enemies.push(enemy);
@@ -1188,7 +1254,15 @@ export class Game {
       kind === 'magnetshooter' ||
       kind === 'frostmagnet' ||
       kind === 'zapmagnet' ||
-      kind === 'acidmagnet'
+      kind === 'acidmagnet' ||
+      kind === 'lasershooter' ||
+      kind === 'frostlaser' ||
+      kind === 'zaplaser' ||
+      kind === 'acidlaser' ||
+      kind === 'repairshooter' ||
+      kind === 'frostrepair' ||
+      kind === 'zaprepair' ||
+      kind === 'acidrepair'
     );
   }
 
@@ -1211,7 +1285,9 @@ export class Game {
       kind === 'stormsky' ||
       kind === 'tricklob' ||
       kind === 'skyboomerang' ||
-      kind === 'magnetlobber'
+      kind === 'magnetlobber' ||
+      kind === 'skylaser' ||
+      kind === 'repairlobber'
     );
   }
 
@@ -1233,16 +1309,18 @@ export class Game {
       kind === 'meltcrusher' ||
       kind === 'trickpunch' ||
       kind === 'boomerangfist' ||
-      kind === 'magnetfist'
+      kind === 'magnetfist' ||
+      kind === 'laserfist' ||
+      kind === 'repairfist'
     );
   }
 
   private flies(e: Enemy) {
-    return !!this.statsFor(e.kind).flying;
+    return !!this.statsFor(e.kind).flying && !e.grounded;
   }
 
   private highFly(e: Enemy) {
-    return !!this.statsFor(e.kind).highFly;
+    return !!this.statsFor(e.kind).highFly && !e.grounded;
   }
 
   private lava(e: Enemy) {
@@ -1315,6 +1393,13 @@ export class Game {
     if (target.kind === 'bugKing' && smash && !target.crownCracked) {
       target.crownCracked = true;
       this.events.push({ type: 'crown', row: target.row, x: target.x });
+    }
+    if (target.kind === 'shellSnail') {
+      if (smash) {
+        target.hideT = 0;
+      } else if (target.hideT > 0) {
+        damage *= SNAIL_HIDE_ARMOR;
+      }
     }
     target.hp -= damage * this.hitMul;
     target.hitT = 0.18;
@@ -1397,6 +1482,7 @@ export class Game {
     }
     if (target.kind === 'webSpider') return { damage: SPIDER_SMACK, shell: false, steam: false };
     if (target.kind === 'bugKing') return { damage: KING_SMACK, shell: true, steam: false };
+    if (target.kind === 'shellSnail') return { damage: SNAIL_SMACK, shell: true, steam: false };
     if (shell) return { damage: SMACK_SHELL, shell: true, steam: false };
     return { damage: SMACK_SOFT, shell: false, steam: false };
   }
@@ -1526,12 +1612,14 @@ export class Game {
       t.kind === 'frostbank' ||
       t.kind === 'frostspring' ||
       t.kind === 'frosttrick' ||
-      t.kind === 'frostmagnet';
+      t.kind === 'frostmagnet' ||
+      t.kind === 'frostlaser' ||
+      t.kind === 'frostrepair';
     const quill = t.kind === 'quillshooter';
     const icicle = t.kind === 'iciclespike';
     const boom = t.kind === 'boomshooter';
-    const zap = t.kind === 'tingling' || t.kind === 'shockwall' || t.kind === 'sparkbank' || t.kind === 'frostvolt' || t.kind === 'voltcannon' || t.kind === 'zaptrick' || t.kind === 'zapmagnet';
-    const acid = t.kind === 'corroding' || t.kind === 'acidwall' || t.kind === 'acidmint' || t.kind === 'slushacid' || t.kind === 'acidblaster' || t.kind === 'melttrick' || t.kind === 'acidmagnet';
+    const zap = t.kind === 'tingling' || t.kind === 'shockwall' || t.kind === 'sparkbank' || t.kind === 'frostvolt' || t.kind === 'voltcannon' || t.kind === 'zaptrick' || t.kind === 'zapmagnet' || t.kind === 'zaplaser' || t.kind === 'zaprepair';
+    const acid = t.kind === 'corroding' || t.kind === 'acidwall' || t.kind === 'acidmint' || t.kind === 'slushacid' || t.kind === 'acidblaster' || t.kind === 'melttrick' || t.kind === 'acidmagnet' || t.kind === 'acidlaser' || t.kind === 'acidrepair';
     const frostvolt = t.kind === 'frostvolt';
     const slushacid = t.kind === 'slushacid';
     const volt = t.kind === 'voltcannon';
@@ -1596,8 +1684,9 @@ export class Game {
     }
     if (kind === 'tingling' || kind === 'shockwall' || kind === 'sparkbank' || kind === 'frostvolt' || kind === 'zaptrick') return ZAP_COOLDOWN;
     if (kind === 'corroding' || kind === 'acidwall' || kind === 'acidmint' || kind === 'slushacid' || kind === 'melttrick' || kind === 'acidmagnet') return ACID_COOLDOWN;
-    if (kind === 'frostmagnet') return ICE_COOLDOWN;
-    if (kind === 'zapmagnet') return ZAP_COOLDOWN;
+    if (kind === 'frostmagnet' || kind === 'frostlaser' || kind === 'frostrepair') return ICE_COOLDOWN;
+    if (kind === 'zapmagnet' || kind === 'zaplaser' || kind === 'zaprepair') return ZAP_COOLDOWN;
+    if (kind === 'acidlaser' || kind === 'acidrepair') return ACID_COOLDOWN;
     if (kind === 'sparkrepeater') return SPARK_REPEATER_COOLDOWN;
     if (kind === 'venomrepeater') return VENOM_REPEATER_COOLDOWN;
     if (kind === 'voltcannon') return VOLT_CANNON_COOLDOWN;
@@ -1653,6 +1742,56 @@ export class Game {
         t.magnetT = t.kind === 'megamagnet' ? MEGA_MAGNET_COOLDOWN : MAGNET_COOLDOWN;
       }
     }
+    if (isLaserKind(t.kind) && !(isTrickKind(t.kind) && t.disguised)) {
+      t.laserCd = Math.max(0, t.laserCd - dt * rate);
+      if (t.laserCd <= 0 && (this.laneBugs(t).length || this.houseAhead(t))) {
+        this.fireLaser(t);
+        t.laserCd = LASER_COOLDOWN;
+        t.recoil = 1;
+      }
+    }
+    if (isRepairKind(t.kind) && !(isTrickKind(t.kind) && t.disguised)) {
+      t.repairT = Math.max(0, t.repairT - dt);
+      if (t.repairT <= 0) {
+        this.pulseRepair(t);
+        t.repairT = REPAIR_HEAL_EVERY;
+      }
+    }
+  }
+
+  private fireLaser(t: Tower) {
+    t.beamT = 0.28;
+    this.events.push({ type: 'beam', row: t.row, col: t.col });
+    this.withMul(t.kind, () => {
+      for (const e of this.laneBugs(t)) {
+        const armor = this.armorOf(e);
+        this.hurt(e, LASER_DAMAGE * armor, armor < 1, false, !!this.statsFor(e.kind).shell);
+      }
+    });
+    if (this.duo && this.houseAhead(t)) this.hitHouse(t.row, DUO_HOUSE_STUD);
+  }
+
+  private pulseRepair(t: Tower) {
+    let healed = false;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const r = t.row + dr;
+        const c = t.col + dc;
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+        const other = this.grid[r][c];
+        if (!other || other.id === t.id) continue;
+        if (!Number.isFinite(other.maxHp) || !Number.isFinite(TOWERS[other.kind].hp)) continue;
+        if (other.hp >= other.maxHp) continue;
+        other.hp = Math.min(other.maxHp, other.hp + REPAIR_HEAL * this.dmgMul(t.kind));
+        other.repairFlash = 0.35;
+        healed = true;
+      }
+    }
+    if (healed) {
+      t.repairFlash = 0.35;
+      this.events.push({ type: 'repair', row: t.row, col: t.col });
+    }
   }
 
   private throwBoomerang(t: Tower) {
@@ -1686,6 +1825,10 @@ export class Game {
       e.x = Math.min(COLS + 0.35, e.x + yank);
       e.holdT = Math.max(e.holdT, hold);
       e.eating = false;
+      if (e.kind === 'balloonBug' && !e.grounded) {
+        e.grounded = true;
+        this.events.push({ type: 'drop', row: e.row, x: e.x });
+      }
       this.events.push({ type: 'yank', row: e.row, x: e.x });
     }
   }
@@ -1834,6 +1977,7 @@ export class Game {
   private armorOf(target: Enemy) {
     const stats = this.statsFor(target.kind);
     if (target.kind === 'bugKing') return target.crownCracked ? 1 : KING_CROWN_ARMOR;
+    if (target.kind === 'shellSnail' && target.hideT > 0) return SNAIL_HIDE_ARMOR;
     if (!target.eating && stats.moveArmor !== undefined) return stats.moveArmor;
     return stats.armor;
   }
@@ -1844,6 +1988,11 @@ export class Game {
 
   private missesFade(e: Enemy, electric: boolean) {
     return e.kind === 'ghostGnat' && e.faded && !electric;
+  }
+
+  /** Ordinary shots miss while Smoke Bug smoke covers the row. Laser beams ignore this. */
+  private missesSmoke(e: Enemy, laser: boolean) {
+    return !laser && (this.smokeRow[e.row] ?? 0) > 0;
   }
 
   private studElectric(s: Stud) {
@@ -1868,10 +2017,12 @@ export class Game {
     let target: Enemy | null = null;
     if (s.lobTarget) target = this.enemies.find((e) => e.id === s.lobTarget && e.hp > 0 && e.row === s.row) ?? null;
     if (target && this.missesFade(target, this.studElectric(s))) target = null;
+    if (target && this.missesSmoke(target, false)) target = null;
     if (!target) {
       for (const e of this.enemies) {
         if (e.row !== s.row || e.hp <= 0) continue;
         if (this.missesFade(e, this.studElectric(s))) continue;
+        if (this.missesSmoke(e, false)) continue;
         if (Math.abs(e.x - s.x) < 0.42 && (!target || e.x < target.x)) target = e;
       }
     }
@@ -1953,6 +2104,7 @@ export class Game {
           if (Math.abs(e.x - s.x) >= 0.38) continue;
           if (hits.includes(e.id)) continue;
           if (this.missesFade(e, this.studElectric(s))) continue;
+          if (this.missesSmoke(e, false)) continue;
           hits.push(e.id);
           this.hitBoomerang(s, e);
         }
@@ -1988,6 +2140,7 @@ export class Game {
         // Flat studs and missiles pass under a high flyer. Lobbed studs are handled above.
         if (this.highFly(e)) continue;
         if (this.missesFade(e, this.studElectric(s))) continue;
+        if (this.missesSmoke(e, false)) continue;
         if (Math.abs(e.x - s.x) < 0.32 && (!target || e.x < target.x)) target = e;
       }
       if (target) {
@@ -2250,6 +2403,10 @@ export class Game {
     }
     if (target.kind === 'stink') this.stinkPuff(target);
     if (target.kind === 'magmaQueen') this.queenSpawn(target);
+    if (target.kind === 'shellSnail' && target.hideT <= 0) {
+      target.hideT = SNAIL_HIDE;
+      this.events.push({ type: 'hide', row: target.row, x: target.x });
+    }
   }
 
   private queenSpawn(e: Enemy) {
@@ -2353,6 +2510,37 @@ export class Game {
     }
   }
 
+  private explodeBombBeetle(e: Enemy, blocker: Tower) {
+    e.boomed = true;
+    this.events.push({ type: 'boomblast', row: e.row, x: e.x });
+    const hurtTower = (tw: Tower, amount: number) => {
+      if (!Number.isFinite(tw.hp)) return;
+      tw.hp -= amount;
+      tw.hitT = 0.2;
+      if (tw.hp <= 0) {
+        if (tw.kind === 'blastwall') this.explodeMine(tw);
+        else {
+          this.grid[tw.row][tw.col] = null;
+          this.clearTowerEffects(tw.id);
+          this.events.push({ type: 'crunch', row: tw.row, col: tw.col });
+        }
+      }
+    };
+    hurtTower(blocker, BOMB_BEETLE_BLAST);
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const r = blocker.row + dr;
+        const c = blocker.col + dc;
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+        const tw = this.grid[r][c];
+        if (tw) hurtTower(tw, BOMB_BEETLE_SPLASH);
+      }
+    }
+    e.hp = 0;
+    this.payKill(e, this.statsFor(e.kind).reward);
+  }
+
   private kingSummon(e: Enemy) {
     if (e.kind !== 'bugKing' || e.hp <= 0) return;
     if (e.summons >= KING_SUMMON_CAP) return;
@@ -2402,7 +2590,18 @@ export class Game {
     }
     if (e.chillT > 0) mul = Math.min(mul, ICE_CHILL);
     if (e.holdT > 0) return 0;
+    if (this.glowBoost(e)) mul *= GLOW_SPEED;
     return mul;
+  }
+
+  private glowBoost(e: Enemy) {
+    for (const worm of this.enemies) {
+      if (worm.kind !== 'glowWorm' || worm.hp <= 0 || worm.chillT > 0) continue;
+      if (Math.abs(worm.row - e.row) > 1) continue;
+      if (Math.abs(worm.x - e.x) > GLOW_RANGE) continue;
+      return true;
+    }
+    return false;
   }
 
   private updateEnemies(dt: number) {
@@ -2419,7 +2618,33 @@ export class Game {
       e.holdT = Math.max(0, e.holdT - dt);
       e.healT = Math.max(0, e.healT - dt);
       e.slugHealT = Math.max(0, e.slugHealT - dt);
+      e.hideT = Math.max(0, e.hideT - dt);
       e.healing = false;
+      if (e.kind === 'smokeBug' && e.hp > 0) {
+        e.smokeT = Math.max(0, e.smokeT - dt);
+        if (e.smokeT <= 0) {
+          e.smokeT = SMOKE_EVERY;
+          this.smokeRow[e.row] = Math.max(this.smokeRow[e.row], SMOKE_DUR);
+          this.events.push({ type: 'smoke', row: e.row, x: e.x });
+        }
+      }
+      if (e.kind === 'glowWorm' && e.hp > 0 && e.chillT <= 0 && Math.floor(e.age * 2) !== Math.floor((e.age - dt) * 2)) {
+        this.events.push({ type: 'glow', row: e.row, x: e.x });
+      }
+      if (e.kind === 'dizzyDragonfly' && e.hp > 0 && e.slowT <= 0 && e.holdT <= 0 && e.hopT <= 0) {
+        e.zigT = Math.max(0, e.zigT - dt);
+        if (e.zigT <= 0) {
+          e.zigT = DRAGONFLY_ZIG;
+          const next = e.row + e.zigDir;
+          if (next < 0 || next >= ROWS) e.zigDir *= -1;
+          const dest = e.row + e.zigDir;
+          if (dest >= 0 && dest < ROWS) {
+            e.row = dest;
+            this.events.push({ type: 'zigzag', row: e.row, x: e.x });
+          }
+          e.zigDir *= -1;
+        }
+      }
       if (e.kind === 'ghostGnat') {
         e.fadeT = Math.max(0, e.fadeT - dt);
         if (e.fadeT <= 0) {
@@ -2531,6 +2756,10 @@ export class Game {
           this.events.push({ type: 'slugheal', row: e.row, x: e.x });
         }
         const blocker = this.blockerFor(e);
+        if (blocker && e.kind === 'bombBeetle' && !e.boomed) {
+          this.explodeBombBeetle(e, blocker);
+          continue;
+        }
         if (blocker && this.statsFor(e.kind).burrow && !e.burrowed) {
           e.burrowed = true;
           e.burrowId = blocker.id;
@@ -2580,7 +2809,8 @@ export class Game {
             }
             if (!this.grid[blocker.row][blocker.col]) continue;
             const crush = e.kind === 'kingCrab' ? 2.15 : 1;
-            blocker.hp -= stats.dps * crush * dt;
+            const chew = e.kind === 'termite' ? Math.max(stats.dps, TERMITE_DPS) : stats.dps;
+            blocker.hp -= chew * crush * dt;
             blocker.hitT = 0.12;
             if (e.kind === 'kingCrab') {
               this.crushToast -= dt;
@@ -2686,7 +2916,7 @@ function shuffle<T>(arr: T[], rng: () => number) {
  * A still scene for screenshots: towers down, powers mid-animation, sim not required to be running.
  * Bricks are topped up so the tableau can place a full lane of towers.
  */
-export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14): Game {
+export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15): Game {
   const g = new Game(() => 0.5, levelId);
   g.bricks = 4000;
   if (levelId === 2) {
@@ -2992,11 +3222,41 @@ export function makeShowcase(levelId: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 
     g.insertEnemy('miniMite', 1, 6.5, { age: 0.5 });
     g.studs.push({ id: 9140, row: 0, x: 3.2, zap: true });
     g.studs.push({ id: 9141, row: 3, x: 3.3, acid: true });
+  } else if (levelId === 15) {
+    g.place('laser', 2, 1);
+    g.place('repair', 1, 2);
+    g.place('wall', 1, 3);
+    g.place('magnet', 0, 1);
+    g.place('lobber', 3, 1);
+    g.place('trap', 4, 5);
+    g.place('smacker', 4, 2);
+    g.place('ice', 0, 2);
+    const laser = g.grid[2][1];
+    if (laser) {
+      laser.recoil = 0.9;
+      laser.beamT = 0.28;
+    }
+    const repair = g.grid[1][2];
+    if (repair) repair.repairFlash = 0.4;
+    const wall = g.grid[1][3];
+    if (wall) {
+      wall.hp = Math.round(wall.maxHp * 0.55);
+      wall.repairFlash = 0.4;
+    }
+    g.smokeRow[2] = 2.2;
+    g.insertEnemy('termite', 1, 3.55, { age: 1.2, eating: true, hp: 70 });
+    g.insertEnemy('smokeBug', 2, 5.4, { age: 1.1, smokeT: 1.4 });
+    g.insertEnemy('balloonBug', 0, 4.6, { age: 0.9 });
+    g.insertEnemy('bombBeetle', 3, 5.8, { age: 1.0 });
+    g.insertEnemy('dizzyDragonfly', 4, 6.2, { age: 0.8, zigT: 0.4 });
+    g.insertEnemy('shellSnail', 4, 3.4, { age: 1.3, hideT: 0.9, hp: 120 });
+    g.insertEnemy('glowWorm', 0, 6.4, { age: 1.1 });
+    g.insertEnemy('blob', 2, 7.1, { age: 0.5 });
   }
   for (const t of g.towers()) t.placedT = 8;
-  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : levelId === 9 ? 88 : levelId === 10 ? 92 : levelId === 11 ? 94 : levelId === 12 ? 96 : levelId === 13 ? 98 : levelId === 14 ? 102 : 110;
+  g.bricks = levelId === 2 ? 85 : levelId === 6 ? 70 : levelId === 7 ? 90 : levelId === 8 ? 95 : levelId === 9 ? 88 : levelId === 10 ? 92 : levelId === 11 ? 94 : levelId === 12 ? 96 : levelId === 13 ? 98 : levelId === 14 ? 102 : levelId === 15 ? 108 : 110;
   g.lives = 2;
-  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 || levelId === 10 || levelId === 11 || levelId === 12 || levelId === 13 || levelId === 14 ? 1 : 3;
+  g.waveIndex = levelId === 2 ? 2 : levelId === 7 || levelId === 8 || levelId === 9 || levelId === 10 || levelId === 11 || levelId === 12 || levelId === 13 || levelId === 14 || levelId === 15 ? 1 : 3;
   g.phase = 'wave';
   g.events = [];
   return g;

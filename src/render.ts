@@ -75,6 +75,7 @@ import {
 import { BOIL_FRAMES, clearSpriteCache, PAL, sprite, type SpriteName } from './sprites';
 
 export type Screen = 'modes' | 'title' | 'howto' | 'play' | 'sheet';
+export type SheetKind = 'king' | 'sparks' | 'merges';
 
 export interface Effect {
   kind: 'word' | 'float' | 'pop' | 'puff' | 'cash';
@@ -109,8 +110,9 @@ export interface ViewState {
   freezeFx: boolean;
   /** Critter just revealed, pulsed on the title gallery until the next game. */
   reveal: EnemyKind | null;
-  /** 0 = page 1 of the toolbar, 1 = page 2. */
-  toolPage: 0 | 1 | 2;
+  /** 0 = page 1 of the toolbar. */
+  toolPage: 0 | 1 | 2 | 3;
+  sheetKind?: SheetKind;
   almanacOpen: boolean;
   almanacTab: AlmanacTab;
   almanacIndex: number;
@@ -268,9 +270,40 @@ const MERGE_TINT: Record<AnyMergeKind, string> = {
   trickmagnet: 'rgba(201,132,214,0.95)',
   megamagnet: 'rgba(212,91,106,0.95)',
   magnetboomerang: 'rgba(240,160,74,0.95)',
+  laserfort: 'rgba(62,198,216,0.95)',
+  lasershooter: 'rgba(110,156,232,0.95)',
+  skylaser: 'rgba(244,160,90,0.95)',
+  laserfist: 'rgba(244,161,154,0.95)',
+  frostlaser: 'rgba(126,212,240,0.95)',
+  spikylaser: 'rgba(197,206,214,0.95)',
+  stickylaser: 'rgba(248,213,90,0.95)',
+  laserbank: 'rgba(232,180,35,0.95)',
+  lasermine: 'rgba(63,58,54,0.95)',
+  springlaser: 'rgba(125,190,74,0.95)',
+  zaplaser: 'rgba(90,160,240,0.95)',
+  acidlaser: 'rgba(125,190,74,0.95)',
+  tricklaser: 'rgba(201,132,214,0.95)',
+  laserboomerang: 'rgba(240,160,74,0.95)',
+  lasermagnet: 'rgba(212,91,106,0.95)',
+  repairfort: 'rgba(125,190,74,0.95)',
+  repairshooter: 'rgba(110,156,232,0.95)',
+  repairlobber: 'rgba(244,160,90,0.95)',
+  repairfist: 'rgba(244,161,154,0.95)',
+  frostrepair: 'rgba(126,212,240,0.95)',
+  spikyrepair: 'rgba(197,206,214,0.95)',
+  stickyrepair: 'rgba(248,213,90,0.95)',
+  repairbank: 'rgba(232,180,35,0.95)',
+  repairmine: 'rgba(63,58,54,0.95)',
+  springrepair: 'rgba(125,190,74,0.95)',
+  zaprepair: 'rgba(90,160,240,0.95)',
+  acidrepair: 'rgba(125,190,74,0.95)',
+  trickrepair: 'rgba(201,132,214,0.95)',
+  repairboomerang: 'rgba(240,160,74,0.95)',
+  repairmagnet: 'rgba(212,91,106,0.95)',
+  repairlaser: 'rgba(62,198,216,0.95)',
 };
 
-const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0', '#c984d6', '#f0a04a', '#8ed4f0'];
+const LEVEL_COLORS = [GREEN_BTN, PAL.yellow, '#ef8f62', '#b7c9d6', '#6d7ec4', '#f7c6de', '#9fd46c', '#f08a3c', '#7dbe4a', '#e8b423', '#5aa0f0', '#c984d6', '#f0a04a', '#8ed4f0', '#7ed4f0'];
 
 export function titleLayout(L: Layout) {
   const gallery: Rect[] = [];
@@ -280,8 +313,8 @@ export function titleLayout(L: Layout) {
     const subY = top + bannerH + 18;
     const cardsY = subY + 20;
     const cardH = Math.min(78, Math.max(64, (L.H - 1180) * 0.03 + 66));
-    const panels: Rect[] = Array.from({ length: 15 }, (_, i) => {
-      const cols = 5;
+    const panels: Rect[] = Array.from({ length: 17 }, (_, i) => {
+      const cols = 6;
       const row = Math.floor(i / cols);
       const col = i % cols;
       const gap = 4;
@@ -315,8 +348,8 @@ export function titleLayout(L: Layout) {
     };
   }
   const ph = 46;
-  const panels: Rect[] = Array.from({ length: 15 }, (_, i) => {
-    const cols = 5;
+  const panels: Rect[] = Array.from({ length: 17 }, (_, i) => {
+    const cols = 6;
     const row = Math.floor(i / cols);
     const col = i % cols;
     const gap = 6;
@@ -324,7 +357,7 @@ export function titleLayout(L: Layout) {
     return { x: 18 + col * (w + gap), y: 68 + row * (ph + 4), w, h: ph };
   });
   const gap = 10;
-  const cols = 7;
+  const cols = 8;
   const lw = (1280 - 56 - gap * (cols - 1)) / cols;
   const footerY = 700;
   const endlessH = 68;
@@ -353,7 +386,7 @@ export type OverlayExtra = 'next' | 'endless' | null;
 
 export function overlayExtra(g: { endless: boolean; phase: string; levelId: number }): OverlayExtra {
   if (g.endless || g.phase !== 'won') return null;
-  return g.levelId < 14 ? 'next' : 'endless';
+  return g.levelId < 15 ? 'next' : 'endless';
 }
 
 export function overlayLayout(L: Layout, kind: 'pause' | 'won' | 'lost', extra: OverlayExtra = null) {
@@ -439,6 +472,8 @@ export class Renderer {
     bricktrick: 1,
     boomerang: 1,
     magnet: 1,
+    laser: 1,
+    repair: 1,
   };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -570,6 +605,71 @@ export class Renderer {
     });
   }
 
+  private drawSparksSheet(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const frame = this.boil(v.time);
+    inkText(ctx, 'SMOKE & SPARKS SHEET', L.W / 2, 32, { size: 32, fill: INK, outline: 'none', shadow: false });
+    const cells: Array<{ kind: TowerKind | EnemyKind; label: string; tower?: boolean }> = [
+      { kind: 'shooter', label: 'Stud Shooter', tower: true },
+      { kind: 'magnet', label: 'Magnet Brick', tower: true },
+      { kind: 'laser', label: 'Laser Brick', tower: true },
+      { kind: 'repair', label: 'Repair Brick', tower: true },
+      { kind: 'beetle', label: 'Armored Beetle' },
+      { kind: 'flyingAnt', label: 'Flying Ant' },
+      { kind: 'termite', label: 'Termite' },
+      { kind: 'smokeBug', label: 'Smoke Bug' },
+      { kind: 'balloonBug', label: 'Balloon Bug' },
+      { kind: 'bombBeetle', label: 'Bomb Beetle' },
+      { kind: 'dizzyDragonfly', label: 'Dizzy Dragonfly' },
+      { kind: 'shellSnail', label: 'Shell Snail' },
+      { kind: 'glowWorm', label: 'Glow Worm' },
+    ];
+    cells.forEach((cell, i) => {
+      const col = i % 7;
+      const row = Math.floor(i / 7);
+      const x = 24 + col * 178;
+      const y = 58 + row * 320;
+      const rng = mulberry32(2100 + i);
+      shape(ctx, rectPts(x, y, 168, 300, 14), rng, { fill: '#fffdf7', lw: 3.2 });
+      if (cell.tower) this.drawTowerSprite(cell.kind as TowerKind, x + 84, y + 210, 150, frame, 1);
+      else this.drawCritter(cell.kind as EnemyKind, x + 84, y + 210, 140, frame, v.time);
+      inkText(ctx, cell.label, x + 84, y + 262, {
+        size: 16,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 156,
+      });
+    });
+  }
+
+  private drawSparksMergesSheet(v: ViewState) {
+    const ctx = this.ctx;
+    const L = this.L;
+    const frame = this.boil(v.time);
+    inkText(ctx, 'SMOKE & SPARKS MERGES', L.W / 2, 28, { size: 30, fill: INK, outline: 'none', shadow: false });
+    const merges = ALMANAC_MERGES.filter((recipe) => recipe.a === 'laser' || recipe.b === 'laser' || recipe.a === 'repair' || recipe.b === 'repair');
+    merges.forEach((recipe, i) => {
+      const col = i % 7;
+      const row = Math.floor(i / 7);
+      const x = 18 + col * 180;
+      const y = 46 + row * 132;
+      const rng = mulberry32(2300 + i);
+      shape(ctx, rectPts(x, y, 170, 124, 12), rng, { fill: '#fffdf7', lw: 2.8 });
+      this.drawTowerSprite(recipe.into, x + 85, y + 88, 84, frame, 1);
+      inkText(ctx, TOWERS[recipe.into].label, x + 85, y + 110, {
+        size: 13,
+        font: 'hand',
+        fill: INK,
+        outline: 'none',
+        shadow: false,
+        maxWidth: 160,
+      });
+    });
+  }
+
   render(v: ViewState) {
     const ctx = this.ctx;
     this.boardLevels = { ...v.wallet.levels };
@@ -587,7 +687,9 @@ export class Renderer {
     if (v.screen === 'sheet') {
       ctx.drawImage(this.paperLayer, 0, 0);
       this.designTransform(ctx);
-      this.drawKingSheet(v);
+      if (v.sheetKind === 'sparks') this.drawSparksSheet(v);
+      else if (v.sheetKind === 'merges') this.drawSparksMergesSheet(v);
+      else this.drawKingSheet(v);
       return;
     }
     let sx = 0;
@@ -715,6 +817,20 @@ export class Renderer {
       this.drawSprite(Math.floor(time * 7) % 2 ? 'ramRhinoA' : 'ramRhinoB', cx, bottom, size * 1.1, frame);
     } else if (kind === 'bugKing') {
       this.drawSprite(Math.floor(time * 5) % 2 ? 'bugKingA' : 'bugKingB', cx, bottom, size * 1.38, frame);
+    } else if (kind === 'termite') {
+      this.drawSprite(Math.floor(time * 8) % 2 ? 'termiteA' : 'termiteB', cx, bottom, size * 1.02, frame);
+    } else if (kind === 'smokeBug') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'smokeBugA' : 'smokeBugB', cx, bottom, size * 1.04, frame);
+    } else if (kind === 'balloonBug') {
+      this.drawSprite(Math.floor(time * 8) % 2 ? 'balloonBugA' : 'balloonBugB', cx, bottom - 10, size * 1.08, frame);
+    } else if (kind === 'bombBeetle') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'bombBeetleA' : 'bombBeetleB', cx, bottom, size * 1.06, frame);
+    } else if (kind === 'dizzyDragonfly') {
+      this.drawSprite(Math.floor(time * 10) % 2 ? 'dizzyDragonflyA' : 'dizzyDragonflyB', cx, bottom, size * 1.04, frame);
+    } else if (kind === 'shellSnail') {
+      this.drawSprite(Math.floor(time * 4) % 2 ? 'shellSnailA' : 'shellSnailB', cx, bottom, size * 1.06, frame);
+    } else if (kind === 'glowWorm') {
+      this.drawSprite(Math.floor(time * 6) % 2 ? 'glowWormA' : 'glowWormB', cx, bottom, size * 1.02, frame);
     } else this.drawSprite('moth', cx, bottom - 8, size, frame, { sx: 1 + Math.sin(time * 8) * 0.06 });
   }
 
@@ -787,6 +903,7 @@ export class Renderer {
     for (const tw of g.towers()) {
       if (isFloorKind(tw.kind)) this.drawTower(tw, size, frame);
     }
+    this.drawSmokeRows(g, size);
     for (let r = 0; r < ROWS; r++) {
       for (const e of g.enemies) {
         if (e.row !== r) continue;
@@ -799,6 +916,10 @@ export class Renderer {
       }
       const inRow = g.enemies.filter((e) => e.row === r).sort((a, b) => b.x - a.x);
       for (const e of inRow) this.drawEnemy(e, size, frame, g);
+      for (const tw of g.towers()) {
+        if (tw.row === r && tw.beamT > 0) this.drawLaserBeam(tw, size);
+        if (tw.row === r && tw.repairFlash > 0 && (tw.kind === 'repair' || tw.kind.startsWith('repair') || tw.kind.endsWith('repair'))) this.drawRepairSpark(tw, size);
+      }
     }
 
     for (const s of g.studs) {
@@ -1494,6 +1615,32 @@ export class Renderer {
       const cracked = e.crownCracked;
       const step = Math.floor(a * 5) % 2 === 0 ? (cracked ? 'bugKingCrackA' : 'bugKingA') : cracked ? 'bugKingCrackB' : 'bugKingB';
       this.drawSprite(step, cx, bottom, size * 1.48, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'termite') {
+      if (e.eating) rot += Math.sin(a * 14) * 0.08;
+      const step = Math.floor(a * 8) % 2 === 0 ? 'termiteA' : 'termiteB';
+      this.drawSprite(step, cx, bottom, size * 1.02, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'smokeBug') {
+      const step = Math.floor(a * 6) % 2 === 0 ? 'smokeBugA' : 'smokeBugB';
+      this.drawSprite(step, cx, bottom, size * 1.04, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'balloonBug') {
+      const flap = Math.floor(a * 8) % 2 === 0;
+      if (!e.grounded) {
+        lift = size * 0.34 + Math.sin(a * 5) * size * 0.05;
+        bottom = ground - lift;
+      }
+      this.drawSprite(flap ? 'balloonBugA' : 'balloonBugB', cx, bottom, size * 1.08, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'bombBeetle') {
+      const step = Math.floor(a * 6) % 2 === 0 ? 'bombBeetleA' : 'bombBeetleB';
+      this.drawSprite(step, cx, bottom, size * 1.06, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'dizzyDragonfly') {
+      const step = Math.floor(a * 10) % 2 === 0 ? 'dizzyDragonflyA' : 'dizzyDragonflyB';
+      this.drawSprite(step, cx, bottom, size * 1.04, frame, { sx, sy, rot, alpha });
+    } else if (e.kind === 'shellSnail') {
+      const step = Math.floor(a * 4) % 2 === 0 ? 'shellSnailA' : 'shellSnailB';
+      this.drawSprite(step, cx, bottom, size * 1.06, frame, { sx: e.hideT > 0 ? 0.92 : sx, sy: e.hideT > 0 ? 0.88 : sy, rot, alpha });
+    } else if (e.kind === 'glowWorm') {
+      const step = Math.floor(a * 6) % 2 === 0 ? 'glowWormA' : 'glowWormB';
+      this.drawSprite(step, cx, bottom, size * 1.02, frame, { sx, sy, rot, alpha: e.chillT > 0 ? alpha * 0.7 : alpha });
     } else {
       const spinR = size * 0.22;
       const spin = lift > 0 ? -e.hopT * 18 : (cx - L.lawn.x) / spinR;
@@ -1609,6 +1756,61 @@ export class Renderer {
     if (e.kind === 'bugKing' && e.crownCracked) {
       this.comicTag('CRACK!', cx, bottom - size * 1.28, '#ffb15a', 16);
     }
+    if (e.kind === 'shellSnail' && e.hideT > 0) {
+      this.comicTag('HIDE!', cx + size * 0.42, bottom - size * 0.72, '#e8b49a', 15);
+    }
+  }
+
+  private drawSmokeRows(g: Game, size: number) {
+    const L = this.L;
+    const ctx = this.ctx;
+    for (let r = 0; r < ROWS; r++) {
+      if ((g.smokeRow[r] ?? 0) <= 0) continue;
+      const y = L.lawn.y + r * L.cellH;
+      ctx.save();
+      ctx.globalAlpha = 0.38;
+      ctx.fillStyle = 'rgba(120, 126, 134, 0.55)';
+      ctx.fillRect(L.lawn.x, y + 4, L.lawn.w, L.cellH - 8);
+      ctx.restore();
+      for (let i = 0; i < 5; i++) {
+        const cx = L.lawn.x + (1.2 + i * 1.6) * L.cellW;
+        const cy = y + L.cellH * 0.45;
+        shape(ctx, ellipsePts(cx, cy, size * 0.28, size * 0.16, 12), mulberry32(900 + r * 10 + i), {
+          fill: 'rgba(190,196,202,0.45)',
+          lw: 1.6,
+        });
+      }
+    }
+  }
+
+  private drawLaserBeam(tw: Tower, _size: number) {
+    const L = this.L;
+    const ctx = this.ctx;
+    const x0 = L.lawn.x + (tw.col + 0.7) * L.cellW;
+    const x1 = L.lawn.x + L.lawn.w;
+    const y = L.lawn.y + (tw.row + 0.48) * L.cellH;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, tw.beamT / 0.18);
+    ctx.strokeStyle = '#9aeff8';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x1, y);
+    ctx.stroke();
+    ctx.strokeStyle = '#fffdf7';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x1, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawRepairSpark(tw: Tower, size: number) {
+    const L = this.L;
+    const cx = L.lawn.x + (tw.col + 0.5) * L.cellW;
+    const cy = L.lawn.y + (tw.row + 0.38) * L.cellH;
+    this.comicTag('FIX!', cx, cy - size * 0.15, '#b6e08a', 14);
   }
 
   /** Fog wisps and night skitters fade while they are still inside the veil. */
@@ -2015,6 +2217,39 @@ export class Renderer {
       trickmagnet: PAL.trick,
       megamagnet: PAL.magnet,
       magnetboomerang: PAL.boom,
+      laser: PAL.laser,
+      repair: PAL.repair,
+      laserfort: PAL.red,
+      lasershooter: PAL.blue,
+      skylaser: PAL.orange,
+      laserfist: PAL.red,
+      frostlaser: PAL.ice,
+      spikylaser: PAL.steel,
+      stickylaser: PAL.yellow,
+      laserbank: PAL.gold,
+      lasermine: PAL.bomb,
+      springlaser: PAL.spring,
+      zaplaser: PAL.zapBlue,
+      acidlaser: PAL.acid,
+      tricklaser: PAL.trick,
+      laserboomerang: PAL.boom,
+      lasermagnet: PAL.magnet,
+      repairfort: PAL.red,
+      repairshooter: PAL.blue,
+      repairlobber: PAL.orange,
+      repairfist: PAL.red,
+      frostrepair: PAL.ice,
+      spikyrepair: PAL.steel,
+      stickyrepair: PAL.yellow,
+      repairbank: PAL.gold,
+      repairmine: PAL.bomb,
+      springrepair: PAL.spring,
+      zaprepair: PAL.zapBlue,
+      acidrepair: PAL.acid,
+      trickrepair: PAL.trick,
+      repairboomerang: PAL.boom,
+      repairmagnet: PAL.magnet,
+      repairlaser: PAL.laser,
     };
     toolsOnPage(v.toolPage).forEach((kind, i) => {
       const r = toolRect(L, kind, v.toolPage) ?? L.tools[kind];
@@ -2063,7 +2298,7 @@ export class Renderer {
       lift: v.hoverUi === 'page' ? 3 : 0,
       radius: 16,
     });
-    inkText(this.ctx, `${v.toolPage + 1}/3`, flip.x + flip.w / 2, fy + flip.h * 0.38, {
+    inkText(this.ctx, `${v.toolPage + 1}/4`, flip.x + flip.w / 2, fy + flip.h * 0.38, {
       size: L.portrait ? 22 : 26,
       fill: INK,
       outline: 'none',
@@ -2709,6 +2944,8 @@ export class Renderer {
         bricktrick: PAL.trick,
         boomerang: PAL.boom,
         magnet: PAL.magnet,
+        laser: PAL.laser,
+        repair: PAL.repair,
       };
       const y = this.button(r, affordable ? (fills[kind] ?? PAL.blue) : '#9aa3ad', 2100 + i, { lift, selected, radius: 16 });
       inkText(this.ctx, stats.label, r.x + r.w / 2, y + 16, {
@@ -2726,7 +2963,7 @@ export class Renderer {
     });
     const flip = L.pageFlip;
     const fy = this.button(flip, PAL.yellow, 2180, { lift: v.hoverUi === 'page' ? 3 : 0, radius: 16 });
-    inkText(this.ctx, `${v.toolPage + 1}/3  FLIP`, flip.x + flip.w / 2, fy + flip.h / 2, {
+    inkText(this.ctx, `${v.toolPage + 1}/4  FLIP`, flip.x + flip.w / 2, fy + flip.h / 2, {
       size: 18,
       fill: INK,
       outline: 'none',
@@ -2881,6 +3118,8 @@ export class Renderer {
       { name: 'bricktrick', title: 'Brick Trick', blurb: 'Tricks bugs.', cost: TOWERS.bricktrick.cost },
       { name: 'boomerang', title: 'Boomerang', blurb: 'Hits twice.', cost: TOWERS.boomerang.cost },
       { name: 'magnet', title: 'Magnet Brick', blurb: 'Yanks bugs.', cost: TOWERS.magnet.cost },
+      { name: 'laser', title: 'Laser Brick', blurb: 'Hits the row.', cost: TOWERS.laser.cost },
+      { name: 'repair', title: 'Repair Brick', blurb: 'Fixes neighbors.', cost: TOWERS.repair.cost },
     ];
     cards.forEach((c, i) => {
       const r = T.panels[i];
